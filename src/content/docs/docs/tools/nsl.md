@@ -3,14 +3,14 @@ title: nsl
 description: "Install nsl on a Frostyard image, create your first Linux machine, and update or remove it."
 follows:
   repo: frostyard/nsl
-  tag: v0.13.2
+  tag: v0.14.0
 ---
 
 nsl gives you WSL-style Linux machines on Linux: a systemd-nspawn container
 inside a systemd-vmspawn VM, with its own packages, services, and home. Use it
 when a project needs `apt`, `dnf`, or `pacman` and your host `/usr` is
 read-only. nsl is pre-release: commands and defaults can change between
-releases. This guide follows nsl v0.13.2; the full documentation is at
+releases. This guide follows nsl v0.14.0; the full documentation is at
 [frostyard.github.io/nsl](https://frostyard.github.io/nsl/).
 
 ## Before you start
@@ -73,6 +73,9 @@ For another distro, change the `--distro` selector. Run `nsl images` to see
 what the current catalogue offers. The
 [machine images reference](https://frostyard.github.io/nsl/reference/machine-images/)
 lists every selector and its distro notes.
+
+The Debian 13 and Fedora 44 machine images ship with cloud-init disabled.
+nsl v0.14.0 has no `--cloud-init` option.
 
 Open a shell in it from your project directory:
 
@@ -254,34 +257,33 @@ To learn why nsl keeps them local, read
 
 ## Sources
 
-Reviewed 2026-11-16.
+Reviewed 2026-11-28.
 
-- nsl release v0.13.2 commit [`203a7ac4bbd7e6af0e57bc5091f10fd7b877a58b`](https://github.com/frostyard/nsl/tree/203a7ac4bbd7e6af0e57bc5091f10fd7b877a58b), released 2026-11-15 ([release](https://github.com/frostyard/nsl/releases/tag/v0.13.2)): a security fix that requires golang.org/x/crypto v0.59.0 ([nsl#104](https://github.com/frostyard/nsl/pull/104)), a build that reads Go only from `go.mod` ([nsl#110](https://github.com/frostyard/nsl/pull/110)), specs and the machines guide aligned with nsl's behaviour, such as the lowercase `removing` state in `nsl list` ([nsl#113](https://github.com/frostyard/nsl/pull/113)), the Azure Linux machine image built from the upstream recipe ([nsl#119](https://github.com/frostyard/nsl/pull/119)), and dependency updates. No command, flag or default changes from v0.13.1, and no fact on this page changes, so the steps on this page and the v0.13.0 citations below still hold. The Frostyard tap's [`Casks/nsl.rb`](https://github.com/frostyard/homebrew-tap/blob/aca486042fd6278ba3c4362e6412084841773805/Casks/nsl.rb) is at 0.13.2 ([homebrew-tap#48](https://github.com/frostyard/homebrew-tap/pull/48), merged 2026-11-16).
-- nsl release v0.13.1 commit [`fe437dbcdbb01356d82c48e0d1f7a1b0c128ce02`](https://github.com/frostyard/nsl/tree/fe437dbcdbb01356d82c48e0d1f7a1b0c128ce02), released 2026-11-11 ([release](https://github.com/frostyard/nsl/releases/tag/v0.13.1)): the build moves to Go 1.27.4 for its security fixes ([nsl#103](https://github.com/frostyard/nsl/pull/103)), dependency updates, 2 refactors, and image recipes that carry the machine fixes nsl used to apply itself, with the same packages in each machine ([nsl#102](https://github.com/frostyard/nsl/pull/102)). No command or flag changes from v0.13.0, so the steps on this page and the v0.13.0 citations below still hold. The Frostyard tap's [`Casks/nsl.rb`](https://github.com/frostyard/homebrew-tap/blob/97a7a5302c481351de20c468f011782a33845ead/Casks/nsl.rb) is at 0.13.1 ([homebrew-tap#39](https://github.com/frostyard/homebrew-tap/pull/39), merged 2026-11-11).
-- nsl release v0.13.0 commit [`4d087c480a0ff1810ff1a93e6faf57ac228db8a6`](https://github.com/frostyard/nsl/tree/4d087c480a0ff1810ff1a93e6faf57ac228db8a6), released 2026-11-05 ([release](https://github.com/frostyard/nsl/releases/tag/v0.13.0)).
-- [`README.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/README.md)
-- [`AGENTS.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/AGENTS.md)
-- [`site/content/getting-started/install.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/getting-started/install.md)
-- [`site/content/getting-started/first-machine.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/getting-started/first-machine.md)
-- [`site/content/guides/machines.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/guides/machines.md)
-- [`site/content/guides/isolated.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/guides/isolated.md)
-- [`site/content/guides/host-files.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/guides/host-files.md)
-- [`site/content/guides/storage.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/guides/storage.md)
-- [`site/content/concepts/how-it-works.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/concepts/how-it-works.md)
-- [`site/content/reference/configuration.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/reference/configuration.md)
-- [`main.go`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/main.go)
-- [`config.go`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/config.go)
-- [`machines.go`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/machines.go)
-- [`internal/protocol/protocol.go`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/internal/protocol/protocol.go)
-- [`site/content/guides/ports.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/guides/ports.md)
-- [`site/content/guides/editors.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/guides/editors.md)
-- [`site/content/guides/export-import.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/guides/export-import.md)
-- [`site/content/guides/images.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/guides/images.md)
-- [`site/content/reference/machine-images.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/reference/machine-images.md)
-- [`site/content/reference/limits.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/reference/limits.md)
-- [`site/content/guides/desktop.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/guides/desktop.md)
-- [`site/content/reference/cli.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/reference/cli.md)
-- [`docs/adr/0023-local-problem-records.md`](https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/docs/adr/0023-local-problem-records.md)
+- nsl stable release [v0.14.0](https://github.com/frostyard/nsl/releases/tag/v0.14.0) (2026-11-28), commit [`da1013df9a076eb1bd1745633e48ca6f7e639734`](https://github.com/frostyard/nsl/tree/da1013df9a076eb1bd1745633e48ca6f7e639734). The Frostyard tap's [`Casks/nsl.rb`](https://github.com/frostyard/homebrew-tap/blob/d60c29a3dff4aefab76e0d98746c2484b5af7f44/Casks/nsl.rb) is at 0.14.0 ([homebrew-tap#60](https://github.com/frostyard/homebrew-tap/pull/60)).
+- [nsl#120](https://github.com/frostyard/nsl/pull/120) adds cloud-init to the Debian 13 and Fedora 44 machine images and leaves it disabled. The [separate image publication run](https://github.com/frostyard/nsl/actions/runs/45212591105) published catalogue 35 (Debian 13 r9, Fedora 44 r8). See [`docs/specs/machine-images.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/docs/specs/machine-images.md) and [`docs/specs/provisioning.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/docs/specs/provisioning.md).
+- [`README.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/README.md)
+- [`AGENTS.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/AGENTS.md)
+- [`site/content/getting-started/install.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/getting-started/install.md)
+- [`site/content/getting-started/first-machine.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/getting-started/first-machine.md)
+- [`site/content/guides/machines.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/guides/machines.md)
+- [`site/content/guides/isolated.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/guides/isolated.md)
+- [`site/content/guides/host-files.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/guides/host-files.md)
+- [`site/content/guides/storage.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/guides/storage.md)
+- [`site/content/concepts/how-it-works.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/concepts/how-it-works.md)
+- [`site/content/reference/configuration.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/reference/configuration.md)
+- [`main.go`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/main.go)
+- [`config.go`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/config.go)
+- [`machines.go`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/machines.go)
+- [`internal/protocol/protocol.go`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/internal/protocol/protocol.go)
+- [`site/content/guides/ports.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/guides/ports.md)
+- [`site/content/guides/editors.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/guides/editors.md)
+- [`site/content/guides/export-import.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/guides/export-import.md)
+- [`site/content/guides/images.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/guides/images.md)
+- [`site/content/reference/machine-images.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/reference/machine-images.md)
+- [`site/content/reference/limits.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/reference/limits.md)
+- [`site/content/guides/desktop.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/guides/desktop.md)
+- [`site/content/reference/cli.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/site/content/reference/cli.md)
+- [`docs/adr/0023-local-problem-records.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/docs/adr/0023-local-problem-records.md)
 - [Duncan's review: nsl roll back (frostyard-org#30)](https://github.com/frostyard/frostyard-org/pull/30#pullrequestreview-5630346572)
 - snosi commit [`b2858ca0222814c395cf8248db98f3e096d57dc9`](https://github.com/frostyard/snosi/tree/b2858ca0222814c395cf8248db98f3e096d57dc9): [`mkosi.images/base/mkosi.conf`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/mkosi.images/base/mkosi.conf), [`shared/packages/snow/mkosi.conf`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/packages/snow/mkosi.conf), [`shared/packages/sundog/mkosi.conf`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/packages/sundog/mkosi.conf), [`shared/packages/floe/mkosi.conf`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/packages/floe/mkosi.conf), [`shared/snow/tree/usr/lib/systemd/system/brew-setup.service`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/lib/systemd/system/brew-setup.service), [`shared/floe/tree/usr/lib/systemd/system/brew-setup.service`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/floe/tree/usr/lib/systemd/system/brew-setup.service), [`shared/composition/sundog/mkosi.conf`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/composition/sundog/mkosi.conf), [`mkosi.profiles/snowfield/mkosi.conf`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/mkosi.profiles/snowfield/mkosi.conf)
 - Firn v0.10.0 commit [`11133e6b801fc68a7490742244aa87e0313a8acd`](https://github.com/frostyard/firn/tree/11133e6b801fc68a7490742244aa87e0313a8acd): [`internal/catalog/catalog.go`](https://github.com/frostyard/firn/blob/11133e6b801fc68a7490742244aa87e0313a8acd/internal/catalog/catalog.go)
