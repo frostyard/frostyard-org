@@ -880,6 +880,9 @@ assert(lightHtml.frostnotes.bodyHtml.includes('href="https://github.com/frostyar
 
 const nsl = await readRoute("/docs/tools/nsl");
 const nslText = textOf(nsl);
+const { bodyHtml: nslBodyHtml, sourcesHtml: nslSources } = splitReleasePage("/docs/tools/nsl", nsl);
+const nslBodyText = textOf(nslBodyHtml.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/gi, " "));
+assert(nslBodyText.includes("This guide follows nsl v0.14.0; the full documentation is at"), "/docs/tools/nsl must follow nsl v0.14.0.");
 assertSections("/docs/tools/nsl", nsl, [
   "before-you-start",
   "install",
@@ -893,11 +896,16 @@ assertSections("/docs/tools/nsl", nsl, [
   "see-also",
   "sources",
 ]);
-assertCites("/docs/tools/nsl", nsl, "https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6", [
+assert(nslBodyText.includes("The Debian 13 and Fedora 44 machine images ship with cloud-init disabled."), "/docs/tools/nsl must say that the Debian 13 and Fedora 44 machine images ship with cloud-init disabled.");
+assert(nslBodyText.includes("nsl v0.14.0 has no --cloud-init option."), "/docs/tools/nsl must say that nsl v0.14.0 has no --cloud-init option.");
+const nslSourceBase = "https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734";
+assertCites("/docs/tools/nsl", nslSources, nslSourceBase, [
   "README.md",
   "site/content/getting-started/install.md",
   "site/content/getting-started/first-machine.md",
   "site/content/reference/machine-images.md",
+  "docs/specs/machine-images.md",
+  "docs/specs/provisioning.md",
   "site/content/reference/limits.md",
   "site/content/guides/isolated.md",
   "site/content/guides/host-files.md",
@@ -912,7 +920,6 @@ assertCites("/docs/tools/nsl", nsl, "https://github.com/frostyard/nsl/blob/4d087
 ]);
 assertCites("/docs/tools/nsl", nsl, "https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9", ["mkosi.images/base/mkosi.conf", "shared/packages/snow/mkosi.conf"], "snosi ");
 assert(nsl.includes("https://github.com/frostyard/firn/blob/11133e6b801fc68a7490742244aa87e0313a8acd/internal/catalog/catalog.go"), "/docs/tools/nsl must cite the Firn default groups.");
-assert(nslText.includes("This guide follows nsl v0.13.2"), "/docs/tools/nsl must follow nsl v0.13.2.");
 assert(nslText.includes("systemd-nspawn containers in one shared"), "/docs/tools/nsl must say that machines are systemd-nspawn containers in the shared VM.");
 assert(nslText.includes("nsl boots that VM with systemd-vmspawn"), "/docs/tools/nsl must say that nsl boots the VM with systemd-vmspawn.");
 for (const url of [
@@ -940,7 +947,7 @@ assert(nsl.includes("brew upgrade --cask frostyard/tap/nsl"), "/docs/tools/nsl m
 assert(nsl.includes('href="/docs/tools/igloo/"'), "/docs/tools/nsl must link the Igloo page.");
 assert(nsl.includes("https://frostyard.github.io/nsl/guides/desktop/#add-an-application-to-the-menu"), "/docs/tools/nsl must link the Desktop applications guide.");
 assert(nslText.includes("nsl app add"), "/docs/tools/nsl must explain nsl app add.");
-assert(nsl.includes("https://github.com/frostyard/nsl/blob/4d087c480a0ff1810ff1a93e6faf57ac228db8a6/site/content/guides/desktop.md"), "/docs/tools/nsl must cite site/content/guides/desktop.md at the v0.13.0 pin.");
+assert(nslSources.includes(`${nslSourceBase}/site/content/guides/desktop.md`), "/docs/tools/nsl must cite site/content/guides/desktop.md at the v0.14.0 pin.");
 
 const igloo = await readRoute("/docs/tools/igloo");
 const iglooText = textOf(igloo);
