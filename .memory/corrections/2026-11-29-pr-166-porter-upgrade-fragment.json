@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-29",
+  "scope": "docs/porter",
+  "correction": "When changing a guide heading, preserve any existing inbound fragment and check that the target ID renders on the built page.",
+  "evidence": "frostyard/frostyard-org#166 cross-review at 787f2a4d1f4306452624ab64db2b5a956f600f8c",
+  "promoted_to": ""
+}
