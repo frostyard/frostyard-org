@@ -830,8 +830,10 @@ for (const [app, tag, packageName] of appReleaseGuides) {
   if (app === "porter") {
     assert(hasCode(bodyHtml, "dpkg -i"), `${route} must give the inline dpkg -i command for lodge's host.`);
     assert(hasCode(bodyHtml, attestation), `${route} must give the inline attestation command for ${asset}.`);
-    const update = textOf(bodyHtml.split('<h2 id="update-and-roll-back"')[1]?.split(/<h2\b/)[0] ?? "");
-    assert(update.includes("Before you upgrade from a release older than v0.4.0") && update.includes("Porter stopped reading feeds in v0.4.0.") && /remove (?:"|&quot;)read(?:"|&quot;) from the apps list in \/etc\/porter\/porter\.json/.test(update), `${route} must keep the Read removal steps for upgrades from before v0.4.0.`);
+    const updateHtml = bodyHtml.split('<h2 id="update-and-roll-back"')[1]?.split(/<h2\b/)[0] ?? "";
+    assertSections(route, updateHtml, ["before-you-update-to-v040"]);
+    const update = textOf(updateHtml);
+    assert(update.includes("from a release older than v0.4.0 to v0.4.0 or later.") && update.includes("Porter stopped reading feeds in v0.4.0.") && /remove (?:"|&quot;)read(?:"|&quot;) from the apps list in \/etc\/porter\/porter\.json/.test(update), `${route} must keep the Read removal steps for upgrades from before v0.4.0.`);
     assert(update.includes("take a rollback archive before the new .deb goes in"), `${route} must keep the rollback archive warning for lodge's host.`);
     continue;
   }

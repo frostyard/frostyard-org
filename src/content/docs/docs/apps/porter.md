@@ -47,7 +47,10 @@ covers agents on lodge's host.
 
 ## Update and roll back
 
-### Before you upgrade from a release older than v0.4.0
+### Before you update to v0.4.0
+
+Follow these steps if you upgrade from a release older than v0.4.0 to v0.4.0
+or later.
 
 Porter stopped reading feeds in v0.4.0. frostread (the lodge app `read`) is
 retired and its repository is archived. If you used Read with Porter, remove
