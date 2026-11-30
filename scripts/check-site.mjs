@@ -802,7 +802,59 @@ const mailPlanStatus = ' href="https://github.com/frostyard/frostmail/blob/28b88
 assert(lightHtml.lodge.sourcesHtml.includes(mailPlanStatus), "/docs/apps/lodge Sources must link pinned Plan 0011 lines 12–27.");
 assert(lightHtml.frostmail.bodyHtml.includes(mailPlanStatus), "/docs/apps/frostmail must link pinned Plan 0011 lines 12–27 before Sources.");
 assert(!/\shref="https:\/\/github\.com\/frostyard\/frostmail\/(?:blob|tree)\/df106558209fad29c63983710a1a646557064dd4\/docs\/plans\/0011-m8-mail-in-lodge\.md(?:[?#][^"]*)?"/.test(lightHtml.lodge.html), "/docs/apps/lodge must not link the obsolete Plan 0011 commit.");
-assert(lightHtml.porter.text.includes("The latest release is v0.4.0") && lightHtml.porter.text.includes("dpkg -i"), "/docs/apps/porter must name v0.4.0 as the latest release, and the .deb install on lodge's host.");
+const appReleaseGuides = [
+  ["porter", "v0.4.1", "frostyard-porterd"],
+  ["frostmarks", "v0.2.1", "frostyard-frostmarks"],
+];
+for (const [app, tag, packageName] of appReleaseGuides) {
+  const route = `/docs/apps/${app}`;
+  const repo = `frostyard/${app}`;
+  const { bodyHtml } = lightHtml[app] ?? splitReleasePage(route, await readRoute(route));
+  const bodyText = textOf(bodyHtml);
+  assert(bodyText.includes(`The latest release is ${tag}.`), `${route} must render "The latest release is ${tag}." before Sources.`);
+  const follows = readFollows(await readFile(new URL(`../src/content/docs/docs/apps/${app}.md`, import.meta.url), "utf8"));
+  assert(follows?.repo === repo && follows.tag === tag, `${route} follows metadata must name ${repo} at ${tag}.`);
+
+  const release = `https://github.com/${repo}/releases/tag/${tag}`;
+  const asset = `${packageName}_${tag.slice(1)}_amd64.deb`;
+  const attestation = `gh attestation verify ${asset} --repo ${repo}`;
+  assert(bodyHtml.includes(` href="${release}"`), `${route} must link ${release} before Sources.`);
+  assert(hasCode(bodyHtml, asset), `${route} must name ${asset} before Sources.`);
+  for (const [, linkedTag] of bodyHtml.matchAll(new RegExp(String.raw`\shref="https?://github\.com/${repo}/releases/tag/(v?\d+\.\d+\.\d+[^"/?#]*)`, "gi"))) {
+    assert(linkedTag === tag, `${route} links release ${linkedTag} before Sources; use ${tag}.`);
+  }
+  for (const [filename] of bodyHtml.matchAll(new RegExp(String.raw`\b${packageName}_\d+\.\d+\.\d+_amd64\.deb\b`, "g"))) {
+    assert(filename === asset, `${route} names ${filename} before Sources; use ${asset}.`);
+  }
+
+  if (app === "porter") {
+    assert(hasCode(bodyHtml, "dpkg -i"), `${route} must give the inline dpkg -i command for lodge's host.`);
+    assert(hasCode(bodyHtml, attestation), `${route} must give the inline attestation command for ${asset}.`);
+    const update = textOf(bodyHtml.split('<h2 id="update-and-roll-back"')[1]?.split(/<h2\b/)[0] ?? "");
+    assert(update.includes("Before you upgrade from a release older than v0.4.0") && update.includes("Porter stopped reading feeds in v0.4.0.") && /remove (?:"|&quot;)read(?:"|&quot;) from the apps list in \/etc\/porter\/porter\.json/.test(update), `${route} must keep the Read removal steps for upgrades from before v0.4.0.`);
+    assert(update.includes("take a rollback archive before the new .deb goes in"), `${route} must keep the rollback archive warning for lodge's host.`);
+    continue;
+  }
+
+  const local = bodyHtml.split('<h2 id="install-or-update-the-local-commands"')[1]?.split(/<h2\b/)[0];
+  const lodge = bodyHtml.split('<h2 id="install-or-update-on-lodge"')[1]?.split(/<h2\b/)[0];
+  assert(local && lodge, `${route} must render separate local command and lodge install headings.`);
+  const goInstalls = (text) => [...text.matchAll(/\bgo install github\.com\/frostyard\/frostmarks\/cmd\/(frostmarksd|marksctl)@(\S+)/g)];
+  const localPins = goInstalls(textOf(local));
+  for (const command of ["frostmarksd", "marksctl"]) {
+    assert(localPins.some(([, name, pin]) => name === command && pin === tag), `${route} local install must pin go install for ${command} to ${tag}.`);
+  }
+  for (const [, command, pin] of goInstalls(bodyText)) {
+    assert(pin === tag, `${route} pins go install for ${command} to ${pin}; use ${tag}.`);
+  }
+  assert(lodge.includes(`data-code="${attestation}"`), `${route} lodge install must give the attestation command for ${asset}.`);
+  assert(lodge.includes(' href="https://frostyard.github.io/frostmarks/guides/lodge/"'), `${route} lodge install must link the canonical Run on lodge guide.`);
+  assert(textOf(lodge).includes(`${tag} filename in place of the example filename`), `${route} lodge install must tell readers to substitute the ${tag} filename.`);
+  for (const [, filenameTag] of bodyText.matchAll(/\b(v?\d+\.\d+\.\d+) filename\b/g)) {
+    assert(filenameTag === tag, `${route} tells readers to use the ${filenameTag} filename; use ${tag}.`);
+  }
+  assert(/v0\.2\.0 introduced marksctl import\s*\./.test(bodyText), `${route} must keep the v0.2.0 bookmark import history.`);
+}
 assert(lightHtml.porter.html.includes("https://github.com/frostyard/porter/blob/main/docs/specs/routines.md#run-now"), "/docs/apps/porter must link Run now.");
 for (const [route, tag] of [["frostnotes", "v0.9.0"], ["frostmail", "v0.11.0"], ["lodge", "v0.6.1"]]) {
   const follows = readFollows(await readFile(new URL(`../src/content/docs/docs/apps/${route}.md`, import.meta.url), "utf8"));
@@ -1736,4 +1788,4 @@ assert(privacyText.includes("Controller: Frostyard Privacy Admin") && privacy.in
 // src/data/privacy-contact.mjs (frostyard-org#74). Do not remove this assertion to make a build pass.
 assert(!privacyText.includes("PLACEHOLDER"), "/privacy/problem-reports/ still has a PLACEHOLDER: set the controller and the contact in src/data/privacy-contact.mjs (frostyard-org#74).");
 
-console.log(`Checked ${files.length} built pages, ${docsRoutes.length} docs pages, 1 landing page release display, 2 Plan 0011 links, and their internal routes.`);
+console.log(`Checked ${files.length} built pages, ${docsRoutes.length} docs pages, 1 landing page release display, ${appReleaseGuides.length} app release guides, 2 Plan 0011 links, and their internal routes.`);
