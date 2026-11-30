@@ -7,26 +7,18 @@
 // it; `npm test` checks without the network that `follows` matches the page.
 // Exit codes: 0 all OK, 1 a page is behind or ahead, 2 an error or no
 // tracked page.
-import { readdir, readFile } from "node:fs/promises";
-import { resolve, relative, join } from "node:path";
+import { readFile } from "node:fs/promises";
+import { resolve, relative } from "node:path";
 import { readFollows, driftStatus, formatReport, parseLatestRelease, releaseFetchError, releaseHttpError } from "./lib/release-drift.mjs";
+import { markdownFiles } from "./lib/site-files.mjs";
 
 const TIMEOUT_SECONDS = 15;
-
-async function pages(directory) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const found = await Promise.all(entries.map(entry => {
-    const path = join(directory, entry.name);
-    return entry.isDirectory() ? pages(path) : /\.mdx?$/.test(entry.name) ? [path] : [];
-  }));
-  return found.flat().sort();
-}
 
 async function main() {
   const root = process.cwd();
   const tracked = [];
   for (const section of ["apps", "tools", "sysexts"]) {
-    for (const path of await pages(resolve(root, "src/content/docs/docs", section))) {
+    for (const path of await markdownFiles(resolve(root, "src/content/docs/docs", section))) {
       const page = relative(root, path);
       try {
         const follows = readFollows(await readFile(path, "utf8"));

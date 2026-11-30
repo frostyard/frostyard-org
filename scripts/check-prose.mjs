@@ -1,23 +1,14 @@
 // Fails when a docs page uses a banned phrase from scripts/prose-rules.json.
 // The rules and the reasons for them are in docs/agents/skills/docs-voice.md.
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { markdownFiles } from "./lib/site-files.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const docsDir = join(root, "src/content/docs");
 const { rules } = JSON.parse(await readFile(join(root, "scripts/prose-rules.json"), "utf8"));
 const compiled = rules.map((rule) => ({ ...rule, regex: new RegExp(rule.pattern, "giu") }));
-
-async function pages(directory) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const nested = await Promise.all(entries.map((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return pages(path);
-    return /\.mdx?$/.test(entry.name) ? [path] : [];
-  }));
-  return nested.flat();
-}
 
 // Returns the prose of each line, or null for lines that are not checked:
 // fenced code, MDX imports, and the "Sources" section (provenance lives there).
@@ -73,14 +64,14 @@ if (sampleFound.length === 0 || sampleFound.some((line) => line !== 1)) {
   throw new Error(`check-prose self-test failed: ${JSON.stringify(findings(sample))}`);
 }
 
-const pageFiles = await pages(docsDir);
+const pageFiles = await markdownFiles(docsDir);
 if (pageFiles.length === 0) {
   console.error("check-prose: no .md or .mdx pages in src/content/docs.");
   process.exit(1);
 }
 
 let failures = 0;
-for (const file of pageFiles.sort()) {
+for (const file of pageFiles) {
   const source = await readFile(file, "utf8");
   for (const item of findings(source)) {
     failures += 1;

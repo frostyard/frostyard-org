@@ -38,7 +38,7 @@ function run(script, root) {
 test("check-prose fails when the docs directory has no pages", async () => {
   const root = await fixtureDir();
   try {
-    const scriptsDir = await copyScripts(root, ["check-prose.mjs", "prose-rules.json"]);
+    const scriptsDir = await copyScripts(root, ["check-prose.mjs", "prose-rules.json", "lib/site-files.mjs"]);
     await mkdir(join(root, "src/content/docs"), { recursive: true });
 
     const result = run(join(scriptsDir, "check-prose.mjs"), root);
@@ -50,18 +50,21 @@ test("check-prose fails when the docs directory has no pages", async () => {
   }
 });
 
-test("check-prose passes a clean page", async () => {
+test("check-prose checks nested Markdown and MDX pages", async () => {
   const root = await fixtureDir();
   try {
-    const scriptsDir = await copyScripts(root, ["check-prose.mjs", "prose-rules.json"]);
+    const scriptsDir = await copyScripts(root, ["check-prose.mjs", "prose-rules.json", "lib/site-files.mjs"]);
     const docsDir = join(root, "src/content/docs");
-    await mkdir(docsDir, { recursive: true });
+    await mkdir(join(docsDir, "nested"), { recursive: true });
     await writeFile(join(docsDir, "index.md"), "Enable the extension.");
+
+    await writeFile(join(docsDir, "nested/story.mdx"), "Enable the extension.");
+    await writeFile(join(docsDir, "ignore.txt"), "Leverage the extension.");
 
     const result = run(join(scriptsDir, "check-prose.mjs"), root);
 
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /checked 1 pages/);
+    assert.match(result.stdout, /checked 2 pages/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -70,7 +73,7 @@ test("check-prose passes a clean page", async () => {
 test("check-prose reports a banned phrase and file name", async () => {
   const root = await fixtureDir();
   try {
-    const scriptsDir = await copyScripts(root, ["check-prose.mjs", "prose-rules.json"]);
+    const scriptsDir = await copyScripts(root, ["check-prose.mjs", "prose-rules.json", "lib/site-files.mjs"]);
     const docsDir = join(root, "src/content/docs");
     await mkdir(docsDir, { recursive: true });
     await writeFile(join(docsDir, "index.md"), "Leverage the extension.");
