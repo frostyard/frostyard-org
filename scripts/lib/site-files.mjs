@@ -1,5 +1,5 @@
-// Helpers for the site check. The file helpers take directory URLs and return
-// plain file system paths. A URL's pathname is percent-encoded, so a checkout path
+// Helpers for the site checks. HTML discovery takes a directory URL and
+// returns plain file system paths. A URL's pathname is percent-encoded, so a checkout path
 // with a space or a non-ASCII character must go through fileURLToPath, never
 // through URL.pathname or a `file://` template (frostyard-org#92).
 import { readdir } from "node:fs/promises";
@@ -14,6 +14,17 @@ export async function htmlFiles(directory) {
     return entry.name.endsWith(".html") ? [join(fileURLToPath(directory), entry.name)] : [];
   }));
   return nested.flat();
+}
+
+// Every Markdown or MDX file under the directory path, in path order.
+export async function markdownFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const nested = await Promise.all(entries.map(entry => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return markdownFiles(path);
+    return /\.mdx?$/.test(entry.name) ? [path] : [];
+  }));
+  return nested.flat().sort();
 }
 
 // The page name of a built file, as the site check shows it in a message:
