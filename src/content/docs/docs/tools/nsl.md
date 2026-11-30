@@ -77,7 +77,7 @@ lists every selector and its distro notes.
 The Debian 13 and Fedora 44 machine images ship with cloud-init disabled.
 nsl v0.14.0 has no `--cloud-init` option.
 
-Open a shell in it from your project directory:
+From your project directory, open a shell in the default machine, `debian`.
 
 ```bash
 mkdir -p ~/src/project
