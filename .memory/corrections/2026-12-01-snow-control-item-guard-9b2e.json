@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-01",
+  "scope": "site check",
+  "correction": "When a site check requires independent instructions, match each control to its own rendered list item; one item that holds both controls must fail.",
+  "evidence": "frostyard/frostyard-org#169, Mohiam initial cross-review at 07f914d9572910bfd6ed6f2abb9c65b4e221298a",
+  "promoted_to": ""
+}

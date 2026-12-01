@@ -5,6 +5,7 @@ import { checkPrivacyPage, checkPublicBugReports, checkStatsPage } from "./lib/p
 import { htmlFiles, pageName, textOf } from "./lib/site-files.mjs";
 import { assertReleaseSentence, readFollows } from "./lib/release-drift.mjs";
 import { splitReleasePage } from "./lib/release-page-checks.mjs";
+import { checkSnowDesktopControls } from "./lib/snow-desktop-checks.mjs";
 
 // Astro 7 with the Cloudflare adapter writes the static site to dist/client.
 const dist = new URL("../dist/client/", import.meta.url);
@@ -413,24 +414,7 @@ assert(snowText.includes("does not force a reboot"), "/docs/images/snow must sta
 assert(!snowText.includes("A rollback also changes the image") && snowText.includes("It waits for the next published image"), "/docs/images/snow must describe the rollback hold correctly.");
 assert(snowText.includes("linux-image-amd64/forky") && snowText.includes("trixie-backports"), "/docs/images/snow must preserve the confirmed kernel selection.");
 
-const snowH2s = [...snow.matchAll(/<h2(\s[^>]*)?>[\s\S]*?<\/h2>/g)];
-const snowH2Index = (id) => snowH2s.findIndex(([, attrs]) => attrs?.match(/\sid="([^"]+)"/)?.[1] === id);
-const firstBootH2 = snowH2Index("first-boot");
-const desktopControlsH2 = snowH2Index("desktop-controls");
-const updatesH2 = snowH2Index("updates-and-rollback");
-assert(firstBootH2 >= 0 && firstBootH2 < desktopControlsH2 && desktopControlsH2 < updatesH2,
-  "/docs/images/snow must render the desktop-controls H2 between the First boot and Updates and rollback H2s.");
-const desktopControlsHeading = snowH2s[desktopControlsH2];
-const desktopControlsText = textOf(snow.slice(
-  desktopControlsHeading.index + desktopControlsHeading[0].length,
-  snowH2s[desktopControlsH2 + 1].index,
-));
-assert(/\bHot Edge\b.*\bbottom edge\b.*\bActivities overview\b.*\bSuper\b/i.test(desktopControlsText),
-  "/docs/images/snow Desktop controls must explain Hot Edge at the bottom edge and Super as ways to open the Activities overview.");
-assert(/\bLogo Menu\b.*\blogo\b.*\btop bar\b.*\bSystem Monitor\b.*\bGNOME System Monitor\b/i.test(desktopControlsText),
-  "/docs/images/snow Desktop controls must explain how to open GNOME System Monitor from the top bar logo.");
-assert(desktopControlsText.includes("built-in GNOME Shell extensions") && desktopControlsText.includes("Updex manages system extensions"),
-  "/docs/images/snow Desktop controls must distinguish built-in GNOME Shell extensions from system extensions that Updex manages.");
+checkSnowDesktopControls("/docs/images/snow", snow);
 
 const floe = await readRoute("/docs/images/floe");
 const floeText = textOf(floe);

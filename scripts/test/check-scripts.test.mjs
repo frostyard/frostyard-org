@@ -28,6 +28,7 @@ function copySiteCheck(root) {
     "lib/site-files.mjs",
     "lib/release-drift.mjs",
     "lib/release-page-checks.mjs",
+    "lib/snow-desktop-checks.mjs",
   ]);
 }
 
