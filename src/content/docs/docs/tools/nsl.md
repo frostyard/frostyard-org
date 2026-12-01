@@ -58,6 +58,11 @@ has the download, check, and unpack commands.
 
 ## Create your first machine
 
+Choose a free name first. Names start with a lowercase letter, use lowercase
+letters, digits or interior hyphens, and are at most 24 characters. The
+examples use `debian`; if that name is taken, choose another free name and
+replace `debian` in the examples.
+
 Create a Debian 13 machine:
 
 ```bash
@@ -68,11 +73,6 @@ nsl downloads the signed image catalogue, checks that both images came from the
 Frostyard publishing workflow, and caches them. It starts the shared VM and
 creates the machine. The first machine becomes the default, and the command
 ends with `Created debian from BUILD_ID`.
-
-The name must be free. Names start with a lowercase letter, use lowercase
-letters, digits or interior hyphens, and are at most 24 characters. If
-`debian` is already taken, choose another free name, such as `debian-work`,
-and pass it with `-m` in the commands below.
 
 For another distro, change the `--distro` selector. Run `nsl images` to see
 what the current catalogue offers. The
