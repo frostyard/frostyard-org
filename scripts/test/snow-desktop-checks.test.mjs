@@ -49,6 +49,19 @@ test("the Snow Desktop controls check accepts the current markup", () => {
   assert.match(textOf(desktopControlsSection(ROUTE, html)), FORMER_LOGO_MENU);
 });
 
+test("a nested list item cannot supply an outer item's terms", () => {
+  // The Super step is a nested item. The former per-item matcher read the
+  // nested text as part of the outer item, so it accepted this markup.
+  const hotEdge = `<li><strong>Hot Edge:</strong> Move the pointer against the bottom edge of the screen to
+open the Activities overview.<ul><li>Or press <code dir="auto">Super</code>.</li></ul></li>`;
+  const html = page({ hotEdge });
+
+  assert.throws(
+    () => checkSnowDesktopControls(ROUTE, html),
+    /Desktop controls must explain Hot Edge at the bottom edge and Super as ways to open the Activities overview, with all of its terms in one rendered list item\./,
+  );
+});
+
 test("moving the Hot Edge terms out of its list item fails while the section still has them", () => {
   // The Super step moves to the paragraph after the list. The old section-wide
   // matcher still accepts it, because the terms stay in the same section.
