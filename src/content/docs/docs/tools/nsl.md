@@ -58,6 +58,11 @@ has the download, check, and unpack commands.
 
 ## Create your first machine
 
+Choose a free name first. Names start with a lowercase letter, use lowercase
+letters, digits or interior hyphens, and are at most 24 characters. The
+examples use `debian`; if that name is taken, choose another free name and
+replace `debian` in the examples.
+
 Create a Debian 13 machine:
 
 ```bash
@@ -77,34 +82,36 @@ lists every selector and its distro notes.
 The Debian 13 and Fedora 44 machine images ship with cloud-init disabled.
 nsl v0.14.0 has no `--cloud-init` option.
 
-From your project directory, open a shell in the default machine, `debian`.
+From your project directory, open a shell in the `debian` machine.
 
 ```bash
 mkdir -p ~/src/project
 cd ~/src/project
-nsl
+nsl -m debian
 ```
 
-You are in a login shell in the default machine, in the same files at
+You are in a login shell in the `debian` machine, in the same files at
 `/mnt/host` plus the host path. Your username, UID, and GID match the host, and
 `sudo` needs no password. Type `exit` or press Ctrl-D to return.
 
 Run one command from the host:
 
 ```bash
-nsl run cat /etc/os-release
+nsl run -m debian cat /etc/os-release
 ```
 
-The output identifies Debian 13. Look around and stop the VM:
+The output identifies Debian 13. Stop the machine and list what is left:
 
 ```bash
+nsl stop debian
 nsl list
-nsl shutdown
 ```
 
-`nsl list` shows the VM, its resources and data disk, and every machine. You
-can usually leave the shutdown to nsl: a machine stops after 15 minutes
-without sessions or windows, and the VM stops a minute after its last machine.
+`nsl stop` stops only that machine. Other machines keep running, and the VM
+keeps running while one of them is up. `nsl list` shows the VM, its resources
+and data disk, and every machine. You can usually leave the stop to nsl: a
+machine stops after 15 minutes without sessions or windows, and the VM stops a
+minute after its last machine.
 
 ## Machines
 
