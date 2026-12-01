@@ -99,11 +99,14 @@ export function checkSnowDesktopControls(route, html) {
   // their outer item.
   const items = topLevelItemTexts(section);
 
+  const matched = new Set();
   for (const { pattern, failure } of CONTROLS) {
+    const index = items.findIndex((item, itemIndex) => !matched.has(itemIndex) && pattern.test(item));
     assert(
-      items.some((item) => pattern.test(item)),
-      `${route} Desktop controls must ${failure}, with all of its terms in one rendered list item.`,
+      index >= 0,
+      `${route} Desktop controls must ${failure}, with all of its terms in its own rendered list item.`,
     );
+    matched.add(index);
   }
 
   assert(

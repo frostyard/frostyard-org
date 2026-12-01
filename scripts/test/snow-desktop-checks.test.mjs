@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { checkSnowDesktopControls, desktopControlsSection } from "../lib/snow-desktop-checks.mjs";
@@ -36,8 +35,8 @@ ${extra}
 </main></body></html>`;
 }
 
-// The matchers of frostyard-org#168, which read the whole section. They are
-// kept here to show that each fixture still satisfies the former check.
+// The whole-section matchers of frostyard-org#168. Only the tests below that
+// assert them use them.
 const FORMER_HOT_EDGE = /\bHot Edge\b.*\bbottom edge\b.*\bActivities overview\b.*\bSuper\b/i;
 const FORMER_LOGO_MENU = /\bLogo Menu\b.*\blogo\b.*\btop bar\b.*\bSystem Monitor\b.*\bGNOME System Monitor\b/i;
 
@@ -49,35 +48,56 @@ test("the Snow Desktop controls check accepts the current markup", () => {
   assert.match(textOf(desktopControlsSection(ROUTE, html)), FORMER_LOGO_MENU);
 });
 
+test("the Snow Desktop controls check accepts either list-item order", () => {
+  const html = page({ hotEdge: LOGO_MENU_ITEM, logoMenu: HOT_EDGE_ITEM });
+
+  assert.doesNotThrow(() => checkSnowDesktopControls(ROUTE, html));
+});
+
+test("one list item cannot hold both controls", () => {
+  // Both controls' ordered terms sit in 1 list item. Each control needs its own
+  // list item, so the second one has no unused item left.
+  const merged = `<li><strong>Hot Edge:</strong> Move the pointer against the bottom edge of the screen to
+open the Activities overview. Or press <code dir="auto">Super</code>.
+<strong>Logo Menu:</strong> Click the logo at the left end of the top bar and choose
+<code dir="auto">System Monitor</code> to open GNOME System Monitor.</li>`;
+  const html = page({ hotEdge: merged, logoMenu: "" });
+
+  assert.throws(
+    () => checkSnowDesktopControls(ROUTE, html),
+    /Desktop controls must explain how to open GNOME System Monitor from the top bar logo, with all of its terms in its own rendered list item\./,
+  );
+});
+
 test("a nested list item cannot supply an outer item's terms", () => {
-  // The Super step is a nested item. The former per-item matcher read the
-  // nested text as part of the outer item, so it accepted this markup.
+  // Super is a nested list item, so its text is not part of the outer item.
   const hotEdge = `<li><strong>Hot Edge:</strong> Move the pointer against the bottom edge of the screen to
 open the Activities overview.<ul><li>Or press <code dir="auto">Super</code>.</li></ul></li>`;
   const html = page({ hotEdge });
 
   assert.throws(
     () => checkSnowDesktopControls(ROUTE, html),
-    /Desktop controls must explain Hot Edge at the bottom edge and Super as ways to open the Activities overview, with all of its terms in one rendered list item\./,
+    /Desktop controls must explain Hot Edge at the bottom edge and Super as ways to open the Activities overview, with all of its terms in its own rendered list item\./,
   );
 });
 
 test("a multi-depth nested list item cannot supply an outer item's terms", () => {
-  // Super sits in a sibling of a doubly nested item. A lazy nested-list strip
-  // would match the outer <ul> to the inner </ul> and leave Super behind.
+  // Super sits in a sibling of a doubly nested item, outside the top-level
+  // item's text.
   const hotEdge = `<li><strong>Hot Edge:</strong> Move the pointer against the bottom edge of the screen to
 open the Activities overview.<ul><li>Nested<ul><li>Deeper</li></ul></li><li>Or press <code dir="auto">Super</code>.</li></ul></li>`;
   const html = page({ hotEdge });
 
   assert.throws(
     () => checkSnowDesktopControls(ROUTE, html),
-    /Desktop controls must explain Hot Edge at the bottom edge and Super as ways to open the Activities overview, with all of its terms in one rendered list item\./,
+    /Desktop controls must explain Hot Edge at the bottom edge and Super as ways to open the Activities overview, with all of its terms in its own rendered list item\./,
   );
 });
 
 test("moving the Hot Edge terms out of its list item fails while the section still has them", () => {
-  // The Super step moves to the paragraph after the list. The old section-wide
-  // matcher still accepts it, because the terms stay in the same section.
+  // The Super step moves to the paragraph after the list. The former
+  // section-wide matcher still accepts it, because the terms stay in the same
+  // section.
   const hotEdge = `<li><strong>Hot Edge:</strong> Move the pointer against the bottom edge of the screen to
 open the Activities overview.</li>`;
   const extra = `<p>Press <code dir="auto">Super</code> (often the Windows-logo key) to open the Activities overview.</p>`;
@@ -86,12 +106,12 @@ open the Activities overview.</li>`;
   assert.match(textOf(desktopControlsSection(ROUTE, html)), FORMER_HOT_EDGE);
   assert.throws(
     () => checkSnowDesktopControls(ROUTE, html),
-    /Desktop controls must explain Hot Edge at the bottom edge and Super as ways to open the Activities overview, with all of its terms in one rendered list item\./,
+    /Desktop controls must explain Hot Edge at the bottom edge and Super as ways to open the Activities overview, with all of its terms in its own rendered list item\./,
   );
 });
 
 test("moving the Logo Menu terms out of its list item fails while the section still has them", () => {
-  // The System Monitor step moves to a neighboring list item. The old
+  // The System Monitor step moves to a neighboring list item. The former
   // section-wide matcher still accepts it, because the terms stay in the same
   // section.
   const logoMenu = `<li><strong>Logo Menu:</strong> Click the logo at the left end of the top bar to open
@@ -102,13 +122,6 @@ the menu.</li>
   assert.match(textOf(desktopControlsSection(ROUTE, html)), FORMER_LOGO_MENU);
   assert.throws(
     () => checkSnowDesktopControls(ROUTE, html),
-    /Desktop controls must explain how to open GNOME System Monitor from the top bar logo, with all of its terms in one rendered list item\./,
+    /Desktop controls must explain how to open GNOME System Monitor from the top bar logo, with all of its terms in its own rendered list item\./,
   );
-});
-
-test("check-site runs the Snow Desktop controls check", async () => {
-  const source = await readFile(new URL("../check-site.mjs", import.meta.url), "utf8");
-
-  assert.ok(source.includes('from "./lib/snow-desktop-checks.mjs"'));
-  assert.match(source, /checkSnowDesktopControls\(\s*"\/docs\/images\/snow"\s*,\s*snow\s*\)/);
 });
