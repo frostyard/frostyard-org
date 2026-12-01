@@ -363,6 +363,7 @@ assert(!docsLanding.includes("1843ea8ded298fbde42390a0c8b2842d09a92757"), "/docs
 assert(!docsLanding.includes("d750445daf3fe8c589419749a1ebae9f5eb1eba2"), "/docs must not cite the old Updex branch commit.");
 assert(!textOf(docsLanding).includes("snow-first-setup"), "/docs must not name snow-first-setup: snosi#1224 removed it.");
 assert(docsLanding.includes('href="/docs/tools/chairlift/#first-login-setup"'), "/docs must point to the ChairLift first-login setup (snosi ADR-0028).");
+assert(/<a\b[^>]*\shref="\/docs\/images\/snow\/#desktop-controls"/.test(docsLanding), "/docs must link directly to /docs/images/snow/#desktop-controls.");
 
 const snow = await readRoute("/docs/images/snow");
 const snowText = textOf(snow);
@@ -411,6 +412,25 @@ assert(snowText.includes("You do not need to run them"), "/docs/images/snow must
 assert(snowText.includes("does not force a reboot"), "/docs/images/snow must state that the stager does not force a reboot.");
 assert(!snowText.includes("A rollback also changes the image") && snowText.includes("It waits for the next published image"), "/docs/images/snow must describe the rollback hold correctly.");
 assert(snowText.includes("linux-image-amd64/forky") && snowText.includes("trixie-backports"), "/docs/images/snow must preserve the confirmed kernel selection.");
+
+const snowH2s = [...snow.matchAll(/<h2(\s[^>]*)?>[\s\S]*?<\/h2>/g)];
+const snowH2Index = (id) => snowH2s.findIndex(([, attrs]) => attrs?.match(/\sid="([^"]+)"/)?.[1] === id);
+const firstBootH2 = snowH2Index("first-boot");
+const desktopControlsH2 = snowH2Index("desktop-controls");
+const updatesH2 = snowH2Index("updates-and-rollback");
+assert(firstBootH2 >= 0 && firstBootH2 < desktopControlsH2 && desktopControlsH2 < updatesH2,
+  "/docs/images/snow must render the desktop-controls H2 between the First boot and Updates and rollback H2s.");
+const desktopControlsHeading = snowH2s[desktopControlsH2];
+const desktopControlsText = textOf(snow.slice(
+  desktopControlsHeading.index + desktopControlsHeading[0].length,
+  snowH2s[desktopControlsH2 + 1].index,
+));
+assert(/\bHot Edge\b.*\bbottom edge\b.*\bActivities overview\b.*\bSuper\b/i.test(desktopControlsText),
+  "/docs/images/snow Desktop controls must explain Hot Edge at the bottom edge and Super as ways to open the Activities overview.");
+assert(/\bLogo Menu\b.*\blogo\b.*\btop bar\b.*\bSystem Monitor\b.*\bGNOME System Monitor\b/i.test(desktopControlsText),
+  "/docs/images/snow Desktop controls must explain how to open GNOME System Monitor from the top bar logo.");
+assert(desktopControlsText.includes("built-in GNOME Shell extensions") && desktopControlsText.includes("Updex manages system extensions"),
+  "/docs/images/snow Desktop controls must distinguish built-in GNOME Shell extensions from system extensions that Updex manages.");
 
 const floe = await readRoute("/docs/images/floe");
 const floeText = textOf(floe);
