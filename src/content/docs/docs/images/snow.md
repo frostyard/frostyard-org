@@ -80,6 +80,23 @@ Install applications as Flatpaks or as [system extensions](/docs/sysexts/docker/
 Do not install APT packages into `/usr`: an image update does not keep them.
 The package lists in the build are not a package manager you can add to.
 
+## Desktop controls
+
+On Snow's Debian Trixie image with GNOME 48, the top-left hot corner is off
+by default.
+
+- **Hot Edge:** Move the pointer against the bottom edge of the screen to
+  open the Activities overview. Or press `Super` (often the Windows-logo key).
+- **Logo Menu:** Click the logo at the left end of the top bar and choose
+  `System Monitor` to open GNOME System Monitor. Logo Menu hides the top
+  bar's Activities button by default.
+
+Hot Edge and Logo Menu are built-in GNOME Shell extensions. They need no
+separate install. Updex manages [system extensions](/docs/sysexts/), not GNOME
+Shell extensions. For preferences and installation details, see the Frostyard
+READMEs for [Hot Edge](https://github.com/frostyard/hotedge/blob/861614636da151c3177b3c9c89bc9ddb217094c4/README.md)
+and [Logo Menu](https://github.com/frostyard/Logomenu/blob/67184661da1d25e3e3fba7acfad1e434e3e92063/README.md).
+
 ## Updates and rollback
 
 Updates are automatic. Every hour, `bootc-update-stage.timer` checks for a
@@ -295,6 +312,25 @@ Reviewed 2026-10-27 against snosi commit
 - [`docs/design/sysexts.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/design/sysexts.md)
 - System monitor, reviewed 2026-11-12 against snosi commit [`d368cf7cd3228f8c6e864d1e69876debf0bc9b93`](https://github.com/frostyard/snosi/tree/d368cf7cd3228f8c6e864d1e69876debf0bc9b93) ([snosi#1280](https://github.com/frostyard/snosi/pull/1280)) and Logomenu commit [`c194ee6b55f039bd8cf5071e89ea28a795d4e870`](https://github.com/frostyard/Logomenu/tree/c194ee6b55f039bd8cf5071e89ea28a795d4e870) ([Logomenu#4](https://github.com/frostyard/Logomenu/pull/4)): [`flatpaks/snow.json`](https://github.com/frostyard/snosi/blob/d368cf7cd3228f8c6e864d1e69876debf0bc9b93/flatpaks/snow.json), [`shared/packages/snow/mkosi.conf`](https://github.com/frostyard/snosi/blob/d368cf7cd3228f8c6e864d1e69876debf0bc9b93/shared/packages/snow/mkosi.conf), [`shared/download/image-checksums.json`](https://github.com/frostyard/snosi/blob/d368cf7cd3228f8c6e864d1e69876debf0bc9b93/shared/download/image-checksums.json), Logomenu [`extension.js`](https://github.com/frostyard/Logomenu/blob/c194ee6b55f039bd8cf5071e89ea28a795d4e870/extension.js) and [`schemas/org.gnome.shell.extensions.logo-menu.gschema.xml`](https://github.com/frostyard/Logomenu/blob/c194ee6b55f039bd8cf5071e89ea28a795d4e870/schemas/org.gnome.shell.extensions.logo-menu.gschema.xml)
 - First-login setup, reviewed 2026-11-05 against snosi commit [`770f9a3c82c4bb7348f6c477fce08febf25554af`](https://github.com/frostyard/snosi/tree/770f9a3c82c4bb7348f6c477fce08febf25554af) ([snosi#1224](https://github.com/frostyard/snosi/pull/1224)): [`docs/adr/0028-first-login-runs-chairlift-first-run.md`](https://github.com/frostyard/snosi/blob/770f9a3c82c4bb7348f6c477fce08febf25554af/docs/adr/0028-first-login-runs-chairlift-first-run.md), [`shared/snow/tree/etc/xdg/autostart/org.frostyard.ChairLift.FirstRun.desktop`](https://github.com/frostyard/snosi/blob/770f9a3c82c4bb7348f6c477fce08febf25554af/shared/snow/tree/etc/xdg/autostart/org.frostyard.ChairLift.FirstRun.desktop), [`shared/snow/tree/usr/share/snow/first-run/apps.json`](https://github.com/frostyard/snosi/blob/770f9a3c82c4bb7348f6c477fce08febf25554af/shared/snow/tree/usr/share/snow/first-run/apps.json), [`shared/packages/snow/mkosi.conf`](https://github.com/frostyard/snosi/blob/770f9a3c82c4bb7348f6c477fce08febf25554af/shared/packages/snow/mkosi.conf)
+
+Desktop controls:
+
+- [Published Snow manifest](https://repository.frostyard.org/manifests/snow/snow.20261130213940.manifest.json)
+  for `snow:latest` on 2026-11-30: GNOME Shell 48.7 and GNOME System Monitor 48.1.
+- Snow image source at snosi commit
+  [`9ce25c9dab1ab5e11c7c1accbfbe3ead009c1a88`](https://github.com/frostyard/snosi/tree/9ce25c9dab1ab5e11c7c1accbfbe3ead009c1a88):
+  [extension pins](https://github.com/frostyard/snosi/blob/9ce25c9dab1ab5e11c7c1accbfbe3ead009c1a88/shared/download/image-checksums.json),
+  [desktop defaults](https://github.com/frostyard/snosi/blob/9ce25c9dab1ab5e11c7c1accbfbe3ead009c1a88/shared/snow/tree/usr/share/glib-2.0/schemas/zz0-01-snowlinux-desktop.gschema.override),
+  and [Snow tree and build scripts](https://github.com/frostyard/snosi/blob/9ce25c9dab1ab5e11c7c1accbfbe3ead009c1a88/shared/composition/snow/mkosi.conf).
+- Hot Edge: [fork README](https://github.com/frostyard/hotedge/blob/861614636da151c3177b3c9c89bc9ddb217094c4/README.md).
+- Logo Menu: [Activities menu item visibility](https://github.com/frostyard/Logomenu/blob/67184661da1d25e3e3fba7acfad1e434e3e92063/extension.js#L83-L86),
+  [System Monitor label](https://github.com/frostyard/Logomenu/blob/67184661da1d25e3e3fba7acfad1e434e3e92063/extension.js#L112),
+  [launch command lookup](https://github.com/frostyard/Logomenu/blob/67184661da1d25e3e3fba7acfad1e434e3e92063/extension.js#L237-L239),
+  [top bar position and Activities button visibility](https://github.com/frostyard/Logomenu/blob/67184661da1d25e3e3fba7acfad1e434e3e92063/extension.js#L319-L342),
+  and schema defaults for [Activities](https://github.com/frostyard/Logomenu/blob/67184661da1d25e3e3fba7acfad1e434e3e92063/schemas/org.gnome.shell.extensions.logo-menu.gschema.xml#L78-L82)
+  and [System Monitor](https://github.com/frostyard/Logomenu/blob/67184661da1d25e3e3fba7acfad1e434e3e92063/schemas/org.gnome.shell.extensions.logo-menu.gschema.xml#L97-L101).
+- `Super`: [Mutter overlay key](https://github.com/GNOME/mutter/blob/f4abb824fe7c5026a109f3c5432ae2434a994f19/data/org.gnome.mutter.gschema.xml.in#L14-L18)
+  and [GNOME Shell overview handling](https://github.com/GNOME/gnome-shell/blob/e3017af71ac39f618bcf9f0e04f794c90bde3c83/js/ui/overviewControls.js#L418-L449).
 
 The Problems section was reviewed 2026-11-05 against snosi commit
 [`b6e5e0769c605b920686c12bc7f0962caac10586`](https://github.com/frostyard/snosi/tree/b6e5e0769c605b920686c12bc7f0962caac10586) and ChairLift release v0.14.0
