@@ -62,6 +62,19 @@ open the Activities overview.<ul><li>Or press <code dir="auto">Super</code>.</li
   );
 });
 
+test("a multi-depth nested list item cannot supply an outer item's terms", () => {
+  // Super sits in a sibling of a doubly nested item. A lazy nested-list strip
+  // would match the outer <ul> to the inner </ul> and leave Super behind.
+  const hotEdge = `<li><strong>Hot Edge:</strong> Move the pointer against the bottom edge of the screen to
+open the Activities overview.<ul><li>Nested<ul><li>Deeper</li></ul></li><li>Or press <code dir="auto">Super</code>.</li></ul></li>`;
+  const html = page({ hotEdge });
+
+  assert.throws(
+    () => checkSnowDesktopControls(ROUTE, html),
+    /Desktop controls must explain Hot Edge at the bottom edge and Super as ways to open the Activities overview, with all of its terms in one rendered list item\./,
+  );
+});
+
 test("moving the Hot Edge terms out of its list item fails while the section still has them", () => {
   // The Super step moves to the paragraph after the list. The old section-wide
   // matcher still accepts it, because the terms stay in the same section.

@@ -25,38 +25,51 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-// The text of each top-level list item in the section, with nested lists
-// removed. A nested <li> is its own instruction, so its text must not satisfy
-// the outer item's terms.
+// The text of each top-level list item in the section. Only text outside every
+// nested list container counts: a nested <li> is its own instruction, so its
+// text must not satisfy the outer item's terms.
 function topLevelItemTexts(html) {
   const items = [];
-  const tag = /<\/?li\b[^>]*>|<\/?(?:ul|ol)\b[^>]*>/gi;
-  let depth = 0;
-  let start = -1;
+  const tag = /<\/?(?:li|ul|ol)\b[^>]*>/gi;
+  let listDepth = 0;
+  let itemDepth = 0;
+  let liDepth = 0;
+  let spans = [];
+  let spanStart = -1;
+  const closeSpan = (end) => {
+    if (spanStart >= 0) {
+      spans.push(html.slice(spanStart, end));
+      spanStart = -1;
+    }
+  };
   for (const match of html.matchAll(tag)) {
-    const name = match[0].toLowerCase();
-    if (name.startsWith("<li")) {
-      if (depth === 0) start = match.index + match[0].length;
-      depth++;
-    } else if (name.startsWith("</li")) {
-      depth--;
-      if (depth === 0 && start >= 0) {
-        items.push(textOf(withoutNestedLists(html.slice(start, match.index))));
-        start = -1;
+    const token = match[0].toLowerCase();
+    const closing = token.startsWith("</");
+    const kind = /^<\/?(li|ul|ol)/.exec(token)[1];
+    if (kind === "ul" || kind === "ol") {
+      if (!closing) {
+        if (liDepth > 0 && listDepth === itemDepth) closeSpan(match.index);
+        listDepth++;
+      } else {
+        listDepth--;
+        if (liDepth > 0 && listDepth === itemDepth) spanStart = match.index + match[0].length;
+      }
+    } else if (!closing) {
+      if (liDepth === 0) {
+        itemDepth = listDepth;
+        spans = [];
+        spanStart = match.index + match[0].length;
+      }
+      liDepth++;
+    } else {
+      liDepth--;
+      if (liDepth === 0) {
+        closeSpan(match.index);
+        items.push(textOf(spans.join(" ")));
       }
     }
   }
   return items;
-}
-
-function withoutNestedLists(html) {
-  let own = html;
-  let previous;
-  do {
-    previous = own;
-    own = own.replace(/<(?:ul|ol)\b[^>]*>[\s\S]*?<\/(?:ul|ol)>/gi, " ");
-  } while (own !== previous);
-  return own;
 }
 
 // The rendered HTML between the desktop-controls H2 and the next H2. It also
