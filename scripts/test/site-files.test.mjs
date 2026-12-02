@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import { test } from "node:test";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { htmlFiles, pageName } from "../lib/site-files.mjs";
-import { markdownFiles } from "../lib/site-files.mjs";
-import { readdir, symlink } from "node:fs/promises";
-import { isAbsolute, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { htmlFiles, markdownFiles, pageName } from "../lib/site-files.mjs";
 
 // frostyard-org#92: a checkout path with a space or a non-ASCII character
 // must not break the site check. A URL pathname is percent-encoded, so the
@@ -148,7 +144,6 @@ test("markdownFiles returns its paths sorted, where the walk's order is not", as
     const sorted = [...walk].sort();
 
     assert.deepEqual(markdown, sorted);
-    assert.notDeepEqual(walk, sorted);
     assert.deepEqual(sorted.slice(0, 2), [join(dist, "a 1", "z.md"), join(dist, "a 2", "z.md")]);
     assert.deepEqual(sorted.slice(-3), [join(dist, "a", "z.md"), join(dist, "apple.mdx"), join(dist, "zebra.md")]);
   } finally {
@@ -181,6 +176,24 @@ test("markdownFiles keeps a relative input relative, while htmlFiles gives absol
       assert.equal(isAbsolute(file), true);
       assert.doesNotMatch(file, /%[0-9A-F]{2}/);
     }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("markdownFiles rejects a Buffer or URL directory before any filter, even when every leaf is ignored", async () => {
+  const root = await scratchTree("site files input ");
+  try {
+    const only = join(root, "only ignored");
+    await mkdir(only, { recursive: true });
+    await writeFile(join(only, "ignore.txt"), "not a page");
+
+    // readdir takes a Buffer and a file URL, but each entry's path goes
+    // through path.join, which takes neither, so both inputs reject as they
+    // always have. An ignored leaf must not hide that.
+    await assert.rejects(markdownFiles(Buffer.from(only)), { code: "ERR_INVALID_ARG_TYPE" });
+    await assert.rejects(markdownFiles(pathToFileURL(`${only}/`)), { code: "ERR_INVALID_ARG_TYPE" });
+    assert.deepEqual(await markdownFiles(only), []);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

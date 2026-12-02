@@ -31,7 +31,12 @@ export async function markdownFiles(directory) {
   const files = await discover(
     directory,
     (parent, name) => join(parent, name),
-    (parent, name) => (/\.mdx?$/.test(name) ? [join(parent, name)] : []),
+    (parent, name) => {
+      // Every entry's path is joined before the filter, as it always was: the
+      // join is what rejects a Buffer or a URL directory, whatever the entries.
+      const path = join(parent, name);
+      return /\.mdx?$/.test(name) ? [path] : [];
+    },
   );
   return files.sort();
 }
