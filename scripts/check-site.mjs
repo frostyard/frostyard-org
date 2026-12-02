@@ -4,7 +4,7 @@ import { access, readFile, readdir } from "node:fs/promises";
 import { checkPrivacyPage, checkPublicBugReports, checkStatsPage } from "./lib/problem-page-checks.mjs";
 import { htmlFiles, pageName, textOf } from "./lib/site-files.mjs";
 import { assertReleaseSentence, readFollows } from "./lib/release-drift.mjs";
-import { splitReleasePage } from "./lib/release-page-checks.mjs";
+import { repogenLinkProblems, splitReleasePage } from "./lib/release-page-checks.mjs";
 import { checkSnowDesktopControls } from "./lib/snow-desktop-checks.mjs";
 
 // Astro 7 with the Cloudflare adapter writes the static site to dist/client.
@@ -354,8 +354,8 @@ for (const text of [
   assert(docsLanding.includes(text), `/docs must contain the section or statement "${text}".`);
 }
 assertSections("/docs", docsLanding, ["package-repositories"]);
-const { bodyHtml: docsBodyHtml } = splitReleasePage("/docs", docsLanding);
-assert(docsBodyHtml.includes('href="https://frostyard.github.io/repogen/"'), "/docs must link the Repogen guide before Sources.");
+const repogenProblems = repogenLinkProblems(docsLanding);
+assert(repogenProblems.length === 0, repogenProblems[0] ?? "");
 for (const route of ["/install", "/docs/images/snow/", "/docs/images/snowfield/", "/docs/images/sundog/", "/docs/images/floe/", "/docs/images/base/", "/docs/sysexts/docker/", "/docs/sysexts/incus/", "/docs/sysexts/tailscale/", "/docs/sysexts/manage/", "/docs/tools/updex/", "/docs/tools/nsl/", "/docs/tools/igloo/", "/docs/tools/chairlift/", "/docs/tools/intuneme/", "/docs/tools/firn/", "/docs/images/install-update/"]) {
   assert(docsLanding.includes(`href="${route}"`), `/docs must link to ${route}.`);
 }
