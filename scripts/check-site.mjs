@@ -353,7 +353,6 @@ for (const text of [
 ]) {
   assert(docsLanding.includes(text), `/docs must contain the section or statement "${text}".`);
 }
-assertSections("/docs", docsLanding, ["package-repositories"]);
 const repogenProblems = repogenLinkProblems(docsLanding);
 assert(repogenProblems.length === 0, repogenProblems[0] ?? "");
 for (const route of ["/install", "/docs/images/snow/", "/docs/images/snowfield/", "/docs/images/sundog/", "/docs/images/floe/", "/docs/images/base/", "/docs/sysexts/docker/", "/docs/sysexts/incus/", "/docs/sysexts/tailscale/", "/docs/sysexts/manage/", "/docs/tools/updex/", "/docs/tools/nsl/", "/docs/tools/igloo/", "/docs/tools/chairlift/", "/docs/tools/intuneme/", "/docs/tools/firn/", "/docs/images/install-update/"]) {

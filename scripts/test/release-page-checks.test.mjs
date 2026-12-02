@@ -37,16 +37,27 @@ const guide = '<a href="https://frostyard.github.io/repogen/">Repogen user guide
 const pinned = '<a href="https://github.com/frostyard/repogen/blob/c3c9f63c0f9b04106cfdb84318f5ec935566ab89/README.md">README.md</a>';
 const repositories = `<h2 id="package-repositories">Package repositories</h2><p>${guide}</p>`;
 const sources = `<h2 id="sources">Sources</h2><ul><li>${pinned}</li></ul>`;
+const emptyRepositories = '<h2 id="package-repositories">Package repositories</h2>';
+const emptySources = '<h2 id="sources">Sources</h2>';
+const sibling = '<h2 id="related">Related</h2>';
 
 test("the Repogen guide and its pinned README are accepted in their places", () => {
   assert.deepEqual(repogenLinkProblems(`${repositories}${sources}`), []);
 });
 
-test("a guide link in another section before Sources is rejected, though it is on the page", () => {
-  const html = `<h2 id="other">Other</h2>${guide}<h2 id="package-repositories">Package repositories</h2>${sources}`;
+test("a guide in the following sibling section before Sources is rejected, though it is on the page", () => {
+  const html = `${emptyRepositories}${sibling}${guide}${sources}`;
   assert.ok(html.includes(guide));
   assert.ok(html.includes('<h2 id="package-repositories"'));
+  assert.ok(html.includes('<h2 id="related"'));
   assert.ok(html.includes('<h2 id="sources"'));
+  assert.deepEqual(repogenLinkProblems(html), ["/docs must link the Repogen guide from the Package repositories section."]);
+});
+
+test("a data-href decoy is not the guide anchor", () => {
+  const decoy = '<a data-href="https://frostyard.github.io/repogen/">Repogen user guide</a>';
+  const html = `${repositories.replace(guide, decoy)}${sources}`;
+  assert.ok(html.includes("https://frostyard.github.io/repogen/"));
   assert.deepEqual(repogenLinkProblems(html), ["/docs must link the Repogen guide from the Package repositories section."]);
 });
 
@@ -55,6 +66,8 @@ test("the pinned Repogen README must be in Sources", () => {
     ["missing", `${repositories}${sources.replace(pinned, "")}`, "Sources must cite the pinned Repogen README."],
     ["wrong pin", `${repositories}${sources.replace("c3c9f63c0f9b04106cfdb84318f5ec935566ab89", "0000000000000000000000000000000000000000")}`, "Sources must cite the pinned Repogen README."],
     ["body only", `${repositories}${pinned}<h2 id="sources">Sources</h2>`, "Sources must cite the pinned Repogen README."],
+    ["following sibling", `${repositories}${emptySources}${sibling}${pinned}`, "Sources must cite the pinned Repogen README."],
+    ["data-href decoy", `${repositories}${sources.replace(pinned, '<a data-href="https://github.com/frostyard/repogen/blob/c3c9f63c0f9b04106cfdb84318f5ec935566ab89/README.md">README.md</a>')}`, "Sources must cite the pinned Repogen README."],
   ]) {
     test(`a ${name} Repogen README pin is rejected`, () => {
       assert.deepEqual(repogenLinkProblems(html), [`/docs ${problem}`]);
