@@ -46,7 +46,6 @@ export default defineConfig({
                 { label: "Lemonade", slug: "docs/sysexts/lemonade" },
                 { label: "lodge", slug: "docs/sysexts/lodge" },
                 { label: "Nix", slug: "docs/sysexts/nix" },
-                { label: "pilothouse", slug: "docs/sysexts/pilothouse" },
                 { label: "Podman + Distrobox", slug: "docs/sysexts/podman" },
                 { label: "Porter porterd", slug: "docs/sysexts/porterd" },
                 { label: "Sunshine", slug: "docs/sysexts/sunshine" },

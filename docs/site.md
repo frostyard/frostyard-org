@@ -70,7 +70,6 @@ redirect in `astro.config.mjs`.
 | `src/content/docs/docs/sysexts/lemonade.mdx` | `/docs/sysexts/lemonade/` | The Lemonade extension. |
 | `src/content/docs/docs/sysexts/lodge.mdx` | `/docs/sysexts/lodge/` | The lodge extension. |
 | `src/content/docs/docs/sysexts/nix.mdx` | `/docs/sysexts/nix/` | The Nix package manager extension. |
-| `src/content/docs/docs/sysexts/pilothouse.mdx` | `/docs/sysexts/pilothouse/` | The pilothouse extension. |
 | `src/content/docs/docs/sysexts/podman.mdx` | `/docs/sysexts/podman/` | The Podman + Distrobox extension. |
 | `src/content/docs/docs/sysexts/porterd.mdx` | `/docs/sysexts/porterd/` | The Porter porterd extension. |
 | `src/content/docs/docs/sysexts/sunshine.mdx` | `/docs/sysexts/sunshine/` | The Sunshine extension. |
