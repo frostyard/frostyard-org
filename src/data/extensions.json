@@ -1,81 +1,81 @@
 {
   "source": "https://repository.frostyard.org/ext/index",
-  "updatedAt": "2026-11-09T19:29:35.925Z",
+  "updatedAt": "2026-12-03T07:22:42.735Z",
   "extensions": [
     {
       "name": "1password",
       "label": "1Password desktop",
-      "version": "8.12.44+r1"
+      "version": "8.12.48+r3"
     },
     {
       "name": "1password-cli",
       "label": "1Password CLI",
-      "version": "2.42.0-1"
+      "version": "2.43.0-1"
     },
     {
       "name": "bitwarden",
       "label": "Bitwarden",
-      "version": "2026.10.4+r1"
+      "version": "2026.11.0+r1"
     },
     {
       "name": "chatgpt",
       "label": "ChatGPT",
-      "version": "26.1103.60933+r2"
+      "version": "26.1123.92249+r2"
     },
     {
       "name": "claude-desktop",
       "label": "Claude Desktop",
-      "version": "4.23118.0+r1"
+      "version": "18.19841.1+r1"
     },
     {
       "name": "code-server",
       "label": "code-server",
-      "version": "4.145.2+r1"
+      "version": "4.146.0+r1"
     },
     {
       "name": "coder",
       "label": "Coder",
-      "version": "2.38.6-1+r4"
+      "version": "2.38.11-1+r4"
     },
     {
       "name": "debdev",
       "label": "Debian development",
-      "version": "1.0.141"
+      "version": "1.0.145"
     },
     {
       "name": "dev",
       "label": "Development tools",
-      "version": "12.12+r3"
+      "version": "12.12+r5"
     },
     {
       "name": "docker",
       "label": "Docker CE",
-      "version": "5+29.9.3-1~debian.13~trixie+r1"
+      "version": "5+29.10.1-1~debian.13~trixie+r1"
     },
     {
       "name": "edge",
       "label": "Microsoft Edge",
-      "version": "157.0.4341.42-1+r2"
+      "version": "158.0.4370.45-1+r2"
     },
     {
       "name": "gitdesktop",
       "label": "GitDesktop",
-      "version": "0.14.0"
+      "version": "0.16.0"
     },
     {
       "name": "github-copilot",
       "label": "GitHub Copilot",
-      "version": "1.1.35+r1"
+      "version": "1.5.0+r1"
     },
     {
       "name": "himmelblau",
       "label": "Himmelblau",
-      "version": "4.0.8-debian13+r1"
+      "version": "4.0.10-debian13+r1"
     },
     {
       "name": "incus",
       "label": "Incus",
-      "version": "1+7.6-debian13-202611091558+r6"
+      "version": "1+7.7-debian14-202612012122~deb14+r7"
     },
     {
       "name": "k3s",
@@ -85,62 +85,62 @@
     {
       "name": "lemonade",
       "label": "Lemonade",
-      "version": "2026.45.3~13+r1"
+      "version": "2026.48.3~13+r1"
     },
     {
       "name": "localsend",
       "label": "LocalSend",
-      "version": "1.18.2+64"
+      "version": "1.19.0+65"
     },
     {
       "name": "lodge",
       "label": "lodge",
-      "version": "0.2.1"
+      "version": "0.7.0"
     },
     {
       "name": "maild",
       "label": "Frostmail maild",
-      "version": "0.5.0"
+      "version": "0.11.0"
     },
     {
       "name": "moonlight",
       "label": "Moonlight",
-      "version": "6.2.0-frostyard20261102170439"
+      "version": "6.2.0-frostyard20261113191853"
     },
     {
       "name": "nix",
       "label": "Nix",
-      "version": "2.26.3+dfsg-1+r6"
+      "version": "2.35.4+dfsg-1+r6"
     },
     {
       "name": "notesd",
       "label": "Frostnotes notesd",
-      "version": "0.4.0"
+      "version": "0.9.0"
     },
     {
       "name": "obsidian",
       "label": "Obsidian",
-      "version": "1.15.0"
+      "version": "1.15.1"
+    },
+    {
+      "name": "openbot",
+      "label": "openbot",
+      "version": "0.81.3"
     },
     {
       "name": "paseo",
       "label": "paseo",
-      "version": "0.15.3+r1"
-    },
-    {
-      "name": "pilothouse",
-      "label": "pilothouse",
-      "version": "0.9.1"
+      "version": "0.18.2+r1"
     },
     {
       "name": "podman",
       "label": "Podman + Distrobox",
-      "version": "5.4.2+ds1-2+b2+r1"
+      "version": "5.8.10+ds1-1+r1"
     },
     {
       "name": "porterd",
       "label": "Porter porterd",
-      "version": "0.2.0"
+      "version": "0.4.1"
     },
     {
       "name": "sunshine",
@@ -148,19 +148,24 @@
       "version": "2026.914.233613-1+debiantrixie+r1"
     },
     {
+      "name": "t3code",
+      "label": "t3code",
+      "version": "0.1.13"
+    },
+    {
       "name": "tailscale",
       "label": "Tailscale",
-      "version": "1.104.5+r1"
+      "version": "1.106.3+r1"
     },
     {
       "name": "voxtype",
       "label": "Voxtype",
-      "version": "1.1.1-frostyard20261102170429+r2"
+      "version": "1.3.2-frostyard20261201143053+r2"
     },
     {
       "name": "vscode",
       "label": "Visual Studio Code",
-      "version": "1.145.2-1793945276+r1"
+      "version": "1.149.0-1796167719+r1"
     }
   ]
 }

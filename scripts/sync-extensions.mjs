@@ -10,8 +10,10 @@ const labels = {
 async function publishedExtensions() {
   const response = await fetch(indexUrl, { signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error(`index returned ${response.status}`);
-  // The repository still lists the retired frostread extension.
-  const names = (await response.text()).split(/\r?\n/).map(name => name.trim()).filter(name => name && name !== "readd");
+  // The repository still lists these retired extensions: readd (superseded by
+  // the lodge guide) and pilothouse (retired product, no page).
+  const retired = new Set(["readd", "pilothouse"]);
+  const names = (await response.text()).split(/\r?\n/).map(name => name.trim()).filter(name => name && !retired.has(name));
   return {
     source: indexUrl,
     updatedAt: new Date().toISOString(),
