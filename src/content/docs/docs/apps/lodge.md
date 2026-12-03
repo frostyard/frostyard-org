@@ -3,7 +3,7 @@ title: lodge
 description: "lodge is the tailnet-only web shell that opens Notes, Mail, and Porter from one address. Pre-release: it installs from a tarball."
 follows:
   repo: frostyard/lodge
-  tag: v0.6.1
+  tag: v0.7.1
 ---
 
 lodge is a web shell for Frostyard's own apps. One address on your tailnet
@@ -27,18 +27,20 @@ Porter. The full user guide is on the
 
 ## Status
 
-lodge is pre-release. The latest release is v0.6.1. It attaches
-`frostyard-lodge_0.6.1_amd64.deb` with the lodge server, `lodgectl`, and the
-web shell. The system extension can trail the latest release. Check
-the [catalog](/docs/sysexts/) for published extension versions.
+lodge is pre-release. The latest release is v0.7.1. It attaches
+`frostyard-lodge_0.7.1_amd64.deb` with the lodge server, `lodgectl`, and the
+web shell. The system extension can trail the latest release: 0.7.0 is
+published for Debian 13 and 14. Check the [catalog](/docs/sysexts/) for
+published extension versions.
 On another host, you install lodge from the tarball that `make dist` builds.
 [Frostnotes](/docs/apps/frostnotes/) as Notes and
 [Frostmail](/docs/apps/frostmail/) as Mail run behind lodge.
 [Porter](/docs/apps/porter/) runs beside them, since 2026-10-20.
 
-No published lodge release can load the Notes editor from the Frostnotes v0.8.0
-`.deb` yet. Do not upgrade `notesd` on lodge's host to v0.8.0 until a lodge
-release adds WebAssembly support.
+lodge v0.7.0 was the first release that lets an app frame compile WebAssembly,
+and v0.7.1 keeps that policy. The Notes editor in the Frostnotes v0.8.0 `.deb`
+needs it, and that editor does not load under lodge v0.6.1. If a host still
+runs lodge v0.6.1, keep `notesd` below v0.8.0.
 
 ## Remove frostread
 
@@ -96,6 +98,14 @@ v0.6.1 keeps a provider's inference queue when you reload without changing
 its type or base URL. It passes the browser session's query string through
 to the app and uses the same reserved app IDs in the client and shell.
 It does not migrate the database.
+
+v0.7.0 lets an app frame compile WebAssembly: its policy carries
+`'wasm-unsafe-eval'`. That permission covers the WebAssembly compilation in the
+Notes editor of the Frostnotes v0.8.0 `.deb`.
+
+v0.7.1 keeps the v0.7.0 app-frame policy. It admits browser-extension origins
+on the OAuth and MCP routes, removes the retired Frostread from the package
+descriptions, and updates dependencies.
 
 lodge is optional for the desktop apps. Frostnotes and Frostmail work on
 their own as Flatpaks. You opt into lodge for each app, and nothing turns it on for you.
@@ -172,8 +182,10 @@ newer than itself. Back up `/var/lib/lodge` before you install a newer build.
 
 ## Sources
 
-Reviewed 2026-11-26.
+Reviewed 2026-12-03.
 
+- [lodge v0.7.1 release and Debian asset](https://github.com/frostyard/lodge/releases/tag/v0.7.1) at [`28297995251ced9883c6c2fb6763d1506f516685`](https://github.com/frostyard/lodge/tree/28297995251ced9883c6c2fb6763d1506f516685), published 2026-12-03: the browser-extension origins on the OAuth and MCP routes ([lodge#128](https://github.com/frostyard/lodge/pull/128)), Frostread removed from the package descriptions ([lodge#129](https://github.com/frostyard/lodge/pull/129)), and dependency updates. [`internal/gateway/headers.go`](https://github.com/frostyard/lodge/blob/28297995251ced9883c6c2fb6763d1506f516685/internal/gateway/headers.go#L65-L78) keeps the `'wasm-unsafe-eval'` app-frame policy. The asset `frostyard-lodge_0.7.1_amd64.deb` has SHA-256 `81c2c033219b07f0ec2ad94a6ffc9e2cf831c85c299a854b9a7789c09a86b923`.
+- [lodge v0.7.0 release and Debian asset](https://github.com/frostyard/lodge/releases/tag/v0.7.0) at [`4a5449fdff5f7af05fc89f57d7ccbd85b06b1692`](https://github.com/frostyard/lodge/tree/4a5449fdff5f7af05fc89f57d7ccbd85b06b1692), published 2026-11-30: [`internal/gateway/headers.go`](https://github.com/frostyard/lodge/blob/4a5449fdff5f7af05fc89f57d7ccbd85b06b1692/internal/gateway/headers.go#L65-L78) adds `'wasm-unsafe-eval'` to the app-frame policy ([lodge#116](https://github.com/frostyard/lodge/pull/116)). The asset `frostyard-lodge_0.7.0_amd64.deb` has SHA-256 `d40f096115d92073d9e325432d8f23b418afdcbee0b8446a655135dff229031b`. [Published lodge extension builds](https://repository.frostyard.org/ext/lodge/SHA256SUMS), checked 2026-12-03, list 0.7.0 for Debian 13 and 14 and no 0.7.1 build.
 - [lodge v0.6.1 release and Debian asset](https://github.com/frostyard/lodge/releases/tag/v0.6.1), [the queue, session, and app ID fixes](https://github.com/frostyard/lodge/pull/110), and the [tag comparison](https://github.com/frostyard/lodge/compare/v0.6.0...v0.6.1). `internal/store/migrations` is unchanged between the tags. The [lodge release list](https://github.com/frostyard/lodge/releases) and [published lodge extension builds](https://repository.frostyard.org/ext/lodge/SHA256SUMS) listed nothing newer than v0.6.1 on 2026-11-26.
 
 - lodge v0.6.0 commit [`338a708d451701a90ddf7afd299889cdc7edd620`](https://github.com/frostyard/lodge/tree/338a708d451701a90ddf7afd299889cdc7edd620), released 2026-11-17 ([release](https://github.com/frostyard/lodge/releases/tag/v0.6.0)): the *Agent access* link to the grants page ([lodge#98](https://github.com/frostyard/lodge/pull/98); [`site/content/guides/configure.md`](https://github.com/frostyard/lodge/blob/338a708d451701a90ddf7afd299889cdc7edd620/site/content/guides/configure.md)). `internal/store/migrations` is the same as at v0.5.2. The first start of v0.5.2 and its `resync` events: [`packaging/README.md`](https://github.com/frostyard/lodge/blob/338a708d451701a90ddf7afd299889cdc7edd620/packaging/README.md#update) (Update).

@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-03",
+  "scope": "Frostnotes and lodge Sources citations",
+  "correction": "Peel an annotated release tag to its commit before you pin a file link, and check that the pinned URL answers.",
+  "evidence": "Review round 1 of branch docs/lodge-frostnotes-wasm-compatibility (tracking PR #188): the lodge v0.6.1 tag object f3f3c9b42f7d82096d0c084652c9dbb07c9a0d14 returned HTTP 404 and the peeled commit 6217d07b950f1a44517495711a56493fed766976 returned HTTP 200 for internal/gateway/headers.go.",
+  "promoted_to": ""
+}

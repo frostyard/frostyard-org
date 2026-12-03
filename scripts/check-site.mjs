@@ -861,7 +861,7 @@ for (const [app, tag, packageName] of appReleaseGuides) {
   assert(/v0\.2\.0 introduced marksctl import\s*\./.test(bodyText), `${route} must keep the v0.2.0 bookmark import history.`);
 }
 assert(lightHtml.porter.html.includes("https://github.com/frostyard/porter/blob/main/docs/specs/routines.md#run-now"), "/docs/apps/porter must link Run now.");
-for (const [route, tag] of [["frostnotes", "v0.9.0"], ["frostmail", "v0.11.0"], ["lodge", "v0.6.1"]]) {
+for (const [route, tag] of [["frostnotes", "v0.9.0"], ["frostmail", "v0.11.0"], ["lodge", "v0.7.1"]]) {
   const follows = readFollows(await readFile(new URL(`../src/content/docs/docs/apps/${route}.md`, import.meta.url), "utf8"));
   assert(follows?.repo === `frostyard/${route}` && follows.tag === tag, `/docs/apps/${route} follows metadata must name frostyard/${route} at ${tag}.`);
   assert(lightHtml[route].bodyText.includes(`The latest release is ${follows.tag}.`), `/docs/apps/${route} must render its follows version as the latest release before Sources.`);
@@ -877,15 +877,18 @@ assert(["frostyard-notesd_0.9.0_amd64.deb", "systemd units", "React web app for 
 const notesHubInstall = textOf(lightHtml.frostnotes.bodyHtml.split('<h3 id="install-the-hub-on-lodges-host"')[1]?.split('<h2 id="documentation"')[0] ?? "");
 const lodgeStatus = textOf(lightHtml.lodge.bodyHtml.split('<h2 id="status"')[1].split('<h2 id="remove-frostread"')[0]);
 for (const [section, text] of [["/docs/apps/frostnotes hub installation", notesHubInstall], ["/docs/apps/lodge Status", lodgeStatus]]) {
-  assert(!/\b(?:upgrade|update|switch to)\s+lodge\b/i.test(text), `${section} must not direct readers to upgrade lodge while no compatible release is published.`);
-  assert(text.includes("No published lodge release can load the Notes editor from the Frostnotes v0.8.0") && /Do not upgrade notesd on lodge['’]s host to v0\.8\.0 until a lodge release adds WebAssembly support\./.test(text), `${section} must say no published lodge release loads the Frostnotes v0.8.0 browser editor and tell readers not to upgrade notesd yet.`);
+  assert(!text.includes("No published lodge release can load the Notes editor"), `${section} must not tell readers to wait for a lodge release; v0.7.0 and later permit WebAssembly in app frames.`);
+  assert(/keep notesd below v0\.8\.0/.test(text), `${section} must tell readers on lodge v0.6.1 to keep notesd below v0.8.0.`);
 }
+assert(lodgeStatus.includes("lodge v0.7.0 was the first release that lets an app frame compile WebAssembly") && lodgeStatus.includes("does not load under lodge v0.6.1"), "/docs/apps/lodge Status must name v0.7.0 as the first release with the WebAssembly app-frame policy and keep the Frostnotes v0.8.0 failure on lodge v0.6.1.");
+assert(notesHubInstall.includes("lodge v0.6.1 blocks WebAssembly") && notesHubInstall.includes("lodge v0.7.0 added the permission"), "/docs/apps/frostnotes hub installation must say why the v0.8.0 editor fails on lodge v0.6.1 and which release added the policy.");
 assert(/v0\.6\.1 keeps a provider['’]s inference queue.*?query string.*?reserved app IDs.*?does not migrate the database\./s.test(lightHtml.lodge.bodyText), "/docs/apps/lodge must state the v0.6.1 queue, query, and app ID fixes and the absence of a new migration.");
 assert(notesHubInstall.includes("The v0.9.0 package returns to the React web app. An upgrade to v0.9.0 has not been tested with a published lodge release."), "/docs/apps/frostnotes must not present v0.9.0 as a verified lodge upgrade.");
 assertSections("/docs/apps/frostnotes", lightHtml.frostnotes.html, ["limits"]);
 const notesLimits = textOf(lightHtml.frostnotes.bodyHtml.split('<h2 id="limits"')[1].split('<h2')[0]);
 assert(notesLimits.includes("Back up ~/.var/app/org.frostyard.Frostnotes/ before you install a newer Flatpak.") && notesLimits.includes("An older notesd refuses to open a database with a newer schema.") && notesLimits.includes("v0.6.0 cannot open the database after v0.7.0 has run."), "/docs/apps/frostnotes Limits must preserve backup and downgrade warnings.");
 assertCites("/docs/apps/frostnotes Sources", lightHtml.frostnotes.sourcesHtml, "https://github.com/frostyard/frostnotes/blob/83fb2a5ff5c3adf4e60048ab7a5ff7d0e49600b4", ["internal/store/migrations/0007_sync_pushes_refused.sql"]);
+assertCites("/docs/apps/frostnotes Sources", lightHtml.frostnotes.sourcesHtml, "https://github.com/frostyard/lodge/blob/6217d07b950f1a44517495711a56493fed766976", ["internal/gateway/headers.go#L65-L78"], "the lodge v0.6.1 peeled commit ");
 for (const route of ["lodge", "frostnotes"]) {
   assert(lightHtml[route].text.includes("The system extension can trail the latest release"), `/docs/apps/${route} must state that the system extension can trail the latest release.`);
 }
