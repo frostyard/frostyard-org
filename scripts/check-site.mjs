@@ -888,6 +888,7 @@ assertSections("/docs/apps/frostnotes", lightHtml.frostnotes.html, ["limits"]);
 const notesLimits = textOf(lightHtml.frostnotes.bodyHtml.split('<h2 id="limits"')[1].split('<h2')[0]);
 assert(notesLimits.includes("Back up ~/.var/app/org.frostyard.Frostnotes/ before you install a newer Flatpak.") && notesLimits.includes("An older notesd refuses to open a database with a newer schema.") && notesLimits.includes("v0.6.0 cannot open the database after v0.7.0 has run."), "/docs/apps/frostnotes Limits must preserve backup and downgrade warnings.");
 assertCites("/docs/apps/frostnotes Sources", lightHtml.frostnotes.sourcesHtml, "https://github.com/frostyard/frostnotes/blob/83fb2a5ff5c3adf4e60048ab7a5ff7d0e49600b4", ["internal/store/migrations/0007_sync_pushes_refused.sql"]);
+assertCites("/docs/apps/frostnotes Sources", lightHtml.frostnotes.sourcesHtml, "https://github.com/frostyard/lodge/blob/6217d07b950f1a44517495711a56493fed766976", ["internal/gateway/headers.go#L65-L78"], "the lodge v0.6.1 peeled commit ");
 for (const route of ["lodge", "frostnotes"]) {
   assert(lightHtml[route].text.includes("The system extension can trail the latest release"), `/docs/apps/${route} must state that the system extension can trail the latest release.`);
 }
