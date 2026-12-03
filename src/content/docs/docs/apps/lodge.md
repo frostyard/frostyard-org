@@ -100,8 +100,8 @@ to the app and uses the same reserved app IDs in the client and shell.
 It does not migrate the database.
 
 v0.7.0 lets an app frame compile WebAssembly: its policy carries
-`'wasm-unsafe-eval'`. This is the first release that can load the Notes editor
-in the Frostnotes v0.8.0 `.deb`.
+`'wasm-unsafe-eval'`. That permission covers the WebAssembly compilation in the
+Notes editor of the Frostnotes v0.8.0 `.deb`.
 
 v0.7.1 keeps the v0.7.0 app-frame policy. It admits browser-extension origins
 on the OAuth and MCP routes, removes the retired Frostread from the package
