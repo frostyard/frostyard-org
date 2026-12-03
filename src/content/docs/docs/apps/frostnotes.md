@@ -50,9 +50,10 @@ in order. The Flatpak joins the hub as a new device.
 
 ### Install the hub on lodge's host
 
-No published lodge release can load the Notes editor from the Frostnotes v0.8.0
-`.deb` yet. Do not upgrade `notesd` on lodge's host to v0.8.0 until a lodge
-release adds WebAssembly support.
+Frostnotes v0.8.0 shipped a WebAssembly editor for Notes in lodge. The app
+frame policy in lodge v0.6.1 blocks WebAssembly, so that editor does not load
+there. lodge v0.7.0 added the permission, and v0.7.1 keeps it. On a host that
+still runs lodge v0.6.1, keep `notesd` below v0.8.0.
 
 The v0.9.0 package returns to the React web app. An upgrade to v0.9.0
 has not been tested with a published lodge release. For how a hub works, see
@@ -88,5 +89,5 @@ has not been tested with a published lodge release. For how a hub works, see
 - [Frostnotes v0.9.0 release](https://github.com/frostyard/frostnotes/releases/tag/v0.9.0), published 2026-11-26, and [README at the release commit](https://github.com/frostyard/frostnotes/blob/b5c482ba0d91122cacce0523a7dad04a4fa9b863/README.md).
 - [Frostyard Flatpak catalog](https://frostyard.github.io/flatpak-index/index/static): `org.frostyard.Frostnotes` v0.9.0, OCI digest `sha256:a296e87b2a04c2128699bf34afa38ac68b92da684003a35bfae02091523547c2`. The [launcher](https://github.com/frostyard/frostnotes/blob/b5c482ba0d91122cacce0523a7dad04a4fa9b863/packaging/flatpak/frostnotes.sh) starts `notesd` and prints its status.
 - [Server .deb](https://github.com/frostyard/frostnotes/releases/download/v0.9.0/frostyard-notesd_0.9.0_amd64.deb): SHA-256 `20ccddf20c81e81109d2561e0652fa67579036ba2e4b6c95da41d4d35eeab988`. Both packages attest to the same release commit. [Frostnotes #293](https://github.com/frostyard/frostnotes/pull/293) restores the React web app.
-- The v0.8.0 warning concerns that release's [WebAssembly editor](https://github.com/frostyard/frostnotes/releases/tag/v0.8.0) and the [lodge v0.6.1 app-frame policy](https://github.com/frostyard/lodge/blob/v0.6.1/internal/gateway/headers.go#L59-L78). [Lodge #116](https://github.com/frostyard/lodge/pull/116) adds WebAssembly support after v0.6.1.
+- The v0.8.0 warning concerns that release's [WebAssembly editor](https://github.com/frostyard/frostnotes/releases/tag/v0.8.0) and the [lodge v0.6.1 app-frame policy](https://github.com/frostyard/lodge/blob/f3f3c9b42f7d82096d0c084652c9dbb07c9a0d14/internal/gateway/headers.go#L65-L78). [Lodge #116](https://github.com/frostyard/lodge/pull/116) adds WebAssembly support, first shipped in [lodge v0.7.0](https://github.com/frostyard/lodge/releases/tag/v0.7.0). [`internal/gateway/headers.go` at v0.7.0](https://github.com/frostyard/lodge/blob/4a5449fdff5f7af05fc89f57d7ccbd85b06b1692/internal/gateway/headers.go#L74) and [at v0.7.1](https://github.com/frostyard/lodge/blob/28297995251ced9883c6c2fb6763d1506f516685/internal/gateway/headers.go#L74) carry `'wasm-unsafe-eval'`.
 - v0.9.0 adds no database migration. [`0007_sync_pushes_refused.sql` is still the newest migration](https://github.com/frostyard/frostnotes/tree/b5c482ba0d91122cacce0523a7dad04a4fa9b863/internal/store/migrations). See [the v0.7.0 migration](https://github.com/frostyard/frostnotes/blob/83fb2a5ff5c3adf4e60048ab7a5ff7d0e49600b4/internal/store/migrations/0007_sync_pushes_refused.sql) and [the newer-schema check in v0.9.0](https://github.com/frostyard/frostnotes/blob/b5c482ba0d91122cacce0523a7dad04a4fa9b863/internal/store/store.go).
