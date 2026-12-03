@@ -34,7 +34,7 @@ const repo = "https://github.com/frostyard/frostmail";
   <h2 id="get-frostmail">Get Frostmail</h2>
   <ul>
     <li><strong>Linux:</strong> install the Flatpak <code>org.frostyard.Frostmail</code> from the Frostyard Flatpak remote. See the <a href="/docs/apps/frostmail/#install">install steps</a>.</li>
-    <li><strong>Windows:</strong> build the installer from source. No Windows installer is attached to this release. The <a href={`${repo}/blob/main/docs/design/desktop.md#windows`}>Windows build</a> has the steps.</li>
+    <li><strong>Windows:</strong> no Windows installer ships in this release, and the installer build is suspended. You can cross-compile the NSGo client executable with <code>make nsgo-build-windows</code>. The <a href={`${repo}/blob/main/docs/design/desktop.md#windows`}>Windows build steps</a> have the rest.</li>
     <li><strong>Server:</strong> the <a href={releaseUrl}>GitHub release</a> attaches a <code>frostyard-maild</code> <code>.deb</code> for lodge hosts, not the desktop app.</li>
     <li><strong>Source and documentation:</strong> <a href={repo}>github.com/frostyard/frostmail</a>, and the <a href="/docs/apps/frostmail/">Frostmail guide</a> on this site.</li>
   </ul>

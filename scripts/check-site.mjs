@@ -260,6 +260,7 @@ const frostmailHome = await readRoute("/frostmail");
 assertReleaseSentence(frostmailHome, frostmailFollows, escapeHtml);
 const frostmailHomeText = textOf(frostmailHome);
 assert(frostmailHomeText.includes("The Linux Flatpak opens the Frostmail desktop client in a Wails window by default."), "/frostmail/ must name the Wails client as the Linux Flatpak default.");
+assert(frostmailHomeText.includes("no Windows installer ships in this release, and the installer build is suspended."), "/frostmail/ must say that no Windows installer ships in this release and that the installer build is suspended.");
 assert(frostmailHomeText.includes("frostyard-maild .deb for lodge hosts, not the desktop app."), "/frostmail/ must distinguish the server .deb from the desktop Flatpak.");
 assert(/<h1[^>]*>Frostmail<\/h1>/.test(frostmailHome), "/frostmail/ must name the app Frostmail in its heading, as the OAuth consent screen does.");
 assert((frostmailHome.match(/href="\/privacy"/g) ?? []).length >= 2, "/frostmail/ must link the privacy policy at /privacy in its body, not only in the footer.");
@@ -933,6 +934,7 @@ const mailLimits = textOf(lightHtml.frostmail.bodyHtml.split('<h2 id="limits"')[
 assert(mailLimits.includes("Back up ~/.var/app/org.frostyard.Frostmail/ before you install a newer Flatpak.") && mailLimits.includes("An older maild refuses to open a database with a newer schema."), "/docs/apps/frostmail Limits must advise a backup before upgrading the Flatpak and explain why.");
 assert(lightHtml.frostmail.bodyText.includes("frostyard-maild_0.13.0_amd64.deb") && lightHtml.frostmail.bodyText.includes("It does not install the desktop client."), "/docs/apps/frostmail must distinguish the v0.13.0 server .deb from the desktop Flatpak.");
 assert(lightHtml.frostmail.bodyText.includes("MyGo client was removed in v0.11.0") && lightHtml.frostmail.bodyText.includes("NSGo client’s web build for lodge"), "/docs/apps/frostmail must describe the removal of MyGo and the NSGo web build in the server package.");
+assert(lightHtml.frostmail.bodyText.includes("no Windows installer ships in v0.13.0, and the installer build is suspended") && lightHtml.frostmail.bodyText.includes("make nsgo-build-windows") && lightHtml.frostmail.bodyText.includes("It builds no installer"), "/docs/apps/frostmail must say that no Windows installer ships in v0.13.0, that the installer build is suspended, and that the supported Windows target builds the client executable and no installer.");
 assert(lightHtml.frostmail.bodyHtml.includes('href="https://github.com/frostyard/frostmail/releases"'), "/docs/apps/frostmail must link the canonical release history.");
 assert(!lightHtml.frostmail.text.includes("A real mail store moved"), "/docs/apps/frostmail must not report one deployment's move as a project status fact.");
 assert(lightHtml.frostmail.bodyHtml.includes('href="https://github.com/frostyard/flatpak-index/blob/main/README.md#install"'), "/docs/apps/frostmail must link the Frostyard Flatpak remote install steps.");

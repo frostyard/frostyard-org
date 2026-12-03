@@ -30,10 +30,12 @@ runtime. Launch Frostmail from your app menu or run
 The Frostmail client opens. If you have no account set up, Frostmail shows a
 welcome screen. For sign-in, see [Accounts and providers](https://github.com/frostyard/frostmail/blob/main/docs/design/accounts.md#sign-in).
 
-For a source build, see [Desktop setup](https://github.com/frostyard/frostmail/blob/main/docs/design/desktop.md#installing-for-one-user)
-or [Windows build steps](https://github.com/frostyard/frostmail/blob/main/docs/design/desktop.md#windows).
-The Windows build produces an installer for the NSGo client, but the v0.13.0
-release has no Windows installer attached.
+For a source build, see [Desktop setup](https://github.com/frostyard/frostmail/blob/main/docs/design/desktop.md#installing-for-one-user).
+On Windows, `make nsgo-build-windows` cross-compiles the NSGo client to a GUI
+executable in `build/windows/`. It builds no installer: no Windows installer
+ships in v0.13.0, and the installer build is suspended. The
+[Windows build steps](https://github.com/frostyard/frostmail/blob/main/docs/design/desktop.md#windows)
+have the other targets.
 
 ## Server package
 
