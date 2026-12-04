@@ -366,8 +366,8 @@ for (const route of ["/install", "/docs/images/snow/", "/docs/images/snowfield/"
   assert(docsLanding.includes(`href="${route}"`), `/docs must link to ${route}.`);
 }
 assert(docsLanding.includes("menuStateSynced"), "Docs pages must load the mobile menu aria-expanded sync.");
-assert(docsLanding.includes("Updex v2.4.0"), "/docs must name the Updex v2.4.0 source pin, as the Updex and sysext guides do.");
-assert(docsLanding.includes("https://github.com/frostyard/updex/blob/ec4b4bbd728f2e9193095e4a5e32ac328be404ff/docs/specs/cli-reference.md"), "/docs must cite the pinned Updex v2.4.0 CLI reference.");
+assert(docsLanding.includes("Updex v2.4.1"), "/docs must name the Updex v2.4.1 source pin, as the Updex and sysext guides do.");
+assert(docsLanding.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/docs/specs/cli-reference.md"), "/docs must cite the pinned Updex v2.4.1 CLI reference.");
 assert(!docsLanding.includes("1843ea8ded298fbde42390a0c8b2842d09a92757"), "/docs must not cite the old Updex v2.1.4 commit.");
 assert(!docsLanding.includes("d750445daf3fe8c589419749a1ebae9f5eb1eba2"), "/docs must not cite the old Updex branch commit.");
 assert(!textOf(docsLanding).includes("snow-first-setup"), "/docs must not name snow-first-setup: snosi#1224 removed it.");
@@ -724,8 +724,56 @@ assert(updexText.includes("updex-update.timer"), "/docs/tools/updex must name th
 assert(updexText.includes("--no-refresh"), "/docs/tools/updex must explain the daemon's --no-refresh command.");
 assert(updexText.includes("AllowUnsigned"), "/docs/tools/updex must explain AllowUnsigned.");
 assert(updexText.includes("/etc/updex/catalogs.d/"), "/docs/tools/updex must name the catalog directory.");
-assert(updexText.includes("This guide follows Updex v2.4.0"), "/docs/tools/updex must follow Updex v2.4.0.");
-assert(updex.includes("https://github.com/frostyard/updex/releases/tag/v2.4.0"), "/docs/tools/updex must link the Updex v2.4.0 release.");
+assert(updexText.includes("This guide follows Updex v2.4.1"), "/docs/tools/updex must follow Updex v2.4.1.");
+const updexFollows = readFollows(await readFile(new URL("../src/content/docs/docs/tools/updex.md", import.meta.url), "utf8"));
+assert(updexFollows?.repo === "frostyard/updex" && updexFollows.tag === "v2.4.1", "/docs/tools/updex follows metadata must name frostyard/updex at v2.4.1.");
+assert(updex.includes("https://github.com/frostyard/updex/releases/tag/v2.4.1"), "/docs/tools/updex must link the Updex v2.4.1 release.");
+// The install section ties one release tag to the package it names, the checksum and attestation for that file, and the install command.
+const installStart = updex.indexOf('id="install-updex-on-another-system"');
+assert(installStart !== -1, "/docs/tools/updex must render the install section.");
+const installEnd = updex.indexOf("<h2", installStart + 1);
+assert(installEnd > installStart, "/docs/tools/updex must end the install section at the next h2.");
+const installHtml = updex.slice(installStart, installEnd);
+const installText = textOf(installHtml);
+
+// One rendered shell command per entry: Expressive Code emits one ec-line per line, and a trailing backslash continues the line.
+function shellCommands(sectionHtml) {
+  const lines = [...sectionHtml.matchAll(/<pre\b[\s\S]*?<\/pre>/g)]
+    .flatMap(([block]) => block.split(/(?=<div class="ec-line">)/).slice(1))
+    .map(line => textOf(line).replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const commands = [];
+  for (const line of lines) {
+    if (commands.length && commands.at(-1).endsWith("\\")) commands[commands.length - 1] = `${commands.at(-1).slice(0, -1)} ${line}`;
+    else commands.push(line);
+  }
+  return commands;
+}
+
+// Fold the rendered quoting and line continuation away, then compare whole commands as tokens, so an argument cannot move between commands or disappear.
+const tokensOf = command => command.replace(/\\/g, " ").replace(/["']/g, " ").split(/\s+/).filter(Boolean);
+function oneCommand(prefix) {
+  const found = shellCommands(installHtml).filter(command => command.startsWith(prefix));
+  assert(found.length === 1, `/docs/tools/updex install section must show exactly one \`${prefix}\` command.`);
+  return tokensOf(found[0]);
+}
+function sameTokens(actual, expected, message) {
+  assert(JSON.stringify(actual) === JSON.stringify(expected), `${message} (found: ${actual.join(" ")})`);
+}
+
+assert(installHtml.includes('href="https://github.com/frostyard/updex/releases/tag/v2.4.1"'), "/docs/tools/updex install section must link the v2.4.1 release.");
+sameTokens(oneCommand("gh release download"), [
+  "gh", "release", "download", "v2.4.1", "--repo", "frostyard/updex",
+  "--pattern", "frostyard-updex_2.4.1_amd64.deb", "--pattern", "checksums.txt",
+], "/docs/tools/updex install section must download the v2.4.1 amd64 package and checksums.txt from one tag with one gh command.");
+sameTokens(oneCommand("sha256sum"), ["sha256sum", "--ignore-missing", "--check", "checksums.txt"], "/docs/tools/updex install section must check the download against checksums.txt.");
+sameTokens(oneCommand("gh attestation verify"), [
+  "gh", "attestation", "verify", "frostyard-updex_2.4.1_amd64.deb", "--repo", "frostyard/updex",
+], "/docs/tools/updex install section must verify the v2.4.1 amd64 package attestation for frostyard/updex.");
+sameTokens(oneCommand("sudo apt install"), ["sudo", "apt", "install", "./frostyard-updex_2.4.1_amd64.deb"], "/docs/tools/updex install section must install the package it checked.");
+sameTokens(oneCommand("updex --version"), ["updex", "--version"], "/docs/tools/updex install section must show the installed version with updex --version.");
+assert(/should show 2\.4\.1(?![0-9.])/.test(installText), "/docs/tools/updex install section must say that updex --version shows 2.4.1.");
+assert(!/\b2\.4\.0\b/.test(installText), "/docs/tools/updex install section must not name the previous package version.");
 assertCites("/docs/tools/updex", updex, "https://github.com/frostyard/updex/blob/7aea0816be5745d285945eca03ed872661cc2b88", [
   "README.md",
   "docs/specs/cli-reference.md",
@@ -737,7 +785,7 @@ assertCites("/docs/tools/updex", updex, "https://github.com/frostyard/updex/blob
 // The v2.3.1 README (updex#510) dropped the sections the guide deep-linked; reference links go to the v2.3.1 specs.
 assert(!updex.includes("https://github.com/frostyard/updex/blob/v2.3.0/"), "/docs/tools/updex must not link the Updex v2.3.0 tag.");
 assert(!/https:\/\/github\.com\/frostyard\/updex\/blob\/v[^/"]+\/README\.md#/.test(updex), "/docs/tools/updex must not deep-link a README anchor; the v2.3.1 README has no reference sections.");
-assert(updex.includes("https://github.com/frostyard/updex/blob/v2.4.0/docs/specs/cli-reference.md#install"), "/docs/tools/updex must link the v2.4.0 CLI reference install section.");
+assert(updex.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/docs/specs/cli-reference.md#install"), "/docs/tools/updex must link the v2.4.1 CLI reference install section.");
 assert(updexText.includes("updex-suite-switch.service"), "/docs/tools/updex must name the suite-switch unit.");
 // The other-suite cleanup keeps the newest image of each other suite, and keeps all of them on systemd < 258 (updex cli-reference "What the vacuum keeps").
 assert(updexText.includes("keep the newest one of each other suite") && updexText.includes("systemd older than 258"), "/docs/tools/updex must state what the other-suite cleanup keeps, including the systemd < 258 rule.");
@@ -1213,7 +1261,7 @@ function checkRemovalReloadAndLabRuns(route, html, text) {
   // updex disable --now runs a plain systemd-sysext unmerge first; the removed extension still sets the key, so the unmerge reloads PID 1.
   assert(text.includes("The unmerge reloads systemd, because the extension sets EXTENSION_RELOAD_MANAGER=1") && text.includes("A unit that still runs stays loaded until it stops or the host reboots."), `${route} must state that the unmerge reloads systemd and that a running unit stays loaded.`);
   assert(!text.includes("Until the reboot, systemd can keep the removed units loaded") && !text.includes("only when an extension that stays merged sets"), `${route} must not say that only a remaining extension reloads systemd after a removal.`);
-  assert(html.includes("https://github.com/frostyard/updex/blob/ec4b4bbd728f2e9193095e4a5e32ac328be404ff/sysext/runner.go"), `${route} must cite sysext/runner.go.`);
+  assert(html.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/sysext/runner.go"), `${route} must cite sysext/runner.go.`);
   // ADR-0026 dev probe runs (mm4s5, 4hr54) checked only that the revision 5 units load and start.
   assert(!/ran in (a )?lab tests?/.test(text), `${route} must not imply that a lab run tested workloads.`);
   if (route === "/docs/sysexts/incus" || route === "/docs/sysexts/nix") {
@@ -1306,7 +1354,7 @@ for (const page of sysextPages) {
   assert(text.includes("Only the systemd-sysctl replay waits for the next boot"), `${page.route} must limit the deferred sysctl replay to the next boot.`);
   assert(!text.includes("may not have loaded the new units"), `${page.route} must not say that systemd may not have loaded the new units.`);
   assert(!text.includes("(open on 2026-10-30)"), `${page.route} must not cite the open snosi issues.`);
-  assert(html.includes("https://github.com/frostyard/updex/blob/ec4b4bbd728f2e9193095e4a5e32ac328be404ff/updex/features.go"), `${page.route} must cite updex/features.go.`);
+  assert(html.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/updex/features.go"), `${page.route} must cite updex/features.go.`);
   checkRemovalReloadAndLabRuns(page.route, html, text);
   if (page.route === "/docs/sysexts/incus") {
     assert(html.includes('<code dir="auto">driver: lxc | qemu</code>'), "Incus must render the complete QEMU driver text.");
@@ -1348,15 +1396,15 @@ for (const page of sysextPages) {
   for (const source of page.sources) {
     assert(html.includes(`https://github.com/frostyard/snosi/blob/${page.snosi}/${source}`), `${page.route} must cite ${source} at snosi ${page.snosi}.`);
   }
-  assert(html.includes("https://github.com/frostyard/updex/blob/ec4b4bbd728f2e9193095e4a5e32ac328be404ff/docs/specs/cli-reference.md"), `${page.route} must cite the Updex v2.4.0 CLI reference.`);
-  assert(html.includes("https://github.com/frostyard/updex/releases/tag/v2.4.0"), `${page.route} must link the Updex v2.4.0 release.`);
-  assert(html.includes("Updex v2.4.0 release"), `${page.route} must label the Updex release source.`);
-  assert(html.includes("Updex v2.4.0 commit"), `${page.route} must label the Updex commit source.`);
-  assert(text.includes("This guide follows Updex v2.4.0"), `${page.route} must state the Updex release it follows.`);
+  assert(html.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/docs/specs/cli-reference.md"), `${page.route} must cite the Updex v2.4.1 CLI reference.`);
+  assert(html.includes("https://github.com/frostyard/updex/releases/tag/v2.4.1"), `${page.route} must link the Updex v2.4.1 release.`);
+  assert(html.includes("Updex v2.4.1 release"), `${page.route} must label the Updex release source.`);
+  assert(html.includes("Updex v2.4.1 commit"), `${page.route} must label the Updex commit source.`);
+  assert(text.includes("This guide follows Updex v2.4.1"), `${page.route} must state the Updex release it follows.`);
   assert(html.includes("https://github.com/frostyard/updex/pull/445"), `${page.route} must link Updex PR #445.`);
   assert(text.includes("--force"), `${page.route} must explain the --force removal guard.`);
-  assert(html.includes("https://github.com/frostyard/updex/blob/ec4b4bbd728f2e9193095e4a5e32ac328be404ff/updex/install.go"), `${page.route} must cite updex/install.go.`);
-  assert(html.includes("https://github.com/frostyard/updex/blob/ec4b4bbd728f2e9193095e4a5e32ac328be404ff/sysext/manager.go"), `${page.route} must cite sysext/manager.go.`);
+  assert(html.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/updex/install.go"), `${page.route} must cite updex/install.go.`);
+  assert(html.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/sysext/manager.go"), `${page.route} must cite sysext/manager.go.`);
   assert(!html.includes("d750445daf3fe8c589419749a1ebae9f5eb1eba2"), `${page.route} must not cite the old Updex branch commit.`);
   assert(html.includes(`/var/lib/extensions/${page.name}.raw`), `${page.route} must name the live sysext link.`);
   assert(html.includes(`/var/lib/extensions.d/${page.name}.raw`), `${page.route} must name the removed legacy link.`);
@@ -1481,10 +1529,10 @@ for (const page of commandPages) {
     assert(html.includes(`https://github.com/frostyard/snosi/blob/${page.snosi}/${source}`), `${page.route} must cite ${source} at snosi ${page.snosi}.`);
   }
   assert(html.includes(`https://github.com/frostyard/snosi/blob/${page.snosi}/docs/design/sysexts.md`), `${page.route} must cite the system extension model.`);
-  assert(html.includes("https://github.com/frostyard/updex/blob/ec4b4bbd728f2e9193095e4a5e32ac328be404ff/docs/specs/cli-reference.md"), `${page.route} must cite the Updex v2.4.0 CLI reference.`);
-  assert(html.includes("https://github.com/frostyard/updex/blob/ec4b4bbd728f2e9193095e4a5e32ac328be404ff/updex/features.go"), `${page.route} must cite updex/features.go.`);
+  assert(html.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/docs/specs/cli-reference.md"), `${page.route} must cite the Updex v2.4.1 CLI reference.`);
+  assert(html.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/updex/features.go"), `${page.route} must cite updex/features.go.`);
   assert(html.includes("https://github.com/frostyard/frostyard-org/blob/main/src/data/extensions.json"), `${page.route} must cite the catalog snapshot.`);
-  assert(text.includes("This guide follows Updex v2.4.0"), `${page.route} must state the Updex release it follows.`);
+  assert(text.includes("This guide follows Updex v2.4.1"), `${page.route} must state the Updex release it follows.`);
 
   for (const statement of page.statements) {
     assert(text.includes(statement), `${page.route} must state "${statement}".`);
@@ -1500,16 +1548,33 @@ for (const page of commandPages) {
 }
 
 // Every sysext guide names the current Updex pins: no page may keep the v2.1.4
-// commit, or link the Updex README, which no longer holds the commands.
+// commit, or link the Updex README, which no longer holds the commands. A guide
+// whose text states which Updex release it follows must carry follows metadata
+// for frostyard/updex at that release: the release drift check reads only the
+// metadata, so a dropped or wrong repo would hide the page from it. The count
+// keeps the whole Updex set, manage.md included, inside this check.
 const sysextDirectory = new URL("../src/content/docs/docs/sysexts/", import.meta.url);
-const sysextNames = (await readdir(sysextDirectory)).filter(name => name.endsWith(".mdx")).sort();
+const sysextNames = (await readdir(sysextDirectory)).filter(name => /\.mdx?$/.test(name)).sort();
 assert(sysextNames.length > 1, "src/content/docs/docs/sysexts must hold the sysext guides.");
+const updexGuides = [];
 for (const name of sysextNames) {
-  const route = name === "index.mdx" ? "/docs/sysexts" : `/docs/sysexts/${name.slice(0, -".mdx".length)}`;
+  const route = name === "index.mdx" ? "/docs/sysexts" : `/docs/sysexts/${name.replace(/\.mdx?$/, "")}`;
   const html = await readRoute(route);
-  assert(!html.includes("1843ea8ded298fbde42390a0c8b2842d09a92757"), `${route} must not cite the old Updex v2.1.4 commit.`);
-  assert(!/frostyard\/updex\/blob\/[^/"]+\/README\.md/.test(html), `${route} must not link the Updex README: the commands are in docs/specs/cli-reference.md.`);
+  if (textOf(html).includes("This guide follows Updex")) {
+    updexGuides.push(route);
+    const follows = readFollows(await readFile(new URL(name, sysextDirectory), "utf8"));
+    assert(follows?.repo === "frostyard/updex", `${route} states the Updex release it follows, so its follows metadata must name frostyard/updex.`);
+    assert(follows.tag === "v2.4.1", `${route} follows metadata must name frostyard/updex at v2.4.1.`);
+  }
+  // These two rules keep the scope they had before the follows check widened this
+  // loop to .md: manage.md cites README.md as a source beside the command reference,
+  // not for commands, and it carries its own source citations.
+  if (name.endsWith(".mdx")) {
+    assert(!html.includes("1843ea8ded298fbde42390a0c8b2842d09a92757"), `${route} must not cite the old Updex v2.1.4 commit.`);
+    assert(!/frostyard\/updex\/blob\/[^/"]+\/README\.md/.test(html), `${route} must not link the Updex README: the commands are in docs/specs/cli-reference.md.`);
+  }
 }
+assert(updexGuides.length === 33, `The sysext guides that follow Updex must stay 33, manage.md and the catalog index included; found ${updexGuides.length}.`);
 
 for (const route of ["/docs/tools/updex", "/docs/sysexts", "/docs/sysexts/manage", "/docs/sysexts/docker", "/docs/sysexts/incus", "/docs/sysexts/tailscale", "/docs/sysexts/dev", "/docs/sysexts/k3s", "/docs/sysexts/nix", "/docs/sysexts/vscode", "/docs/sysexts/himmelblau"]) {
   const stale = textOf(await readRoute(route));
@@ -1546,7 +1611,7 @@ assertCites("/docs/sysexts/manage", manage, "https://github.com/frostyard/snosi/
   "shared/sysext/postoutput/sysext-postoutput.sh",
   "shared/sysext/finalize/sysext-required-paths.sh",
 ]);
-assertCites("/docs/sysexts/manage", manage, "https://github.com/frostyard/updex/blob/ec4b4bbd728f2e9193095e4a5e32ac328be404ff", [
+assertCites("/docs/sysexts/manage", manage, "https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6", [
   "README.md",
   "docs/specs/cli-reference.md",
   "docs/adr/0021-link-the-running-suites-images-at-boot-after-a-suite-switch.md",
@@ -1567,8 +1632,8 @@ assertCites("/docs/sysexts/manage", manage, "https://github.com/frostyard/updex/
   "sysext/manager.go",
   "systemd/unit.go",
 ]);
-assert(manageText.includes("This guide follows Updex v2.4.0"), "/docs/sysexts/manage must follow Updex v2.4.0.");
-assert(manage.includes("https://github.com/frostyard/updex/releases/tag/v2.4.0"), "/docs/sysexts/manage must link the Updex v2.4.0 release.");
+assert(manageText.includes("This guide follows Updex v2.4.1"), "/docs/sysexts/manage must follow Updex v2.4.1.");
+assert(manage.includes("https://github.com/frostyard/updex/releases/tag/v2.4.1"), "/docs/sysexts/manage must link the Updex v2.4.1 release.");
 // The v2.3.1 README (updex#510) dropped the sections the guide deep-linked; reference links go to the v2.3.1 specs.
 assert(!manage.includes("https://github.com/frostyard/updex/blob/v2.3.0/") && !manage.includes("2b2def7e81b861e4465ef8f5e180693ed6acd1fc"), "/docs/sysexts/manage must not link Updex v2.3.0.");
 assert(!/https:\/\/github\.com\/frostyard\/updex\/blob\/[^/"]+\/README\.md#/.test(manage), "/docs/sysexts/manage must not deep-link a README anchor; the v2.3.1 README has no reference sections.");
