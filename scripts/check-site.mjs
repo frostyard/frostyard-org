@@ -1156,6 +1156,20 @@ assert(intunemeText.includes("A root shell in the container needs a password"), 
 assert(intuneme.includes("https://frostyard.github.io/intuneme/reference/configuration/#container-hostname"), "/docs/tools/intuneme must link the Container hostname guide.");
 assert(intunemeText.includes("--disable-gpu-sandbox"), "/docs/tools/intuneme must explain the unsupported Edge flag.");
 
+const clix = await readRoute("/docs/tools/clix");
+const { bodyHtml: clixBody, sourcesHtml: clixSources } = splitReleasePage("/docs/tools/clix", clix);
+// Only the upgrade section may carry the install command, the expected go list
+// output and the API link; Sources comes after it.
+const clixUpgrade = clixBody.split(/<h2 id="add-or-upgrade-the-go-module"(?=[\s>])/)[1] ?? "";
+assert(clixUpgrade.length > 0, "/docs/tools/clix must render the \"add-or-upgrade-the-go-module\" section before Sources.");
+// The whole shell block, with an exact command boundary: the v0.5.2 command
+// followed by the terminal's command separator, then go list.
+assert(clixUpgrade.includes('data-code="go get github.com/frostyard/clix@v0.5.2\u007fgo list -m github.com/frostyard/clix"'), "/docs/tools/clix must give exactly the v0.5.2 module install and upgrade commands.");
+assert(/Check that go list shows github\.com\/frostyard\/clix v0\.5\.2 \./.test(textOf(clixUpgrade)), "/docs/tools/clix must state exactly the go list module version v0.5.2.");
+assert(clixUpgrade.includes('href="https://pkg.go.dev/github.com/frostyard/clix@v0.5.2"'), "/docs/tools/clix must link exactly the v0.5.2 API reference from the upgrade section.");
+assert(clixSources.includes('href="https://github.com/frostyard/clix/releases/tag/v0.5.2"'), "/docs/tools/clix Sources must link exactly the v0.5.2 release.");
+assertCites("/docs/tools/clix Sources", clixSources, "https://github.com/frostyard/clix/blob/c93d1adaa7ea7d3fc1821a576305b7df68cbd3e0", ["go.mod", "README.md"], "the v0.5.2 peeled commit ");
+
 const catalog = JSON.parse(await readFile(new URL("../src/data/extensions.json", import.meta.url), "utf8"));
 const catalogDate = catalog.updatedAt.slice(0, 10);
 // The catalog entry of a guide page; the page must have one.
