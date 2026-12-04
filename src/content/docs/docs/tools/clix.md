@@ -7,7 +7,7 @@ follows:
 ---
 
 Use clix to build a Go command-line tool with shared flags, JSON output, and progress reporting.
-The latest release is v0.5.2. It updates dependencies and CI, with no change to the commands on this page. v0.5.1 fixed how the baseline tools encode the canonical corrections data to match JavaScript’s `JSON.stringify`.
+The latest release is v0.5.2. It updates dependencies and CI. v0.5.1 fixed how the baseline tools encode the canonical corrections data to match JavaScript’s `JSON.stringify`.
 
 ## Add or upgrade the Go module
 
