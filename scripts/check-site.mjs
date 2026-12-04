@@ -729,16 +729,51 @@ const updexFollows = readFollows(await readFile(new URL("../src/content/docs/doc
 assert(updexFollows?.repo === "frostyard/updex" && updexFollows.tag === "v2.4.1", "/docs/tools/updex follows metadata must name frostyard/updex at v2.4.1.");
 assert(updex.includes("https://github.com/frostyard/updex/releases/tag/v2.4.1"), "/docs/tools/updex must link the Updex v2.4.1 release.");
 // The install section ties one release tag to the package it names, the checksum and attestation for that file, and the install command.
-const installHtml = updex.slice(updex.indexOf('id="install-updex-on-another-system"'), updex.indexOf('id="catalogs"'));
+const installStart = updex.indexOf('id="install-updex-on-another-system"');
+assert(installStart !== -1, "/docs/tools/updex must render the install section.");
+const installEnd = updex.indexOf("<h2", installStart + 1);
+assert(installEnd > installStart, "/docs/tools/updex must end the install section at the next h2.");
+const installHtml = updex.slice(installStart, installEnd);
 const installText = textOf(installHtml);
-assert(installHtml.includes("https://github.com/frostyard/updex/releases/tag/v2.4.1"), "/docs/tools/updex install section must link the v2.4.1 release.");
-assert(installText.includes("gh release download v2.4.1"), "/docs/tools/updex install section must download both files from the v2.4.1 tag.");
-assert(installText.includes("frostyard-updex_2.4.1_amd64.deb"), "/docs/tools/updex install section must name the v2.4.1 amd64 package.");
-assert(installText.includes("sha256sum --ignore-missing --check checksums.txt"), "/docs/tools/updex install section must check the download against checksums.txt.");
-assert(installText.includes("gh attestation verify"), "/docs/tools/updex install section must verify the package attestation.");
-assert(installText.includes("sudo apt install ./frostyard-updex_2.4.1_amd64.deb"), "/docs/tools/updex install section must install the package it named.");
-assert(installText.includes("updex --version") && installText.includes("should show 2.4.1"), "/docs/tools/updex install section must show the installed version.");
-assert(!installText.includes("2.4.0"), "/docs/tools/updex install section must not name the previous package version.");
+
+// One rendered shell command per entry: Expressive Code emits one ec-line per line, and a trailing backslash continues the line.
+function shellCommands(sectionHtml) {
+  const lines = [...sectionHtml.matchAll(/<pre\b[\s\S]*?<\/pre>/g)]
+    .flatMap(([block]) => block.split(/(?=<div class="ec-line">)/).slice(1))
+    .map(line => textOf(line).replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const commands = [];
+  for (const line of lines) {
+    if (commands.length && commands.at(-1).endsWith("\\")) commands[commands.length - 1] = `${commands.at(-1).slice(0, -1)} ${line}`;
+    else commands.push(line);
+  }
+  return commands;
+}
+
+// Fold the rendered quoting and line continuation away, then compare whole commands as tokens, so an argument cannot move between commands or disappear.
+const tokensOf = command => command.replace(/\\/g, " ").replace(/["']/g, " ").split(/\s+/).filter(Boolean);
+function oneCommand(prefix) {
+  const found = shellCommands(installHtml).filter(command => command.startsWith(prefix));
+  assert(found.length === 1, `/docs/tools/updex install section must show exactly one \`${prefix}\` command.`);
+  return tokensOf(found[0]);
+}
+function sameTokens(actual, expected, message) {
+  assert(JSON.stringify(actual) === JSON.stringify(expected), `${message} (found: ${actual.join(" ")})`);
+}
+
+assert(installHtml.includes('href="https://github.com/frostyard/updex/releases/tag/v2.4.1"'), "/docs/tools/updex install section must link the v2.4.1 release.");
+sameTokens(oneCommand("gh release download"), [
+  "gh", "release", "download", "v2.4.1", "--repo", "frostyard/updex",
+  "--pattern", "frostyard-updex_2.4.1_amd64.deb", "--pattern", "checksums.txt",
+], "/docs/tools/updex install section must download the v2.4.1 amd64 package and checksums.txt from one tag with one gh command.");
+sameTokens(oneCommand("sha256sum"), ["sha256sum", "--ignore-missing", "--check", "checksums.txt"], "/docs/tools/updex install section must check the download against checksums.txt.");
+sameTokens(oneCommand("gh attestation verify"), [
+  "gh", "attestation", "verify", "frostyard-updex_2.4.1_amd64.deb", "--repo", "frostyard/updex",
+], "/docs/tools/updex install section must verify the v2.4.1 amd64 package attestation for frostyard/updex.");
+sameTokens(oneCommand("sudo apt install"), ["sudo", "apt", "install", "./frostyard-updex_2.4.1_amd64.deb"], "/docs/tools/updex install section must install the package it checked.");
+sameTokens(oneCommand("updex --version"), ["updex", "--version"], "/docs/tools/updex install section must show the installed version with updex --version.");
+assert(/should show 2\.4\.1(?![0-9.])/.test(installText), "/docs/tools/updex install section must say that updex --version shows 2.4.1.");
+assert(!/\b2\.4\.0\b/.test(installText), "/docs/tools/updex install section must not name the previous package version.");
 assertCites("/docs/tools/updex", updex, "https://github.com/frostyard/updex/blob/7aea0816be5745d285945eca03ed872661cc2b88", [
   "README.md",
   "docs/specs/cli-reference.md",
@@ -1499,19 +1534,33 @@ for (const page of commandPages) {
 }
 
 // Every sysext guide names the current Updex pins: no page may keep the v2.1.4
-// commit, or link the Updex README, which no longer holds the commands, and its
-// follows metadata matches the release its launch text states.
+// commit, or link the Updex README, which no longer holds the commands. A guide
+// whose text states which Updex release it follows must carry follows metadata
+// for frostyard/updex at that release: the release drift check reads only the
+// metadata, so a dropped or wrong repo would hide the page from it. The count
+// keeps the whole Updex set, manage.md included, inside this check.
 const sysextDirectory = new URL("../src/content/docs/docs/sysexts/", import.meta.url);
-const sysextNames = (await readdir(sysextDirectory)).filter(name => name.endsWith(".mdx")).sort();
+const sysextNames = (await readdir(sysextDirectory)).filter(name => /\.mdx?$/.test(name)).sort();
 assert(sysextNames.length > 1, "src/content/docs/docs/sysexts must hold the sysext guides.");
+const updexGuides = [];
 for (const name of sysextNames) {
-  const route = name === "index.mdx" ? "/docs/sysexts" : `/docs/sysexts/${name.slice(0, -".mdx".length)}`;
-  const follows = readFollows(await readFile(new URL(name, sysextDirectory), "utf8"));
-  if (follows?.repo === "frostyard/updex") assert(follows.tag === "v2.4.1", `${route} follows metadata must name frostyard/updex at v2.4.1.`);
+  const route = name === "index.mdx" ? "/docs/sysexts" : `/docs/sysexts/${name.replace(/\.mdx?$/, "")}`;
   const html = await readRoute(route);
-  assert(!html.includes("1843ea8ded298fbde42390a0c8b2842d09a92757"), `${route} must not cite the old Updex v2.1.4 commit.`);
-  assert(!/frostyard\/updex\/blob\/[^/"]+\/README\.md/.test(html), `${route} must not link the Updex README: the commands are in docs/specs/cli-reference.md.`);
+  if (textOf(html).includes("This guide follows Updex")) {
+    updexGuides.push(route);
+    const follows = readFollows(await readFile(new URL(name, sysextDirectory), "utf8"));
+    assert(follows?.repo === "frostyard/updex", `${route} states the Updex release it follows, so its follows metadata must name frostyard/updex.`);
+    assert(follows.tag === "v2.4.1", `${route} follows metadata must name frostyard/updex at v2.4.1.`);
+  }
+  // These two rules keep the scope they had before the follows check widened this
+  // loop to .md: manage.md cites README.md as a source beside the command reference,
+  // not for commands, and it carries its own source citations.
+  if (name.endsWith(".mdx")) {
+    assert(!html.includes("1843ea8ded298fbde42390a0c8b2842d09a92757"), `${route} must not cite the old Updex v2.1.4 commit.`);
+    assert(!/frostyard\/updex\/blob\/[^/"]+\/README\.md/.test(html), `${route} must not link the Updex README: the commands are in docs/specs/cli-reference.md.`);
+  }
 }
+assert(updexGuides.length === 33, `The sysext guides that follow Updex must stay 33, manage.md and the catalog index included; found ${updexGuides.length}.`);
 
 for (const route of ["/docs/tools/updex", "/docs/sysexts", "/docs/sysexts/manage", "/docs/sysexts/docker", "/docs/sysexts/incus", "/docs/sysexts/tailscale", "/docs/sysexts/dev", "/docs/sysexts/k3s", "/docs/sysexts/nix", "/docs/sysexts/vscode", "/docs/sysexts/himmelblau"]) {
   const stale = textOf(await readRoute(route));
