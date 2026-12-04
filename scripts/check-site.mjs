@@ -48,6 +48,14 @@ async function readRoute(pathname) {
   return readFile(routeFile(pathname), "utf8");
 }
 
+// Read an app guide's follows metadata and assert that it names the guide's own repository at the expected tag.
+async function readGuideFollows(app, tag) {
+  const source = await readFile(new URL(`../src/content/docs/docs/apps/${app}.md`, import.meta.url), "utf8");
+  const follows = readFollows(source);
+  assert(follows?.repo === `frostyard/${app}` && follows.tag === tag, `/docs/apps/${app} follows metadata must name frostyard/${app} at ${tag}.`);
+  return follows;
+}
+
 // Each id names a section heading that the page must render.
 function assertSections(route, html, ids) {
   for (const id of ids) {
@@ -816,8 +824,7 @@ for (const [app, tag, packageName] of appReleaseGuides) {
   const { bodyHtml } = lightHtml[app] ?? splitReleasePage(route, await readRoute(route));
   const bodyText = textOf(bodyHtml);
   assert(bodyText.includes(`The latest release is ${tag}.`), `${route} must render "The latest release is ${tag}." before Sources.`);
-  const follows = readFollows(await readFile(new URL(`../src/content/docs/docs/apps/${app}.md`, import.meta.url), "utf8"));
-  assert(follows?.repo === repo && follows.tag === tag, `${route} follows metadata must name ${repo} at ${tag}.`);
+  await readGuideFollows(app, tag);
 
   const release = `https://github.com/${repo}/releases/tag/${tag}`;
   const asset = `${packageName}_${tag.slice(1)}_amd64.deb`;
@@ -863,8 +870,7 @@ for (const [app, tag, packageName] of appReleaseGuides) {
 }
 assert(lightHtml.porter.html.includes("https://github.com/frostyard/porter/blob/main/docs/specs/routines.md#run-now"), "/docs/apps/porter must link Run now.");
 for (const [route, tag] of [["frostnotes", "v0.9.0"], ["frostmail", "v0.13.0"], ["lodge", "v0.7.1"]]) {
-  const follows = readFollows(await readFile(new URL(`../src/content/docs/docs/apps/${route}.md`, import.meta.url), "utf8"));
-  assert(follows?.repo === `frostyard/${route}` && follows.tag === tag, `/docs/apps/${route} follows metadata must name frostyard/${route} at ${tag}.`);
+  const follows = await readGuideFollows(route, tag);
   assert(lightHtml[route].bodyText.includes(`The latest release is ${follows.tag}.`), `/docs/apps/${route} must render its follows version as the latest release before Sources.`);
 }
 for (const doc of ["bases.md", "mcp.md#queries"]) {
