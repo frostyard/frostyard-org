@@ -199,6 +199,20 @@ test("markdownFiles rejects a Buffer or URL directory before any filter, even wh
   }
 });
 
+test("htmlFiles rejects a plain string directory with the fileURLToPath error", async () => {
+  const root = await scratchTree("site files input ");
+  try {
+    // readdir takes a plain string, so discovery reaches the leaf; then
+    // fileURLToPath rejects the string directory, as it always has: it
+    // parses the argument as a URL, and a file system path is not one.
+    // The directly contained .html leaf is what makes the conversion run.
+    await writeFile(join(root, "index.html"), "<h1>home</h1>");
+    await assert.rejects(htmlFiles(root), { code: "ERR_INVALID_URL" });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("a symlinked directory is not descended, and a symlinked page is still listed", async () => {
   const root = await scratchTree("site files links ");
   try {
