@@ -669,7 +669,7 @@ Updex v2.4.1 commit
 - [`sysext/manager.go`](https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/sysext/manager.go)
 - [`systemd/unit.go`](https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/systemd/unit.go)
 - [Updex v2.3.0 release](https://github.com/frostyard/updex/releases/tag/v2.3.0)
-- [Updex v2.4.1 release](https://github.com/frostyard/updex/releases/tag/v2.4.1) (2026-11-21)
+- [Updex v2.4.1 release](https://github.com/frostyard/updex/releases/tag/v2.4.1) (2026-12-01)
 - [updex#510](https://github.com/frostyard/updex/pull/510): v2.3.1 shortens the README and moves the command reference to `docs/specs/cli-reference.md`.
 - [updex#515](https://github.com/frostyard/updex/pull/515): the vacuum keeps the newest image of each other suite; `disable --now` removes the images of every suite and needs `--force` when one of another suite is merged; systemd older than 258 keeps every other-suite image (cli-reference "What the vacuum keeps").
 - [updex#516](https://github.com/frostyard/updex/pull/516) and [updex#519](https://github.com/frostyard/updex/pull/519): `updex-suite-switch.service` and its retries; the empty-specifier error ([`docs/specs/config-reference.md`](https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/docs/specs/config-reference.md), "An empty specifier fails loud").
