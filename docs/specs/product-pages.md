@@ -29,3 +29,21 @@
 The site's drift report MUST list route, verified tag, selected tag and owner for each lagging dependency. A newer Updex release may publish while independent instructions retain an older verified pin. Invalid citations, an untracked guide, an incorrect current-release label or failed shared factual checks MUST fail validation. Never relabel a verified instruction without checking it. If new behavior invalidates a shared instruction, keep its version boundary visible and file the correction with the site owner.
 
 Use an offline fixture for the next stable Updex release through the actual full-site gate, without editing editorial source between builds. Assert all 11 existing guide anchors, download → checksum → attestation → install → version, immutable history citations, one canonical search entry, correct current and verified labels on shared pages, and a drift entry for every retained older pin. A deliberately wrong citation or missing shared fact must still fail.
+
+## Evidence for release and install claims
+
+A product's released source selects the page revision. Each promised way to install it needs evidence from the channel the reader will use. Keep the prior verified channel version visible until the new artifact is available, and retry on the next discovery cycle. Include accepted channel evidence in the manifest digest so a later channel promotion can update the page without another product release or website PR.
+
+| Product | Page source | Additional evidence for the reader |
+| --- | --- | --- |
+| Updex | Published stable v2 tag, source SHA and actual release assets for direct download | APT availability requires the package in the published APT index. Image availability requires a shipped image digest and its package version. The release workflow dispatches APT publication separately. |
+| ChairLift | Stable release tag and commit | Verify the advertised package or shipped image before claiming it is available there. |
+| nsl, Intuneme | Stable binary release and matching source SHA | Keep release-sensitive CLI steps on the tagged page with immutable references. Link to the current manuals. Verify the produced machine image or container separately for an image-version claim. |
+| Igloo | Published tag and source SHA, including two-part versions | For Flatpak installation, verify successful publication and attestation of the digest and its availability in the user-facing index. |
+| Firn | Asset-bearing stable release on the 0.x line and its source SHA | A claim about the installer ISO requires a promoted ISO digest and the Firn package version inside it. The standalone release and the ISO may carry different versions. |
+| Frostmail, Frostnotes, Lodge, Porter, Frostmarks | Stable published GitHub release and its tagged source SHA | Direct-download claims use assets on that release. For Frostmail, verify the tested Flatpak release-candidate digest promoted to the stable index. For Frostnotes, verify the separately attested Flatpak and its published availability. |
+| snosi | Per-profile production publication record | Verify profile, signature, immutable OCI digest and source SHA for each image. A successful Snow release cannot advance a sibling page without the sibling's own record. |
+
+Manuals published from main, including those for nsl, Intuneme, Lodge and Frostmarks, are linked as current manuals. A release-specific step needs an immutable citation in the product page or a versioned manual target. At cutover, follow the deep link to the actual section.
+
+Publication evidence comes from the product's own delivery records. Examples include the [Updex release workflow](https://github.com/frostyard/updex/blob/main/.github/workflows/release.yml), [Igloo Flatpak workflow](https://github.com/frostyard/igloo/blob/main/.github/workflows/flatpak.yml), [Frostmail promotion](https://github.com/frostyard/frostmail/blob/main/.github/workflows/flatpak.yml), [Frostnotes publication](https://github.com/frostyard/frostnotes/blob/main/.github/workflows/flatpak.yml), [image build](https://github.com/frostyard/snosi/blob/main/.github/workflows/build-images.yml) and [installer ISO build](https://github.com/frostyard/snosi/blob/main/.github/workflows/build-installer-iso.yml).
