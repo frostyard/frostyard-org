@@ -25,3 +25,10 @@ under `/docs/`. This folder holds the repository docs and the agent skills that
 
 A new skill gets a line here, because `make verify` fails on a doc that this
 index does not link.
+
+## Proposed product-owned pages
+
+- [Rollout plan and contributor matrix](plans/0001-product-owned-pages.md)
+- [Product page contract](specs/product-pages.md)
+- [Publishing design](design/product-owned-pages.md)
+- [Build-time composition decision](adr/0001-compose-product-pages-at-build-time.md)
