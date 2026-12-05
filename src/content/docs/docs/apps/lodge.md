@@ -29,7 +29,7 @@ Porter. The full user guide is on the
 
 lodge is pre-release. The latest release is v0.7.1. It attaches
 `frostyard-lodge_0.7.1_amd64.deb` with the lodge server, `lodgectl`, and the
-web shell. The system extension can trail the latest release: 0.7.0 is
+web shell. The system extension carries its own version: 0.7.1 is
 published for Debian 13 and 14. Check the [catalog](/docs/sysexts/) for
 published extension versions.
 On another host, you install lodge from the tarball that `make dist` builds.
@@ -40,7 +40,10 @@ On another host, you install lodge from the tarball that `make dist` builds.
 lodge v0.7.0 was the first release that lets an app frame compile WebAssembly,
 and v0.7.1 keeps that policy. The Notes editor in the Frostnotes v0.8.0 `.deb`
 needs it, and that editor does not load under lodge v0.6.1. If a host still
-runs lodge v0.6.1, keep `notesd` below v0.8.0.
+runs lodge v0.6.1, keep `notesd` below v0.8.0. The v0.8.0 editor has not been
+run on a published lodge release, and
+[Frostnotes](/docs/apps/frostnotes/#install-the-hub-on-lodges-host) has the
+runtime caveat and the v0.9.0 upgrade note.
 
 ## Remove frostread
 
@@ -101,7 +104,10 @@ It does not migrate the database.
 
 v0.7.0 lets an app frame compile WebAssembly: its policy carries
 `'wasm-unsafe-eval'`. That permission covers the WebAssembly compilation in the
-Notes editor of the Frostnotes v0.8.0 `.deb`.
+Notes editor of the Frostnotes v0.8.0 `.deb`. It does not prove that the editor
+runs on a published lodge release; the
+[Frostnotes runtime caveat](/docs/apps/frostnotes/#install-the-hub-on-lodges-host)
+covers that gap.
 
 v0.7.1 keeps the v0.7.0 app-frame policy. It admits browser-extension origins
 on the OAuth and MCP routes, removes the retired Frostread from the package
@@ -185,7 +191,7 @@ newer than itself. Back up `/var/lib/lodge` before you install a newer build.
 Reviewed 2026-12-03.
 
 - [lodge v0.7.1 release and Debian asset](https://github.com/frostyard/lodge/releases/tag/v0.7.1) at [`28297995251ced9883c6c2fb6763d1506f516685`](https://github.com/frostyard/lodge/tree/28297995251ced9883c6c2fb6763d1506f516685), published 2026-12-03: the browser-extension origins on the OAuth and MCP routes ([lodge#128](https://github.com/frostyard/lodge/pull/128)), Frostread removed from the package descriptions ([lodge#129](https://github.com/frostyard/lodge/pull/129)), and dependency updates. [`internal/gateway/headers.go`](https://github.com/frostyard/lodge/blob/28297995251ced9883c6c2fb6763d1506f516685/internal/gateway/headers.go#L65-L78) keeps the `'wasm-unsafe-eval'` app-frame policy. The asset `frostyard-lodge_0.7.1_amd64.deb` has SHA-256 `81c2c033219b07f0ec2ad94a6ffc9e2cf831c85c299a854b9a7789c09a86b923`.
-- [lodge v0.7.0 release and Debian asset](https://github.com/frostyard/lodge/releases/tag/v0.7.0) at [`4a5449fdff5f7af05fc89f57d7ccbd85b06b1692`](https://github.com/frostyard/lodge/tree/4a5449fdff5f7af05fc89f57d7ccbd85b06b1692), published 2026-11-30: [`internal/gateway/headers.go`](https://github.com/frostyard/lodge/blob/4a5449fdff5f7af05fc89f57d7ccbd85b06b1692/internal/gateway/headers.go#L65-L78) adds `'wasm-unsafe-eval'` to the app-frame policy ([lodge#116](https://github.com/frostyard/lodge/pull/116)). The asset `frostyard-lodge_0.7.0_amd64.deb` has SHA-256 `d40f096115d92073d9e325432d8f23b418afdcbee0b8446a655135dff229031b`. [Published lodge extension builds](https://repository.frostyard.org/ext/lodge/SHA256SUMS), checked 2026-12-03, list 0.7.0 for Debian 13 and 14 and no 0.7.1 build.
+- [lodge v0.7.0 release and Debian asset](https://github.com/frostyard/lodge/releases/tag/v0.7.0) at [`4a5449fdff5f7af05fc89f57d7ccbd85b06b1692`](https://github.com/frostyard/lodge/tree/4a5449fdff5f7af05fc89f57d7ccbd85b06b1692), published 2026-11-30: [`internal/gateway/headers.go`](https://github.com/frostyard/lodge/blob/4a5449fdff5f7af05fc89f57d7ccbd85b06b1692/internal/gateway/headers.go#L65-L78) adds `'wasm-unsafe-eval'` to the app-frame policy ([lodge#116](https://github.com/frostyard/lodge/pull/116)). The asset `frostyard-lodge_0.7.0_amd64.deb` has SHA-256 `d40f096115d92073d9e325432d8f23b418afdcbee0b8446a655135dff229031b`. [Published lodge extension builds](https://repository.frostyard.org/ext/lodge/SHA256SUMS), checked 2026-12-03, listed 0.7.0 for Debian 13 and 14 and no 0.7.1 build; the same list checked 2026-12-04 adds 0.7.1 for Debian 13 and 14.
 - [lodge v0.6.1 release and Debian asset](https://github.com/frostyard/lodge/releases/tag/v0.6.1), [the queue, session, and app ID fixes](https://github.com/frostyard/lodge/pull/110), and the [tag comparison](https://github.com/frostyard/lodge/compare/v0.6.0...v0.6.1). `internal/store/migrations` is unchanged between the tags. The [lodge release list](https://github.com/frostyard/lodge/releases) and [published lodge extension builds](https://repository.frostyard.org/ext/lodge/SHA256SUMS) listed nothing newer than v0.6.1 on 2026-11-26.
 
 - lodge v0.6.0 commit [`338a708d451701a90ddf7afd299889cdc7edd620`](https://github.com/frostyard/lodge/tree/338a708d451701a90ddf7afd299889cdc7edd620), released 2026-11-17 ([release](https://github.com/frostyard/lodge/releases/tag/v0.6.0)): the *Agent access* link to the grants page ([lodge#98](https://github.com/frostyard/lodge/pull/98); [`site/content/guides/configure.md`](https://github.com/frostyard/lodge/blob/338a708d451701a90ddf7afd299889cdc7edd620/site/content/guides/configure.md)). `internal/store/migrations` is the same as at v0.5.2. The first start of v0.5.2 and its `resync` events: [`packaging/README.md`](https://github.com/frostyard/lodge/blob/338a708d451701a90ddf7afd299889cdc7edd620/packaging/README.md#update) (Update).

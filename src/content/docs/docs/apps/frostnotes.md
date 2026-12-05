@@ -20,7 +20,7 @@ contains `notesd`, `notesctl`, systemd units, user setup, and the React web app
 for Notes in lodge. The `.deb` does not install a desktop editor.
 
 On Frostyard images, the [notesd system extension](/docs/sysexts/notesd/) is
-the separate server package. The system extension can trail the latest release.
+the separate server package. The system extension carries its own version.
 Check the [catalog](/docs/sysexts/) for published extension versions.
 
 The hub moved behind lodge on 2026-10-26. Notes inside lodge is done: the hub
