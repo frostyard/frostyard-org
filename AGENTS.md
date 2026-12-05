@@ -112,6 +112,15 @@ field or enum value is a new version in a new file.
   `make verify` checks the links.
 - `docs/README.md` links every Markdown file under `docs/`. A new skill gets a
   line there, or `make verify` fails.
+- In a plan that moves release-backed content, inventory shared pages and
+  rendered checks that consume its version. Name the owner and specify which
+  statements follow the release and which retain their last verified source.
+- In a plan that changes production publishing, trace each existing trigger
+  through promotion. Require an out-of-order completion test and a rollback
+  check for clients that have already cached any permanent route redirects.
+- When several independently published variants share a page, specify what
+  appears on the page and in its catalog during a staggered update and a
+  single-variant rollback. Preserve public anchors and search identity.
 - Blocker to guard: when a review finds a blocking point, the PR that fixes it
   adds a guard (a test that fails without the fix, or an `AGENTS.md` rule when
   no test can catch it) and adds 1 record file under `.memory/corrections/`
