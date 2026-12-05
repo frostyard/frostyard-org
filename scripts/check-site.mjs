@@ -1202,11 +1202,28 @@ assert(chairlift.includes('id="install-a-firmware-update"'), "/docs/tools/chairl
 assert(chairliftText.includes("firmware_updates_group"), "/docs/tools/chairlift must explain firmware_updates_group.");
 assert(chairlift.includes("https://github.com/frostyard/chairlift/blob/64245bc9852c4171e9b55b46048d8cf64e7a0f47/docs/adr/0012-firmware-updates-use-fwupds-own-polkit.md"), "/docs/tools/chairlift must cite the firmware PolicyKit ADR.");
 
-const firn = await readRoute("/docs/tools/firn");
+const firnPath = "/docs/tools/firn";
+const firnTag = "v0.13.1";
+const firnCommit = "d0a7f07ea20596a1e69b1609a5078cc65907866a";
+const firnKioskCommit = "92baf6ec4c72d68811575b685c82a62443c06803";
+const firn = await readRoute(firnPath);
 const firnText = textOf(firn);
-assert(firnText.includes("guide follows Firn v0.13.0"), "/docs/tools/firn must follow Firn v0.13.0.");
-assert(firnText.includes("firn-gui --kiosk"), "/docs/tools/firn must give the opt-in kiosk command.");
-assert(firn.includes('href="https://frostyard.github.io/firn/guides/graphical-installer/#kiosk-mode"'), "/docs/tools/firn must link the canonical kiosk guide.");
+const { bodyHtml: firnBody, sourcesHtml: firnSources } = splitReleasePage(firnPath, firn);
+const firnBodyText = textOf(firnBody);
+const firnFollows = readFollows(await readFile(new URL("../src/content/docs/docs/tools/firn.md", import.meta.url), "utf8"));
+assert(firnFollows?.repo === "frostyard/firn" && firnFollows.tag === firnTag, `${firnPath} follows metadata must name frostyard/firn at ${firnTag}.`);
+// The guide sentence is checked before Sources so a Historical sources entry for v0.13.0 cannot satisfy it.
+assert(firnBodyText.includes(`This guide follows Firn ${firnTag}.`), `${firnPath} must render "This guide follows Firn ${firnTag}." before Sources.`);
+assert(!firnBodyText.includes("This guide follows Firn v0.13.0"), `${firnPath} must not keep the v0.13.0 guide sentence before Sources.`);
+assert(firnSources.includes(`href="https://github.com/frostyard/firn/releases/tag/${firnTag}"`), `${firnPath} Sources must link the ${firnTag} release.`);
+assert(firnSources.includes(`https://github.com/frostyard/firn/tree/${firnCommit}`), `${firnPath} Sources must cite the ${firnTag} commit ${firnCommit}.`);
+assertCites(`${firnPath} Sources`, firnSources, `https://github.com/frostyard/firn/blob/${firnCommit}`, ["cmd/firn/install.go", "internal/recipe/validate.go", "internal/tui/wizard_pages.go"], `the ${firnTag} commit `);
+// v0.13.0 introduces kiosk mode, and the reader sentence keeps that threshold.
+assert(firnBodyText.includes("On installer media that include firn-gui v0.13.0 or later, you can run firn-gui --kiosk for kiosk mode."), `${firnPath} must keep the v0.13.0 kiosk threshold in the prose.`);
+assert(!/firn-gui v0\.13\.[1-9] or later/.test(firnBodyText), `${firnPath} must not raise the kiosk threshold above v0.13.0.`);
+assert(firnText.includes("firn-gui --kiosk"), `${firnPath} must give the opt-in kiosk command.`);
+assert(hasAnchorHref(firn, "https://frostyard.github.io/firn/guides/graphical-installer/#kiosk-mode"), `${firnPath} must link the canonical kiosk guide.`);
+assertCites(`${firnPath} Sources`, firnSources, `https://github.com/frostyard/firn/blob/${firnKioskCommit}`, ["site/content/guides/graphical-installer.md#kiosk-mode", "gui/cmd/firn-gui/main.go", "gui/internal/installer/app.go", "gui/internal/installer/installpage.go"], "the v0.13.0 kiosk pin ");
 
 const intuneme = await readRoute("/docs/tools/intuneme");
 const intunemeText = textOf(intuneme);
