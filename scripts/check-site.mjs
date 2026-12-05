@@ -982,7 +982,7 @@ assert(notesLimits.includes("Back up ~/.var/app/org.frostyard.Frostnotes/ before
 assertCites("/docs/apps/frostnotes Sources", lightHtml.frostnotes.sourcesHtml, "https://github.com/frostyard/frostnotes/blob/83fb2a5ff5c3adf4e60048ab7a5ff7d0e49600b4", ["internal/store/migrations/0007_sync_pushes_refused.sql"]);
 assertCites("/docs/apps/frostnotes Sources", lightHtml.frostnotes.sourcesHtml, "https://github.com/frostyard/lodge/blob/6217d07b950f1a44517495711a56493fed766976", ["internal/gateway/headers.go#L65-L78"], "the lodge v0.6.1 peeled commit ");
 for (const route of ["lodge", "frostnotes"]) {
-  assert(lightHtml[route].text.includes("The system extension can trail the latest release"), `/docs/apps/${route} must state that the system extension can trail the latest release.`);
+  assert(lightHtml[route].text.includes("The system extension carries its own version"), `/docs/apps/${route} must state that the system extension carries its own version, independent of the release pin.`);
 }
 assert(lightHtml.lodge.text.includes("is retired since 2026-11-15") && lightHtml.lodge.text.includes("stay as notes in Frostnotes"), "/docs/apps/lodge must say that frostread is retired and that its saved articles stay as notes.");
 // readd is a system extension on a Frostyard image: Updex removes it, not apt (frostyard-org#127).
