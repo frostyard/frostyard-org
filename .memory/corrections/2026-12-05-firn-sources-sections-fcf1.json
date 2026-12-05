@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-05",
+  "scope": "ci",
+  "correction": "When a Sources section has a historical subheading, split it at that heading and require exactly one heading when checking release citations, so a moved, deleted or reordered heading cannot make a stale citation pass.",
+  "evidence": "frostyard/frostyard-org branch docs/firn-v0.13.1 head d52c177430c1808b3c7647081c6aa90a69ffac32, Firn v0.13.1 https://github.com/frostyard/firn/releases/tag/v0.13.1",
+  "promoted_to": ""
+}

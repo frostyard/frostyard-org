@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-05",
+  "scope": "docs",
+  "correction": "Cite a command flag where it is registered and a cutoff instant where it is defined, not only the handler that forwards the flag or the message site.",
+  "evidence": "frostyard/frostyard-org branch docs/firn-v0.13.1 head d52c177430c1808b3c7647081c6aa90a69ffac32, Firn v0.13.1 https://github.com/frostyard/firn/releases/tag/v0.13.1",
+  "promoted_to": ""
+}

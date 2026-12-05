@@ -71,6 +71,14 @@ function assertCites(route, html, blobBase, sources, label = "") {
   }
 }
 
+// Require exactly one standalone anchor for this href. A data-href attribute or
+// the URL as plain text does not match, and a second copy is a failure.
+function assertOneAnchor(html, href, label) {
+  const escaped = href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const found = html.match(new RegExp(String.raw`<a\b[^>]*\shref="${escaped}"(?=[\s>])`, "g"))?.length ?? 0;
+  assert(found === 1, `${label} must carry exactly 1 anchor to ${href}; found ${found}.`);
+}
+
 const docsRoutes = [
   "/docs",
   "/docs/images/snow",
@@ -1202,11 +1210,54 @@ assert(chairlift.includes('id="install-a-firmware-update"'), "/docs/tools/chairl
 assert(chairliftText.includes("firmware_updates_group"), "/docs/tools/chairlift must explain firmware_updates_group.");
 assert(chairlift.includes("https://github.com/frostyard/chairlift/blob/64245bc9852c4171e9b55b46048d8cf64e7a0f47/docs/adr/0012-firmware-updates-use-fwupds-own-polkit.md"), "/docs/tools/chairlift must cite the firmware PolicyKit ADR.");
 
-const firn = await readRoute("/docs/tools/firn");
+const firnPath = "/docs/tools/firn";
+const firnRepo = "https://github.com/frostyard/firn";
+const firnTag = "v0.13.1";
+const firnCommit = "d0a7f07ea20596a1e69b1609a5078cc65907866a";
+const firnKioskTag = "v0.13.0";
+const firnKioskCommit = "92baf6ec4c72d68811575b685c82a62443c06803";
+const firn = await readRoute(firnPath);
 const firnText = textOf(firn);
-assert(firnText.includes("guide follows Firn v0.13.0"), "/docs/tools/firn must follow Firn v0.13.0.");
-assert(firnText.includes("firn-gui --kiosk"), "/docs/tools/firn must give the opt-in kiosk command.");
-assert(firn.includes('href="https://frostyard.github.io/firn/guides/graphical-installer/#kiosk-mode"'), "/docs/tools/firn must link the canonical kiosk guide.");
+const { bodyHtml: firnBody, sourcesHtml: firnSources } = splitReleasePage(firnPath, firn);
+const firnBodyText = textOf(firnBody);
+const firnFollows = readFollows(await readFile(new URL("../src/content/docs/docs/tools/firn.md", import.meta.url), "utf8"));
+assert(firnFollows?.repo === "frostyard/firn" && firnFollows.tag === firnTag, `${firnPath} follows metadata must name frostyard/firn at ${firnTag}.`);
+// The guide sentence is checked before Sources so a Historical sources entry for v0.13.0 cannot satisfy it.
+assert(firnBodyText.includes(`This guide follows Firn ${firnTag}.`), `${firnPath} must render "This guide follows Firn ${firnTag}." before Sources.`);
+assert(!firnBodyText.includes("This guide follows Firn v0.13.0"), `${firnPath} must not keep the v0.13.0 guide sentence before Sources.`);
+// v0.13.0 introduces kiosk mode, and the reader sentence keeps that threshold.
+assert(firnBodyText.includes("On installer media that include firn-gui v0.13.0 or later, you can run firn-gui --kiosk for kiosk mode."), `${firnPath} must keep the v0.13.0 kiosk threshold in the prose.`);
+assert(!/firn-gui v0\.13\.[1-9] or later/.test(firnBodyText), `${firnPath} must not raise the kiosk threshold above v0.13.0.`);
+assert(firnText.includes("firn-gui --kiosk"), `${firnPath} must give the opt-in kiosk command.`);
+assert(hasAnchorHref(firn, "https://frostyard.github.io/firn/guides/graphical-installer/#kiosk-mode"), `${firnPath} must link the canonical kiosk guide.`);
+// Sources holds exactly one Historical sources heading; the current release and
+// the historical kiosk introduction are cited on their own side of it.
+const firnSourceParts = firnSources.split(/<h3 id="historical-sources"(?=[\s>])/);
+assert(firnSourceParts.length === 2, `${firnPath} Sources must render exactly 1 "historical-sources" heading; found ${firnSourceParts.length - 1}.`);
+const [firnCurrentSources, firnHistoricalSources] = firnSourceParts;
+assertOneAnchor(firnCurrentSources, `${firnRepo}/releases/tag/${firnTag}`, `${firnPath} current Sources`);
+assertOneAnchor(firnCurrentSources, `${firnRepo}/tree/${firnCommit}`, `${firnPath} current Sources`);
+for (const source of [
+  "cmd/firn/install.go#L49-L148",
+  "cmd/firn/root.go#L81-L87",
+  "internal/recipe/validate.go#L15-L24",
+  "internal/recipe/validate.go#L97-L121",
+  "internal/tui/wizard_pages.go#L546-L570",
+]) {
+  assertOneAnchor(firnCurrentSources, `${firnRepo}/blob/${firnCommit}/${source}`, `${firnPath} current Sources`);
+}
+assert(!firnCurrentSources.includes(firnKioskCommit) && !firnCurrentSources.includes(`releases/tag/${firnKioskTag}`), `${firnPath} current Sources must not carry the v0.13.0 release, commit or kiosk citations.`);
+assertOneAnchor(firnHistoricalSources, `${firnRepo}/releases/tag/${firnKioskTag}`, `${firnPath} historical Sources`);
+assertOneAnchor(firnHistoricalSources, `${firnRepo}/tree/${firnKioskCommit}`, `${firnPath} historical Sources`);
+for (const source of [
+  "site/content/guides/graphical-installer.md#kiosk-mode",
+  "gui/cmd/firn-gui/main.go#L50",
+  "gui/internal/installer/app.go#L262-L297",
+  "gui/internal/installer/installpage.go#L216-L275",
+]) {
+  assertOneAnchor(firnHistoricalSources, `${firnRepo}/blob/${firnKioskCommit}/${source}`, `${firnPath} historical Sources`);
+}
+assert(!firnHistoricalSources.includes(firnCommit) && !firnHistoricalSources.includes(`releases/tag/${firnTag}`), `${firnPath} historical Sources must not carry the v0.13.1 release, commit or source citations.`);
 
 const intuneme = await readRoute("/docs/tools/intuneme");
 const intunemeText = textOf(intuneme);
