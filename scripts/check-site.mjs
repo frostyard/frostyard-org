@@ -932,7 +932,8 @@ assert(["frostyard-notesd_0.9.0_amd64.deb", "systemd units", "React web app for 
 const notesHubInstall = textOf(lightHtml.frostnotes.bodyHtml.split('<h3 id="install-the-hub-on-lodges-host"')[1]?.split('<h2 id="documentation"')[0] ?? "");
 const lodgeStatus = textOf(lightHtml.lodge.bodyHtml.split('<h2 id="status"')[1].split('<h2 id="remove-frostread"')[0]);
 for (const [section, text] of [["/docs/apps/frostnotes hub installation", notesHubInstall], ["/docs/apps/lodge Status", lodgeStatus]]) {
-  assert(!text.includes("No published lodge release can load the Notes editor"), `${section} must not tell readers to wait for a lodge release; v0.7.0 and later permit WebAssembly in app frames.`);
+  // The article-body guard below rejects wait advice in both articles, including
+  // the old "No published lodge release can load the Notes editor" sentence.
   assert(/keep notesd below v0\.8\.0/.test(text), `${section} must tell readers on lodge v0.6.1 to keep notesd below v0.8.0.`);
 }
 assert(lodgeStatus.includes("lodge v0.7.0 was the first release that lets an app frame compile WebAssembly") && lodgeStatus.includes("does not load under lodge v0.6.1"), "/docs/apps/lodge Status must name v0.7.0 as the first release with the WebAssembly app-frame policy and keep the Frostnotes v0.8.0 failure on lodge v0.6.1.");
