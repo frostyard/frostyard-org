@@ -1,6 +1,6 @@
 # Publish product-owned pages on frostyard.org
 
-**Proposed for scope review.** Start with Updex. A change to a public command and its instructions should take one product PR. Readers see the instructions when that version ships. The website owns presentation, quality rules, and delivery. This serves the priority that frostyard.org documents everything that ships.
+**Proposed rollout.** Start with Updex. A change to a public command and its instructions should take one product PR. Readers see the instructions when that version ships. The website owns presentation, quality rules, and delivery. This serves the priority that frostyard.org documents everything that ships.
 
 ## Which repositories contribute?
 
@@ -19,14 +19,14 @@ This rollout covers products in the Frostyard GitHub organization. Repositories 
 | [frostmarks](https://github.com/frostyard/frostmarks) | Include | Overview at `/frostmarks/` | Link to its [manual](https://frostyard.github.io/frostmarks/). |
 | [lodge](https://github.com/frostyard/lodge) | Include | Overview at `/lodge/` | People install and use its web shell. Link to its [manual](https://frostyard.github.io/lodge/). |
 | [porter](https://github.com/frostyard/porter) | Include | Full guide at `/porter/` | The assistant is a user-facing product even though it runs inside Lodge. |
-| [snosi](https://github.com/frostyard/snosi) | Include shipped images, separate rollout | Snow, Snowfield, Sundog, Floe and their shared base at existing routes | One repo owns multiple products. Keep the existing pages live until image publication proves which source revision shipped. Decide ownership of extension guides separately. |
-| [hearth](https://github.com/frostyard/hearth) | Decision requested, default exclude | Toolkit for developers building apps, with its own manual | Include if external app authors are a product audience. If included, select a stable Go module tag confirmed by the Go proxy and resolve it to its source commit. Hearth publishes module tags. |
+| [snosi](https://github.com/frostyard/snosi) | Include images and individual system extension descriptions | Snow, Snowfield, Sundog, Floe, Base and the descriptions at the existing extension routes | snosi supplies the description for each shipped extension. The website assembles the catalog and publishes the shared install and management instructions. |
+| [hearth](https://github.com/frostyard/hearth) | Exclude | No frostyard.org product page | Its [developer manual](https://frostyard.github.io/hearth/) remains the documentation home. |
 | frostui, snowkit, clix, std | Exclude by default | Shared UI and Go libraries | Keep the clix/std guides and allow an editorial FrostUI reference linking [root](https://pkg.go.dev/github.com/frostyard/frostui), [workspaceui](https://pkg.go.dev/github.com/frostyard/frostui/workspaceui) and [suite](https://pkg.go.dev/github.com/frostyard/frostui/suite). The gallery is a demo. The modules have independent tag lines and need no release selector for an editorial link. |
 | repogen, apt-publisher | Exclude | Package generation and publishing | Retain the [Repogen manual](https://frostyard.github.io/repogen/) and existing package-consumer guidance. |
 | bootc-debian, homebrew-tap, flatpak-index, omarchy-apps | Exclude | Packaging, catalogs and distribution | Preserve the [Flatpak catalog](https://frostyard.github.io/flatpak-index/) and package-consumer links. |
 | problem-intake, lab, testsuite | Exclude | Reporting and QA infrastructure | QA evidence can support product claims. Keep statistics, reporting privacy and the opt-in explanation central, with a link to the [intake documentation](https://github.com/frostyard/problem-intake#readme). |
 | frostyard-org, core | Central responsibilities | Site shell, homepage, cross-product navigation, search, policies and shared rules | Product-specific summaries on shared pages come from the product once enrolled. |
-| Logomenu, hotedge, incus | Exclude | Maintained upstream forks | The Incus fork supplies Debian packages. The distinct [Incus system extension](https://frostyard.org/docs/sysexts/incus/) is built in snosi and follows the Phase 4 extension decision. Keep extension descriptions reachable from the Snow catalog. |
+| Logomenu, hotedge, incus | Exclude | Maintained upstream forks | The Incus fork supplies Debian packages. The distinct [Incus system extension](https://frostyard.org/docs/sysexts/incus/) is built in snosi and its description comes from that repository in Phase 4. Keep extension descriptions reachable from the Snow catalog. |
 | Archived, retired, private operations and out-of-remit repositories | Exclude | No enrollment | Includes archived Pilothouse and Frostread. Revisit a product if it resumes shipping. |
 
 The [site inventory](../site.md), [organization repository list](https://github.com/orgs/frostyard/repositories), and linked product READMEs establish the starting point. Eligibility follows the product's audience. A release tag, an existing website page, or a repository's lifecycle label alone does not qualify it.
@@ -73,22 +73,19 @@ Each row starts with a product PR (size M) and then a website registration PR (s
 | P3-S17 / P3-S18 / P3-S18-live | frostyard/lodge | P3-S2-live, P3-S4-live | Host setup and links to the suite apps remain reachable. |
 | P3-S19 / P3-S20 / P3-S20-live | frostyard/porter | P3-S2-live, P3-S4-live | Existing guide reaches the released install and daily-use instructions. |
 
-## Phase 4. Cover the operating-system products (conditional)
+## Phase 4. Publish the image pages and extension descriptions from snosi
 
-**Done when** a shipped image revision supplies its product page while the current image URLs, catalog and install journeys keep working. Start after explicit agreement on the image and extension boundaries.
+**Done when** each image page and individual extension description comes from its shipped snosi revision. Existing image and extension URLs, catalog entries and install guides remain reachable.
 
 | Step | Repository | Work | Stop condition | Size | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| P4-S1 | frostyard/core | Amend ADR-0080 for the agreed pages and record the image publication signal. | Record a production publication rule per profile and the Base reference rule below. Resolve individual extension descriptions before enrolling them. If included, require signed publication records per suite and extension. Catalog assembly and lifecycle instructions stay editorial. | S | P2-S4 |
+| P4-S1 | frostyard/core | Amend ADR-0080 for the agreed pages and record the image publication signal. | Record a production publication rule per profile and the Base reference rule below. Specify snosi ownership of individual descriptions and require signed publication records per suite and extension. Catalog assembly and lifecycle instructions stay editorial. | S | P2-S4 |
 | P4-S2 | frostyard/snosi | Supply content for the four images and shared base. Bind it to the actual image publication record. | Bind each profile to a signed production OCI digest and source SHA. With Snow published and a sibling failed, only Snow advances. Snowfield hardware qualification cites Surface evidence separately from VM checks. | M | P4-S1 |
 | P4-S3 | frostyard/frostyard-org | Register image routes and migrate the existing product pages and homepage summaries. | Verify both landing and docs routes for every profile, plus install links. Roll back one profile while sibling pages retain their published revisions. | M | P4-S2 |
+| P4-S4 | frostyard/snosi | Put each individual extension description beside its source in the snosi public content tree. Apply the same website-owned authoring checks in product CI. Associate each published suite and extension with its signed artifact digest and content source commit. | A description change previews on the snosi PR. Only the matching published extension revision becomes eligible. An unpublished sibling retains its earlier description. | M | P4-S1, P1-S3 |
+| P4-S5 | frostyard/frostyard-org | Import the released descriptions into the existing extension pages and use them wherever the catalog displays that copy. Keep catalog assembly, shared lifecycle instructions and the general install walkthrough in the website. | Check all registered extension routes and anchors, catalog links, search and website-owned Updex command pins. Publishing a revised description updates the page and catalog without a website PR. A failed import or rollback keeps the last verified description reachable. | M | P4-S4, P2-S4 |
 
 Base is a shared reference. For statements about all profiles, source its page from the most recent common ancestor of their currently published source commits and verify each shared claim against all four manifests. When revisions diverge, label differences on the profile pages and hold the previous verified Base text until it is supported across all four. Base has no independent release or installation claim.
-
-## Open scope decisions
-
-1. Confirm the contributor matrix before enrollment. Hearth is the main audience question. The four shared libraries are proposed exclusions even where the site already carries a guide.
-2. Confirm whether snosi should also supply individual extension descriptions. The proposed boundary puts image copy in snosi and keeps catalog assembly, extension management across products, and the general install walkthrough in the website. Existing extension URLs remain live.
 
 ## Later
 
