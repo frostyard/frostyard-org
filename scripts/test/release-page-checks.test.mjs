@@ -119,6 +119,25 @@ test("a matching README in a later list after the Sources list is rejected", () 
   assert.deepEqual(repogenLinkProblems(html), ["/docs Sources must cite the pinned Repogen README."]);
 });
 
+test("a list in a later section is not the Sources list", () => {
+  const html = `${repositories}${heading("sources", "Sources")}${heading("related", "Related")}<ul><li>${pinned}</li></ul>`;
+  assert.ok(html.includes(readmeHref));
+  assert.ok(!html.includes(`${heading("sources", "Sources")}<ul`));
+  assert.deepEqual(repogenLinkProblems(html), ["/docs Sources must cite the pinned Repogen README."]);
+});
+
+test("a footer or nav list after a closed Sources block is not the Sources list", () => {
+  const html = `${repositories}${heading("sources", "Sources")}<p>The list is still being written.</p></article>`
+    + `<footer class="sl-flex"><nav><ul class="footer-links"><li>${pinned}</li></ul></nav></footer>`;
+  assert.ok(html.includes(readmeHref));
+  assert.deepEqual(repogenLinkProblems(html), ["/docs Sources must cite the pinned Repogen README."]);
+});
+
+test("Sources prose that names pagination does not cut the list", () => {
+  const html = `${repositories}${heading("sources", "Sources")}<ul><li>Docs pagination notes.</li><li>${pinned}</li></ul>`;
+  assert.deepEqual(repogenLinkProblems(html), []);
+});
+
 test("both Repogen failures are reported on one fixture", () => {
   const html = `${emptyRepositories}${heading("sources", "Sources")}<ul><li>Website catalog snapshot.</li></ul>`
     + `</div>${paginationDecoy}`;

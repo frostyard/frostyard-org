@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-04",
+  "scope": "scripts/lib/release-page-checks.mjs",
+  "correction": "Bound a rendered list check to the list itself: accept only the <ul> that directly follows the heading, after the Starlight anchor link and the wrapper close, and stop at the list close. Never scan forward into a later block or section for a list, and never use a text keyword as a delimiter, because prose can name the keyword and a missing list must fail, not match a foreign list.",
+  "evidence": "frostyard/frostyard-org#180, repository owner review of d59cdfaf4e423fda463ea2b5c8fe48598fb92ad7",
+  "promoted_to": ""
+}

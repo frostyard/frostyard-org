@@ -31,16 +31,25 @@ export function hasAnchorHref(html, href) {
   return new RegExp(`<a\\b[^>]*\\shref="${escapeRegExp(href)}"(?=[\\s>])`).test(html);
 }
 
-// sourcesListHtml returns the rendered Sources list: the first <ul> after the
-// Sources heading, stopping before pagination or any later list. A link past
-// that bound is not a Sources citation.
+// sourcesListHtml returns the rendered Sources list: the <ul> that directly
+// follows the Sources heading, through its close. The Starlight heading
+// wrapper puts the anchor link and a </div> between the h2 and the list; a
+// bare h2 puts nothing. A <ul> that starts after any other markup belongs to
+// a later block or section, not to Sources, and a link past the list close is
+// not a Sources citation.
 function sourcesListHtml(sourcesHtml) {
-  const open = sourcesHtml.search(/<ul\b/);
-  if (open < 0) return "";
-  const rest = sourcesHtml.slice(open + "<ul".length);
-  const stops = [rest.indexOf("</ul>"), rest.search(/\bpagination\b/), rest.search(/<ul\b/)]
-    .filter(index => index >= 0);
-  return stops.length === 0 ? rest : rest.slice(0, Math.min(...stops));
+  const close = sourcesHtml.indexOf("</h2>");
+  if (close < 0) return "";
+  let rest = sourcesHtml.slice(close + "</h2>".length);
+  const anchor = /^<a\b[\s\S]*?<\/a>/.exec(rest);
+  if (anchor) rest = rest.slice(anchor[0].length);
+  const wrapper = /^\s*<\/div>/.exec(rest);
+  if (wrapper) rest = rest.slice(wrapper[0].length);
+  const open = /^\s*<ul\b/.exec(rest);
+  if (!open) return "";
+  rest = rest.slice(open.index + "<ul".length);
+  const end = rest.indexOf("</ul>");
+  return end < 0 ? rest : rest.slice(0, end);
 }
 
 // repogenLinkProblems checks the /docs Repogen links: the guide in its own
