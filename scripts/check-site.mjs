@@ -4,7 +4,7 @@ import { access, readFile, readdir } from "node:fs/promises";
 import { checkPrivacyPage, checkPublicBugReports, checkStatsPage } from "./lib/problem-page-checks.mjs";
 import { htmlFiles, pageName, textOf } from "./lib/site-files.mjs";
 import { assertReleaseSentence, readFollows } from "./lib/release-drift.mjs";
-import { repogenLinkProblems, splitReleasePage } from "./lib/release-page-checks.mjs";
+import { hasAnchorHref, repogenLinkProblems, sectionHtml, splitReleasePage } from "./lib/release-page-checks.mjs";
 import { checkSnowDesktopControls } from "./lib/snow-desktop-checks.mjs";
 
 // Astro 7 with the Cloudflare adapter writes the static site to dist/client.
@@ -939,6 +939,43 @@ assert(lodgeStatus.includes("lodge v0.7.0 was the first release that lets an app
 assert(notesHubInstall.includes("lodge v0.6.1 blocks WebAssembly") && notesHubInstall.includes("lodge v0.7.0 added the permission"), "/docs/apps/frostnotes hub installation must say why the v0.8.0 editor fails on lodge v0.6.1 and which release added the policy.");
 assert(/v0\.6\.1 keeps a provider['’]s inference queue.*?query string.*?reserved app IDs.*?does not migrate the database\./s.test(lightHtml.lodge.bodyText), "/docs/apps/lodge must state the v0.6.1 queue, query, and app ID fixes and the absence of a new migration.");
 assert(notesHubInstall.includes("The v0.9.0 package returns to the React web app. An upgrade to v0.9.0 has not been tested with a published lodge release."), "/docs/apps/frostnotes must not present v0.9.0 as a verified lodge upgrade.");
+
+// The Lodge release-history policy paragraph links the Frostnotes runtime caveat
+// through the heading Frostnotes renders, and both reader sections keep the
+// v0.8.0 statement that no published lodge release has run the editor.
+const frostnotesHubId = "install-the-hub-on-lodges-host";
+const frostnotesHubHref = `/docs/apps/frostnotes/#${frostnotesHubId}`;
+const lodgeReleaseHistory = sectionHtml(lightHtml.lodge.bodyHtml, "release-changes");
+assertSections("/docs/apps/frostnotes", lightHtml.frostnotes.html, [frostnotesHubId]);
+assert(hasAnchorHref(lodgeReleaseHistory, frostnotesHubHref), `/docs/apps/lodge Release changes must link the Frostnotes runtime caveat at ${frostnotesHubHref}.`);
+for (const [section, text] of [["/docs/apps/frostnotes hub installation", notesHubInstall], ["/docs/apps/lodge Status", lodgeStatus]]) {
+  assert(text.includes("The v0.8.0 editor has not been run on a published lodge release"), `${section} must say that the v0.8.0 editor has no published-Lodge runtime verification.`);
+}
+assert(notesHubInstall.includes("Its packaged preview used a development gateway."), "/docs/apps/frostnotes hub installation must keep the v0.8.0 development-gateway caveat.");
+
+// The Lodge Status asset must be the Debian file of the guide's follows tag.
+// Other sections may cite older assets and the X.Y.Z example.
+const lodgeFollows = await readGuideFollows("lodge", "v0.7.1");
+const lodgeStatusAsset = `frostyard-lodge_${lodgeFollows.tag.slice(1)}_amd64.deb`;
+const lodgeStatusAssets = [...lodgeStatus.matchAll(/\bfrostyard-lodge_\d+\.\d+\.\d+_amd64\.deb\b/g)].map(([name]) => name);
+assert(lodgeStatusAssets.length === 1, `/docs/apps/lodge Status must name exactly 1 current Debian asset; found ${lodgeStatusAssets.length}.`);
+assert(lodgeStatusAssets[0] === lodgeStatusAsset, `/docs/apps/lodge Status names ${lodgeStatusAssets[0]}; use ${lodgeStatusAsset} from follows ${lodgeFollows.tag}.`);
+
+// Wait advice is obsolete wherever it lands in either article body, not only in
+// the two sections checked above. The v0.6.1 fallback and the untested-runtime
+// wording do not match these patterns.
+const obsoleteWaitAdvice = [
+  /\bhold off until\b[^.]*\b(?:lodge|Notes editor)\b/i,
+  /\bwait(?:s|ing)? (?:for|until)\b[^.]*\b(?:lodge|WebAssembly|Notes editor)\b/i,
+  /\bno (?:published|released) lodge (?:release|build) (?:can|supports?|runs?)\b/i,
+  /\buntil (?:a )?(?:newer |public |published |future )*lodge (?:release|build) (?:adds|supports|can run)\b/i,
+];
+for (const [route, page] of [["/docs/apps/lodge", lightHtml.lodge], ["/docs/apps/frostnotes", lightHtml.frostnotes]]) {
+  for (const pattern of obsoleteWaitAdvice) {
+    const match = page.bodyText.match(pattern);
+    assert(!match, `${route} must not tell readers to wait for a lodge release (${JSON.stringify(match?.[0])}); lodge v0.7.0 and later permit WebAssembly in app frames.`);
+  }
+}
 assertSections("/docs/apps/frostnotes", lightHtml.frostnotes.html, ["limits"]);
 const notesLimits = textOf(lightHtml.frostnotes.bodyHtml.split('<h2 id="limits"')[1].split('<h2')[0]);
 assert(notesLimits.includes("Back up ~/.var/app/org.frostyard.Frostnotes/ before you install a newer Flatpak.") && notesLimits.includes("An older notesd refuses to open a database with a newer schema.") && notesLimits.includes("v0.6.0 cannot open the database after v0.7.0 has run."), "/docs/apps/frostnotes Limits must preserve backup and downgrade warnings.");

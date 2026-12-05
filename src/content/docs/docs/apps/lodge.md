@@ -40,7 +40,10 @@ On another host, you install lodge from the tarball that `make dist` builds.
 lodge v0.7.0 was the first release that lets an app frame compile WebAssembly,
 and v0.7.1 keeps that policy. The Notes editor in the Frostnotes v0.8.0 `.deb`
 needs it, and that editor does not load under lodge v0.6.1. If a host still
-runs lodge v0.6.1, keep `notesd` below v0.8.0.
+runs lodge v0.6.1, keep `notesd` below v0.8.0. The v0.8.0 editor has not been
+run on a published lodge release, and
+[Frostnotes](/docs/apps/frostnotes/#install-the-hub-on-lodges-host) has the
+runtime caveat and the v0.9.0 upgrade note.
 
 ## Remove frostread
 
@@ -101,7 +104,10 @@ It does not migrate the database.
 
 v0.7.0 lets an app frame compile WebAssembly: its policy carries
 `'wasm-unsafe-eval'`. That permission covers the WebAssembly compilation in the
-Notes editor of the Frostnotes v0.8.0 `.deb`.
+Notes editor of the Frostnotes v0.8.0 `.deb`. It does not prove that the editor
+runs on a published lodge release; the
+[Frostnotes runtime caveat](/docs/apps/frostnotes/#install-the-hub-on-lodges-host)
+covers that gap.
 
 v0.7.1 keeps the v0.7.0 app-frame policy. It admits browser-extension origins
 on the OAuth and MCP routes, removes the retired Frostread from the package

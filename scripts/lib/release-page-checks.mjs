@@ -17,7 +17,7 @@ function escapeRegExp(value) {
 
 // sectionHtml returns the body of the h2 whose id is id, from after its
 // opening tag to the next h2 or the end. "" when the section is absent.
-function sectionHtml(html, id) {
+export function sectionHtml(html, id) {
   const opening = new RegExp(`<h2 id="${id}"[^>]*>`).exec(html);
   if (!opening) return "";
   const rest = html.slice(opening.index + opening[0].length);
@@ -27,7 +27,7 @@ function sectionHtml(html, id) {
 
 // hasAnchorHref matches the rendered anchor with this standalone href, not a
 // data-href decoy or the URL as text.
-function hasAnchorHref(html, href) {
+export function hasAnchorHref(html, href) {
   return new RegExp(`<a\\b[^>]*\\shref="${escapeRegExp(href)}"(?=[\\s>])`).test(html);
 }
 
