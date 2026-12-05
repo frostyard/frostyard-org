@@ -41,7 +41,7 @@ The [site inventory](../site.md), [organization repository list](https://github.
 | P1-S2 | frostyard/frostyard-org | Provide one versioned authoring package with the template, voice guide, schema, actual prose checks and isolated site renderer. Use the existing Starlight layout and Pagefind. | A good fixture renders at its product URL. A broken source, asset, heading anchor or phrase produces a path and explanation. The preview shows shared navigation and privacy footer. | M | — |
 | P1-S3 | frostyard/frostyard-org | Expose a read-only PR check and local command for that package. Add compatibility tests across enrolled content before promoting a rules version. | A new banned phrase fails the same fixture locally, on a product test PR and in site assembly. A breaking rule is held back until released content remains publishable. | M | P1-S2 |
 
-## Phase 2. Publish one real Updex release (three changes and a release observation)
+## Phase 2. Publish one real Updex release (five changes and a release observation)
 
 **Done when** an ordinary Updex release updates the public guide and tools card without a website PR. Capture the release, source commit, live URLs, search result and rollback proof before enrolling another product.
 
@@ -49,7 +49,9 @@ The [site inventory](../site.md), [organization repository list](https://github.
 | --- | --- | --- | --- | --- | --- |
 | P2-S1 | frostyard/updex | Import the current guide into `website/index.md`. Wire the shared checker into required CI and AGENTS.md. Move product facts, the tools-card summary and Updex-specific command checks with it. Cross-link the site contract. | An intentionally invalid edit fails on a product PR. The corrected page previews. A code-only public behavior change requires a docs impact decision. The current released guide still serves. | M | P1-S1, P1-S3 |
 | P2-S2 | frostyard/frostyard-org | Implement allowlisted release discovery, immutable snapshots, isolated validation, build provenance and last-known-good recovery. Exercise the publisher in preview with fixture releases. | Unreleased, draft, prerelease, moved tag, older patch, failed fetch and repeat delivery cases preserve the expected revision. A second valid product still advances when the first candidate fails. Offline CI passes. | M | P1-S2 |
-| P2-S3 | frostyard/frostyard-org | Register Updex, render its tools summary and canonical page, stage legacy redirects, migrate website inventory and checks, and activate the scheduled publisher on the first eligible release. | Preview proves a missing first release leaves the existing page intact. A valid release switches all routes together, preserves anchors and search, and rollback restores the preceding page and card. | M | P2-S1, P2-S2 |
+| P2-S2a | frostyard/frostyard-org | Implement the sole promotion job and replace direct production triggers under the site operator's control. Bind rendered product, catalog and stats snapshots to the generation. | Main, hourly discovery and the weekly stats refresh all use this path. Complete an older build after the newer one is live and assert no stale deployment request. A stats-only refresh advances the site. A failed refresh retains validated data and reports age. | M | P2-S2 |
+| P2-S2b | frostyard/frostyard-org | Map the docs landing page and all extension guides to current versus independently verified pins. Preserve shared factual checks and index imported routes from the manifest alongside local inventory. | A newer Updex fixture passes the full offline site gate without editorial edits. Its release label advances, lagging routes appear in the drift report, and changing a verified citation or removing a required command fails. | M | P1-S2, P2-S2 |
+| P2-S3 | frostyard/frostyard-org | Register Updex, render its tools summary and canonical page, stage redirects, and activate the publisher after a fallback is available at the canonical URL. | Preserve the 11 anchors, install verification sequence and one search result. Replay first-cutover and later per-product rollback with a cached redirect. Both reach the restored guide at `/updex/` with its anchor and a matching card. | M | P2-S1, P2-S2a, P2-S2b |
 | P2-S4 | frostyard/updex | Observe the first normally authorized stable release containing the page. Record the publication result against the release. | Public `/updex/` and the tools card reflect the same released commit, the former URL resolves, and discovery-to-live time and live checks are recorded. A repeat refresh makes no change. | S | P2-S3 |
 
 ## Phase 3. Extend coverage one product at a time
@@ -61,11 +63,11 @@ Each row below is one product PR (size M). It uses the same contract, enables th
 | Step pair (product / website) | Product repository | Depends on | Additional acceptance |
 | --- | --- | --- | --- |
 | P3-S1 / P3-S2 | frostyard/chairlift | P2-S4 | Both the tools card and full guide reflect its release. |
-| P3-S3 / P3-S4 | frostyard/nsl | P2-S4 | The landing page retains host guidance and takes a reader to the matching manual. |
+| P3-S3 / P3-S4 | frostyard/nsl | P2-S4 | The landing page retains host checks, the problem-report link and a working link to the manual. |
 | P3-S5 / P3-S6 | frostyard/igloo | P3-S2, P3-S4 | Two-part release version accepted and existing guide anchors preserved. |
 | P3-S7 / P3-S8 | frostyard/intuneme | P3-S2, P3-S4 | Enrollment and removal instructions remain reachable. |
 | P3-S9 / P3-S10 | frostyard/firn | P3-S2, P3-S4 | Tools card and installer walkthrough both reach the released page. |
-| P3-S11 / P3-S12 | frostyard/frostmail | P3-S2, P3-S4 | OAuth homepage, privacy link and current guide all work at cutover. |
+| P3-S11 / P3-S12 | frostyard/frostmail | P3-S2, P3-S4 | The slashless OAuth homepage returns 200 directly and includes the privacy link. Existing guide links and anchors survive cutover. |
 | P3-S13 / P3-S14 | frostyard/frostnotes | P3-S2, P3-S4 | Existing apps URL and published deep links still resolve. |
 | P3-S15 / P3-S16 | frostyard/frostmarks | P3-S2, P3-S4 | Bookmark import guide remains reachable from the overview. |
 | P3-S17 / P3-S18 | frostyard/lodge | P3-S2, P3-S4 | Host setup and links to the suite apps remain reachable. |

@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-05",
+  "scope": "docs",
+  "correction": "When a product owns its release guide, inventory every shared page that cites the product. Separate current-release displays from independently verified command references and test both with a newer release.",
+  "evidence": "frostyard/frostyard-org#199, repository owner review of b18d7c3",
+  "promoted_to": "docs/specs/product-pages.md"
+}

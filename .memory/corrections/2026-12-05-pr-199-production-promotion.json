@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-05",
+  "scope": "docs",
+  "correction": "Before moving a public route or changing deployment triggers, specify the sole production writer, stale-build rejection and a rollback that serves previously cached redirects.",
+  "evidence": "frostyard/frostyard-org#199, repository owner review of b18d7c3",
+  "promoted_to": "docs/design/product-owned-pages.md"
+}
