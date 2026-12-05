@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-05",
+  "scope": "docs",
+  "correction": "Specify and exercise independent suite updates and rollback wherever one public route and catalog entry serve several published variants.",
+  "evidence": "frostyard/frostyard-org#199, repository owner review of e948f79",
+  "promoted_to": "AGENTS.md"
+}

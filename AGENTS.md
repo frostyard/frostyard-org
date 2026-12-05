@@ -118,6 +118,9 @@ field or enum value is a new version in a new file.
 - In a plan that changes production publishing, trace each existing trigger
   through promotion. Require an out-of-order completion test and a rollback
   check for clients that have already cached any permanent route redirects.
+- When several independently published variants share a page, specify what
+  appears on the page and in its catalog during a staggered update and a
+  single-variant rollback. Preserve public anchors and search identity.
 - Blocker to guard: when a review finds a blocking point, the PR that fixes it
   adds a guard (a test that fails without the fix, or an `AGENTS.md` rule when
   no test can catch it) and adds 1 record file under `.memory/corrections/`
