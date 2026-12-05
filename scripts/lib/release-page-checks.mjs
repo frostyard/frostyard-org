@@ -31,13 +31,27 @@ export function hasAnchorHref(html, href) {
   return new RegExp(`<a\\b[^>]*\\shref="${escapeRegExp(href)}"(?=[\\s>])`).test(html);
 }
 
+// sourcesListHtml returns the rendered Sources list: the first <ul> after the
+// Sources heading, stopping before pagination or any later list. A link past
+// that bound is not a Sources citation.
+function sourcesListHtml(sourcesHtml) {
+  const open = sourcesHtml.search(/<ul\b/);
+  if (open < 0) return "";
+  const rest = sourcesHtml.slice(open + "<ul".length);
+  const stops = [rest.indexOf("</ul>"), rest.search(/\bpagination\b/), rest.search(/<ul\b/)]
+    .filter(index => index >= 0);
+  return stops.length === 0 ? rest : rest.slice(0, Math.min(...stops));
+}
+
 // repogenLinkProblems checks the /docs Repogen links: the guide in its own
-// Package repositories section, and the pinned README in Sources. It returns
-// one message for each failure, and nothing when both hold.
+// Package repositories section before Sources, and the pinned README in the
+// rendered Sources list. A page with a missing or duplicate Sources heading
+// throws from splitReleasePage. It returns one message for each failure, and
+// nothing when both hold.
 export function repogenLinkProblems(html) {
-  const { sourcesHtml } = splitReleasePage("/docs", html);
-  const section = sectionHtml(html, "package-repositories");
-  const sources = sectionHtml(`<h2 id="sources"${sourcesHtml}`, "sources");
+  const { bodyHtml, sourcesHtml } = splitReleasePage("/docs", html);
+  const section = sectionHtml(bodyHtml, "package-repositories");
+  const sources = sourcesListHtml(sourcesHtml);
   const problems = [];
   if (!section) {
     problems.push('must render the "package-repositories" section');
