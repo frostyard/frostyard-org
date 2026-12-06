@@ -96,7 +96,7 @@ test("first run falls back without eligible releases and rejects incomplete disc
   primary.publish("v2.3.0", "unpublished", { published: null });
   primary.publish("dev", "moving dev");
   const [first, second] = await poll();
-  assert.equal(first.status, "fallback");
+  assert.equal(first.status, "fallback", "Use the editorial fallback before any stable publication");
   assert.equal(second.status, "fallback");
   assert.equal(first.route, "/docs/");
   assert.match(first.reason, /No eligible published release/);
@@ -108,7 +108,7 @@ test("first run falls back without eligible releases and rejects incomplete disc
   primary.state.override.set("/releases", () => Response.json([], {
     headers: { Link: '<https://api.github.com/repos/example/update-tool/releases?page=3>; rel="last"' },
   }));
-  assert.match((await poll())[0].reason, /incomplete or out-of-order pagination/);
+  assert.match((await poll())[0].reason, /incomplete or out-of-order pagination/, "Reject an incomplete release listing");
   primary.state.override.delete("/releases");
   const malformed = secondary.publish("v1.2", "malformed");
   delete malformed.release.draft;
@@ -123,7 +123,7 @@ test("moved and older tags retain a persisted revision while the other product a
   const older = primary.publish("v2.1.9", "older-patch");
   primary.pages([older]);
   const [maintenance] = await poll();
-  assert.match(maintenance.reason, /Older release v2\.1\.9/);
+  assert.match(maintenance.reason ?? "", /Older release v2\.1\.9/, "Diagnose an older numeric patch");
   assert.deepEqual(maintenance.accepted, first.accepted, "Do not regress to an older numeric patch");
   const followup = primary.publish("v2.2.0", "newer-but-held");
   primary.pages([followup, initial, older]);
@@ -133,7 +133,7 @@ test("moved and older tags retain a persisted revision while the other product a
   assert.equal(held.status, "retained", "Retain the previous revision when an observed tag moves");
   assert.match(held.reason, /Moved tag v2\.1\.10/);
   assert.deepEqual(held.accepted, first.accepted);
-  assert.equal(sibling.status, "advanced", sibling.reason);
+  assert.equal(sibling.status, "advanced", "A healthy sibling advances while another product fails");
   assert.match(await pageAt(sibling), /healthy-sibling/);
   primary.move(initial.release.tag_name, initial.commit);
   const [retried] = await poll();
@@ -165,7 +165,9 @@ test("fetch, validation, and storage failures preserve accepted state and allow 
   primary.state.override.set(treePath, () => Response.json({ ...primary.state.objects.get(treePath), truncated: true }));
   await assertRetained(/truncated tree/);
   primary.state.override.delete(treePath);
-  await assertRetained(/without raw HTML/);
+  const [invalid] = await poll();
+  assert.match(invalid.reason ?? "", /without raw HTML/, "Apply the shared Markdown validator to released bytes");
+  assert.deepEqual(invalid.accepted, first.accepted);
   const attempted = primary.publish("v2.3.0", "wrong-asset", { assets: ["another-package.deb"] });
   await assertRetained(/Use a download published on release v2\.3\.0/);
   primary.move(wrong.release.tag_name, attempted.commit);
@@ -184,8 +186,10 @@ test("fetch, validation, and storage failures preserve accepted state and allow 
     storage: { ...storage, putSnapshot: async () => { throw new Error("storage unavailable"); } },
   });
   const corruptRead = { ...storage, readSnapshot: async () => Buffer.from("wrong stored bytes") };
-  const corrupt = await assertRetained(/snapshot digest mismatch/, { storage: corruptRead });
-  assert.equal(corrupt.preview, undefined, "Quarantine unexpected stored bytes before serving a preview");
+  const [corrupt] = await poll({ storage: corruptRead });
+  assert.match(corrupt.reason ?? "", /snapshot digest mismatch/, "Quarantine unexpected stored bytes before serving a preview");
+  assert.equal(corrupt.preview, undefined);
+  assert.deepEqual(corrupt.accepted, first.accepted);
   await assertRetained(/state unavailable/, {
     storage: { ...storage, async writeState(repo, state) {
       if (state.accepted?.revision !== first.accepted.revision) throw new Error("state unavailable");
