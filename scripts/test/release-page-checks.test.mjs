@@ -111,14 +111,14 @@ test("the correct commands under a later sibling h2 before Sources are rejected"
 test("a stale second clix install block beside the valid one is rejected", () => {
   const html = `${clixHistory}<h2 id="add-or-upgrade-the-go-module">Add or upgrade the Go module</h2><p>Use Go 1.27.4 or later.</p>${clixCommand}${clixStaleCommand}${clixList}<p>${clixApi}</p>${clixSources}`;
   assert.deepEqual(clixUpgradeProblems(html), [
-    "/docs/tools/clix must render exactly 1 clix module install command block in the body; found 2.",
+    "/docs/tools/clix must render exactly 1 clix module install command on the page, the v0.5.2 go get; found go get github.com/frostyard/clix@v0.5.2 | go get github.com/frostyard/clix@v0.5.1.",
   ]);
 });
 
 test("a stale clix install block in a later body section is rejected", () => {
   const html = `${clixPage.replace(clixSources, `<h2 id="notes">Notes</h2>${clixStaleCommand}${clixSources}`)}`;
   assert.deepEqual(clixUpgradeProblems(html), [
-    "/docs/tools/clix must render exactly 1 clix module install command block in the body; found 2.",
+    "/docs/tools/clix must render exactly 1 clix module install command on the page, the v0.5.2 go get; found go get github.com/frostyard/clix@v0.5.2 | go get github.com/frostyard/clix@v0.5.1.",
   ]);
 });
 
@@ -126,6 +126,7 @@ test("only a stale clix install block is rejected", () => {
   const html = clixPage.replace(clixCommand, clixStaleCommand);
   assert.deepEqual(clixUpgradeProblems(html), [
     "/docs/tools/clix must give exactly the v0.5.2 module install and upgrade commands.",
+    "/docs/tools/clix must render exactly 1 clix module install command on the page, the v0.5.2 go get; found go get github.com/frostyard/clix@v0.5.1.",
   ]);
 });
 
@@ -133,4 +134,34 @@ test("a missing upgrade section is reported", () => {
   assert.deepEqual(clixUpgradeProblems(`${clixHistory}${clixSources}`), [
     '/docs/tools/clix must render the "add-or-upgrade-the-go-module" section before Sources.',
   ]);
+});
+
+// frostyard-org#193 round 2: a stale clix install command must not slip
+// through as a second rendered command behind a flag, go install, a clix
+// subpath, repeated whitespace, a second command in one block, or a block
+// after Sources.
+const clixBypasses = [
+  ["a go get -u flag", `<button data-code="go get -u github.com/frostyard/clix@v0.5.1">Copy</button>`],
+  ["go install", `<button data-code="go install github.com/frostyard/clix@v0.5.1">Copy</button>`],
+  ["a clix subpath", `<button data-code="go get github.com/frostyard/clix/cmd/clix@v0.5.1">Copy</button>`],
+  ["repeated whitespace", `<button data-code="go   get   github.com/frostyard/clix@v0.5.1">Copy</button>`],
+  ["two installs in one block", `<button data-code="go get github.com/frostyard/clix@v0.5.2\u007fgo get github.com/frostyard/clix@v0.5.1">Copy</button>`],
+];
+for (const [name, block] of clixBypasses) {
+  test(`a stale clix install hidden by ${name} is rejected`, () => {
+    const html = `${clixPage.replace(clixSources, `<h2 id="notes">Notes</h2>${block}${clixSources}`)}`;
+    assert.ok(clixUpgradeProblems(html).some(problem => problem.includes("exactly 1 clix module install command on the page")));
+  });
+}
+
+test("a stale clix install block after Sources is rejected", () => {
+  const html = `${clixPage}<h2 id="archive">Archive</h2>${clixStaleCommand}`;
+  assert.deepEqual(clixUpgradeProblems(html), [
+    "/docs/tools/clix must render exactly 1 clix module install command on the page, the v0.5.2 go get; found go get github.com/frostyard/clix@v0.5.2 | go get github.com/frostyard/clix@v0.5.1.",
+  ]);
+});
+
+test("non-install clix commands, unrelated packages and commented installs stay legal", () => {
+  const extra = `<h2 id="notes">Notes</h2><button data-code="go list -m github.com/frostyard/clix">Copy</button><button data-code="go get github.com/frostyard/std@v1.2.3">Copy</button><button data-code="# go get github.com/frostyard/clix@v0.5.1">Copy</button>`;
+  assert.deepEqual(clixUpgradeProblems(`${clixHistory}${clixUpgrade}${extra}${clixSources}`), []);
 });

@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-06",
+  "scope": "ci",
+  "correction": "When a rendered check counts install commands, scan the data-code value of every command block on the whole page, split shell command separators, fold whitespace, drop comments, and match go get and go install of the package root or a subpath with flags, not one literal block before Sources, so a stale install cannot pass.",
+  "evidence": "frostyard/frostyard-org#193, cross-review of head d137c5dbfce142759c9179a8eb0526fa51ee4512",
+  "promoted_to": ""
+}

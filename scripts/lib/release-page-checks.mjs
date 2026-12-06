@@ -57,14 +57,37 @@ const clixUpgradeId = "add-or-upgrade-the-go-module";
 // The whole shell block, with an exact command boundary: the v0.5.2 command
 // followed by the terminal's command separator, then go list.
 const clixInstallCommand = "go get github.com/frostyard/clix@v0.5.2\u007fgo list -m github.com/frostyard/clix";
+const clixCurrentInstall = "go get github.com/frostyard/clix@v0.5.2";
 const clixApiHref = "https://pkg.go.dev/github.com/frostyard/clix@v0.5.2";
 
-// clixUpgradeProblems checks the rendered clix guide body: the v0.5.2 install
+// clixInstallCommands returns every clix module install command rendered on
+// the page, one entry per command: the data-code value of each rendered
+// command block, split at shell command separators, with comments dropped and
+// whitespace folded, keeping the go get and go install commands whose first
+// package argument is the clix root package or one of its subpaths. Other
+// clix commands (go list), unrelated packages and prose never match.
+function clixInstallCommands(html) {
+  const commands = [];
+  for (const block of html.match(/data-code="[^"]*"/g) ?? []) {
+    for (const part of block.slice('data-code="'.length, -1).split(/[\u007f;\n|]+|&&/)) {
+      const command = part.replace(/(?:^|\s)#.*$/g, "").replace(/\s+/g, " ").trim();
+      if (/^go\s+(?:get|install)(?:\s+-\S+)*\s+github\.com\/frostyard\/clix(?:\/[^\s@]*)?(?:@[^\s]*)?(?:\s|$)/.test(command)) {
+        commands.push(command);
+      }
+    }
+  }
+  return commands;
+}
+
+// clixUpgradeProblems checks the rendered clix guide: the v0.5.2 install
 // command, the expected go list output and the API link must sit in the
-// upgrade section itself, ending at its next h2 or Sources, and the body must
-// carry exactly one clix module install command block, so a stale second
-// block cannot pass beside the correct one. Version mentions in prose stay
-// legal. It returns one message for each failure, and nothing when all hold.
+// upgrade section itself, ending at its next h2 or Sources, and the whole
+// page must render exactly one clix module install command, so a second
+// stale command cannot pass beside the correct one, hidden behind flags,
+// go install, a clix subpath, repeated whitespace, extra commands in one
+// block, or a place after Sources. Version mentions in prose, comments and
+// non-install clix commands stay legal. It returns one message for each
+// failure, and nothing when all checks hold.
 export function clixUpgradeProblems(html) {
   const { bodyHtml } = splitReleasePage(clixRoute, html);
   const upgrade = sectionHtml(bodyHtml, clixUpgradeId);
@@ -81,9 +104,9 @@ export function clixUpgradeProblems(html) {
   if (!upgrade.includes(`href="${clixApiHref}"`)) {
     problems.push(`${clixRoute} must link exactly the v0.5.2 API reference from the upgrade section.`);
   }
-  const installs = bodyHtml.match(/data-code="[^"]*go get github\.com\/frostyard\/clix@[^"]*"/g) ?? [];
-  if (installs.length !== 1) {
-    problems.push(`${clixRoute} must render exactly 1 clix module install command block in the body; found ${installs.length}.`);
+  const installs = clixInstallCommands(html);
+  if (installs.length !== 1 || installs[0] !== clixCurrentInstall) {
+    problems.push(`${clixRoute} must render exactly 1 clix module install command on the page, the v0.5.2 go get; found ${installs.length ? installs.join(" | ") : "none"}.`);
   }
   return problems;
 }
