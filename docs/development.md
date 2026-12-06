@@ -218,3 +218,45 @@ statistics deployment behavior.
 Cloudflare Workers Builds builds and deploys the site. A push to `main` deploys
 to production. A pull request gets a preview URL in its `Workers Builds:
 frostyard-org` check. Agents never deploy: the site ships when Brian merges.
+
+## Preview product pages
+
+Use the [product page template](../packages/product-pages/template.md) to
+start a product's `website/index.md`. Follow the [docs voice](agents/skills/docs-voice.md)
+and the [product page contract](specs/product-pages.md).
+
+The site-owned package is `packages/product-pages/`. Import `validate`,
+`preview`, `rulesVersion`, and `formatDiagnostic` from its `index.mjs`.
+The package also exports URLs for the template, frontmatter schema, voice
+guide, and phrase rules. The site and the package use the same phrase check.
+The package version identifies the rules in effect.
+
+Pass `{ candidateRoot, repo, commit, prefix }` to either entry point.
+Use a stable local checkout of that commit as `candidateRoot`, the GitHub
+`owner/repo` as `repo`, the full lowercase SHA as `commit`, and the assigned
+URL prefix such as `/example-tool/` with its trailing slash. Supply only
+`title` and `description` in frontmatter. Use lowercase slug names under
+`website/`, with plain Markdown pages and PNG, JPEG, or WebP images. Link to
+pages and images relative to the Markdown file. In the final `## Sources`
+section, use GitHub links pinned to a full commit or paths relative to the
+Markdown file, such as `../README.md#L15`. The preview writes the candidate
+SHA into those relative citations. It checks local files and headings
+offline. It checks the form of remote citations. Review the evidence and
+external destinations when you review the page.
+
+Both entry points return `rulesVersion` and `diagnostics`. Use
+`formatDiagnostic` for the path, line or field, rule, and fix. A successful
+`preview` returns `directory`, `client`, and `log`. Pass
+`{ stagingParent }` as the second argument to choose where the temporary
+directory goes. Use the Astro build's `client` directory as the document root
+of a local static server. Remove the staging directory when you finish.
+
+Run the fixture against the site's Starlight theme and Pagefind:
+
+```sh
+mise exec -- node --test scripts/test/product-pages.test.mjs
+```
+
+Set `PRODUCT_PAGES_TEST_OUTPUT` to an existing directory to keep the
+positive fixture build and its log. The regular offline site build still
+uses only site content.

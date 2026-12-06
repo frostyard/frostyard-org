@@ -160,6 +160,7 @@ try {
 for (const file of files) {
   const html = await readFile(file, "utf8");
   const page = pageName(dist, file);
+  assert(!/^\/authoring-fixture(?:\/|$)/.test(page), "Ordinary site output must exclude the product pages fixture.");
   assert((html.match(/<h1(?:\s|>)/g) || []).length === 1, `${page} must contain exactly one h1.`);
   assert(!html.includes("frostyard/millhouse"), `${page} still links to Millhouse.`);
   // The superseded lifecycle date must not come back in page prose. The catalog
