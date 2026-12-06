@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, readdir, stat, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { htmlToHast } from "satteri";
@@ -91,22 +91,38 @@ export async function preview(options, { stagingParent = tmpdir() } = {}) {
   const { diagnostics, rulesVersion } = validated;
   if (diagnostics.length) return { rulesVersion, diagnostics };
 
-  const directory = await mkdtemp(join(stagingParent, "product-pages-"));
-  await stageSite(directory);
-  await stagePages(directory, validated);
+  const outputParent = await realpath(stagingParent);
+  if (["src", "public"].some(name => {
+    const root = join(site, name);
+    return outputParent === root || outputParent.startsWith(root + sep);
+  })) {
+    throw new Error("Choose a staging parent outside the site's source and public directories.");
+  }
 
+  // Keep Astro's build root on the same path hierarchy as its trusted modules.
+  // A caller's output directory may live on a different mount or top-level path.
+  const dependencies = await realpath(join(site, "node_modules"));
+  const directory = await mkdtemp(join(outputParent, "product-pages-"));
+  const stage = await mkdtemp(join(dependencies, ".product-pages-"));
   const log = join(directory, "build.log");
   const astro = join(site, "node_modules/astro/bin/astro.mjs");
   try {
-    const { stdout, stderr } = await run(process.execPath, [astro, "build", "--config", "preview-config.mjs"], {
-      cwd: directory,
-      env: { PATH: process.env.PATH, TMPDIR: tmpdir(), ASTRO_TELEMETRY_DISABLED: "1", CI: "true" },
-      maxBuffer: 8 * 1024 * 1024,
-    });
-    await writeFile(log, stdout + stderr);
-  } catch (error) {
-    await writeFile(log, [error.message, error.stdout, error.stderr].filter(Boolean).join("\n"));
-    throw new Error(`Product pages rules ${rulesVersion} could not build the preview. See ${log}.`, { cause: error });
+    await stageSite(stage);
+    await stagePages(stage, validated);
+    try {
+      const { stdout, stderr } = await run(process.execPath, [astro, "build", "--config", "preview-config.mjs"], {
+        cwd: stage,
+        env: { PATH: process.env.PATH, TMPDIR: tmpdir(), ASTRO_TELEMETRY_DISABLED: "1", CI: "true" },
+        maxBuffer: 8 * 1024 * 1024,
+      });
+      await writeFile(log, stdout + stderr);
+    } catch (error) {
+      await writeFile(log, [error.message, error.stdout, error.stderr].filter(Boolean).join("\n"));
+      throw new Error(`Product pages rules ${rulesVersion} could not build the preview. See ${log}.`, { cause: error });
+    }
+    await cp(stage, directory, { recursive: true, verbatimSymlinks: true });
+  } finally {
+    await rm(stage, { recursive: true, force: true });
   }
 
   const client = join(directory, "dist/client");

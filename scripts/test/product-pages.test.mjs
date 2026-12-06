@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { access, cp, lstat, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { access, cp, lstat, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
@@ -54,6 +54,33 @@ test("missing Sources footer reports the required section", async t => {
   reports(await validate(input), "website/index.md", "body", "sources", /level-two Sources section/, "Require a Sources footer");
 });
 
+test("duplicate Sources headings report the original heading", async t => {
+  const input = await candidate(t);
+  // Use a nested duplicate so only the one-Sources check can reject it.
+  await editIndex(input, "## Sources\n\n", "## Sources\n\n### Sources\n\n");
+  reports(await validate(input), "website/index.md", 23, "sources", /End the page with one level-two Sources section/, "Reject duplicate Sources headings");
+});
+
+test("level-three Sources heading reports the required depth", async t => {
+  const input = await candidate(t);
+  await editIndex(input, "## Sources", "### Sources");
+  reports(await validate(input), "website/index.md", 23, "sources", /End the page with one level-two Sources section/, "Require the Sources heading at level two");
+});
+
+test("heading after Sources reports the required final section", async t => {
+  const input = await candidate(t);
+  await editIndex(input, "## Sources\n\n", "## Sources\n\n## More\n\n");
+  reports(await validate(input), "website/index.md", 23, "sources", /End the page with one level-two Sources section/, "Reject a level-two heading after Sources");
+});
+
+test("Sources without citations reports the immutable citation requirement", async t => {
+  const input = await candidate(t);
+  await editIndex(input,
+    `- [Command reference](../README.md#L3)\n- [Pinned source](https://github.com/${options.repo}/blob/${options.commit}/README.md)`,
+    "Read the command reference.");
+  reports(await validate(input), "website/index.md", 23, "sources", /Cite at least one immutable source in this section/, "Require an immutable citation in Sources");
+});
+
 test("missing image reports the candidate file, line and fix", async t => {
   const input = await candidate(t);
   await editIndex(input, "](status.png)", "](missing.png)");
@@ -87,6 +114,27 @@ test("frontmatter rejects site presentation overrides", async t => {
   for (const field of ["slug", "template", "sidebar"]) {
     reports(result, "website/index.md", `frontmatter.${field}`, "frontmatter", /Remove this field/, `Reject the ${field} override`);
   }
+});
+
+for (const [field, line] of [
+  ["title", "title: Example tool\n"],
+  ["description", "description: Install and update the example tool.\n"],
+]) {
+  test(`missing ${field} reports a frontmatter diagnostic`, async t => {
+    const input = await candidate(t);
+    await editIndex(input, line, "");
+    const assertion = `Report a missing ${field} as a frontmatter diagnostic`;
+    let result;
+    await assert.doesNotReject(async () => { result = await validate(input); }, assertion);
+    reports(result, "website/index.md", `frontmatter.${field}`, "frontmatter",
+      new RegExp(`Set a nonblank single-line ${field}`), assertion);
+  });
+}
+
+test("missing product index reports the required file", async t => {
+  const input = await candidate(t);
+  await rm(join(input.candidateRoot, "website/index.md"));
+  reports(await validate(input), "website/index.md", "file", "index", /Add the product section's index\.md/, "Require website/index.md");
 });
 
 test("raw HTML and component directives cannot enter the preview", async t => {
@@ -158,10 +206,23 @@ async function fragments(client) {
   }));
 }
 
+test("preview rejects output inside the ordinary source and public trees", async t => {
+  const input = await candidate(t);
+  const alias = join(input.candidateRoot, "output");
+  await symlink(fileURLToPath(new URL("../../src/content", import.meta.url)), alias, "dir");
+  for (const stagingParent of [alias, fileURLToPath(new URL("../../public", import.meta.url))]) {
+    await assert.rejects(async () => {
+      const built = await preview(options, { stagingParent });
+      t.after(() => rm(built.directory, { recursive: true, force: true }));
+    }, /Choose a staging parent outside/, "Reject preview output inside ordinary site inputs");
+  }
+});
+
 test("preview renders the fixture in the real site and indexes its route", async t => {
-  const stagingParent = process.env.PRODUCT_PAGES_TEST_OUTPUT ?? await mkdtemp(join(tmpdir(), "product-preview-test-"));
-  if (!process.env.PRODUCT_PAGES_TEST_OUTPUT) t.after(() => rm(stagingParent, { recursive: true, force: true }));
-  const built = await preview(options, { stagingParent });
+  const stagingParent = process.env.PRODUCT_PAGES_TEST_OUTPUT;
+  const built = await preview(options, stagingParent ? { stagingParent } : undefined);
+  assert.equal(dirname(built.directory), await realpath(stagingParent ?? tmpdir()), "Return the preview under the requested output parent");
+  if (!stagingParent) t.after(() => rm(built.directory, { recursive: true, force: true }));
   assert.deepEqual(built.diagnostics, []);
   assert.equal(built.rulesVersion, rulesVersion);
   const product = join(built.client, "authoring-fixture");
@@ -170,6 +231,7 @@ test("preview renders the fixture in the real site and indexes its route", async
   assert.match(html, /<h1[^>]*>Example tool<\/h1>/, "Render the product at its assigned URL");
   assert.match(html, /href="\/docs\/images\/snowfield\/"/, "Render the site's Starlight sidebar");
   assert.match(html, /<\/footer><p class="site-privacy"[^>]*><a href="\/privacy"[^>]*>Privacy<\/a>/, "Render the central privacy footer");
+  assert.ok(/<a\s[^>]*\bhref="\/privacy"[^>]*>privacy page<\/a>/.test(html), "Render the candidate body privacy link at /privacy");
   assert.match(html, /src="\/authoring-fixture\/_assets\/status\.png"/, "Render the local image");
   assert.deepEqual(await readFile(join(product, "_assets/status.png")), await readFile(join(fixture, "website/status.png")), "Copy only the approved image bytes");
   assert.match(html, /href="\/authoring-fixture\/status\/#check-the-status"/, "Rewrite the reference link to the product route");

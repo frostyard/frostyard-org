@@ -247,9 +247,11 @@ external destinations when you review the page.
 Both entry points return `rulesVersion` and `diagnostics`. Use
 `formatDiagnostic` for the path, line or field, rule, and fix. A successful
 `preview` returns `directory`, `client`, and `log`. Pass
-`{ stagingParent }` as the second argument to choose where the temporary
-directory goes. Use the Astro build's `client` directory as the document root
-of a local static server. Remove the staging directory when you finish.
+`{ stagingParent }` as the second argument to choose an existing output
+parent outside `src/` and `public/`. The default is the system temporary
+directory. Astro builds in a private directory beside the trusted dependencies
+and copies the finished preview into the output directory. Serve `client`
+with a local static server. Remove the returned directory when you finish.
 
 Run the fixture against the site's Starlight theme and Pagefind:
 

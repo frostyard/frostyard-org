@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-06",
+  "scope": "preview",
+  "correction": "Run the real preview build with the default temp directory and an explicit output parent across top-level paths from the site checkout. Astro must resolve its trusted dependencies in both cases.",
+  "evidence": "Product-owned pages plan P1-S2, round 1 review of 9c10745d0374ee800a6a215dcc6570d394390f69",
+  "promoted_to": ""
+}
