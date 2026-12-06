@@ -4,7 +4,7 @@ import { access, readFile, readdir } from "node:fs/promises";
 import { checkPrivacyPage, checkPublicBugReports, checkStatsPage } from "./lib/problem-page-checks.mjs";
 import { htmlFiles, pageName, textOf } from "./lib/site-files.mjs";
 import { assertReleaseSentence, readFollows } from "./lib/release-drift.mjs";
-import { hasAnchorHref, repogenLinkProblems, sectionHtml, splitReleasePage } from "./lib/release-page-checks.mjs";
+import { clixUpgradeProblems, hasAnchorHref, repogenLinkProblems, sectionHtml, splitReleasePage } from "./lib/release-page-checks.mjs";
 import { checkSnowDesktopControls } from "./lib/snow-desktop-checks.mjs";
 
 // Astro 7 with the Cloudflare adapter writes the static site to dist/client.
@@ -1294,16 +1294,12 @@ assert(intuneme.includes("https://frostyard.github.io/intuneme/reference/configu
 assert(intunemeText.includes("--disable-gpu-sandbox"), "/docs/tools/intuneme must explain the unsupported Edge flag.");
 
 const clix = await readRoute("/docs/tools/clix");
-const { bodyHtml: clixBody, sourcesHtml: clixSources } = splitReleasePage("/docs/tools/clix", clix);
-// Only the upgrade section may carry the install command, the expected go list
-// output and the API link; Sources comes after it.
-const clixUpgrade = clixBody.split(/<h2 id="add-or-upgrade-the-go-module"(?=[\s>])/)[1] ?? "";
-assert(clixUpgrade.length > 0, "/docs/tools/clix must render the \"add-or-upgrade-the-go-module\" section before Sources.");
-// The whole shell block, with an exact command boundary: the v0.5.2 command
-// followed by the terminal's command separator, then go list.
-assert(clixUpgrade.includes('data-code="go get github.com/frostyard/clix@v0.5.2\u007fgo list -m github.com/frostyard/clix"'), "/docs/tools/clix must give exactly the v0.5.2 module install and upgrade commands.");
-assert(/Check that go list shows github\.com\/frostyard\/clix v0\.5\.2 \./.test(textOf(clixUpgrade)), "/docs/tools/clix must state exactly the go list module version v0.5.2.");
-assert(clixUpgrade.includes('href="https://pkg.go.dev/github.com/frostyard/clix@v0.5.2"'), "/docs/tools/clix must link exactly the v0.5.2 API reference from the upgrade section.");
+// The v0.5.2 install command, go list output and API link must be in the
+// upgrade section itself, and the body must carry no second clix install
+// command block; Sources keeps its own release and pin checks below.
+const clixProblems = clixUpgradeProblems(clix);
+assert(clixProblems.length === 0, clixProblems.join(" "));
+const { sourcesHtml: clixSources } = splitReleasePage("/docs/tools/clix", clix);
 assert(clixSources.includes('href="https://github.com/frostyard/clix/releases/tag/v0.5.2"'), "/docs/tools/clix Sources must link exactly the v0.5.2 release.");
 assertCites("/docs/tools/clix Sources", clixSources, "https://github.com/frostyard/clix/blob/c93d1adaa7ea7d3fc1821a576305b7df68cbd3e0", ["go.mod", "README.md"], "the v0.5.2 peeled commit ");
 

@@ -1,3 +1,5 @@
+import { textOf } from "./site-files.mjs";
+
 // Match the rendered Starlight Sources heading marker, not a link to it.
 export function splitReleasePage(route, html) {
   const parts = html.split(/<h2 id="sources"(?=[\s>])/);
@@ -48,4 +50,40 @@ export function repogenLinkProblems(html) {
     problems.push("Sources must cite the pinned Repogen README");
   }
   return problems.map(problem => `/docs ${problem}.`);
+}
+
+const clixRoute = "/docs/tools/clix";
+const clixUpgradeId = "add-or-upgrade-the-go-module";
+// The whole shell block, with an exact command boundary: the v0.5.2 command
+// followed by the terminal's command separator, then go list.
+const clixInstallCommand = "go get github.com/frostyard/clix@v0.5.2\u007fgo list -m github.com/frostyard/clix";
+const clixApiHref = "https://pkg.go.dev/github.com/frostyard/clix@v0.5.2";
+
+// clixUpgradeProblems checks the rendered clix guide body: the v0.5.2 install
+// command, the expected go list output and the API link must sit in the
+// upgrade section itself, ending at its next h2 or Sources, and the body must
+// carry exactly one clix module install command block, so a stale second
+// block cannot pass beside the correct one. Version mentions in prose stay
+// legal. It returns one message for each failure, and nothing when all hold.
+export function clixUpgradeProblems(html) {
+  const { bodyHtml } = splitReleasePage(clixRoute, html);
+  const upgrade = sectionHtml(bodyHtml, clixUpgradeId);
+  if (!upgrade) {
+    return [`${clixRoute} must render the "${clixUpgradeId}" section before Sources.`];
+  }
+  const problems = [];
+  if (!upgrade.includes(`data-code="${clixInstallCommand}"`)) {
+    problems.push(`${clixRoute} must give exactly the v0.5.2 module install and upgrade commands.`);
+  }
+  if (!/Check that go list shows github\.com\/frostyard\/clix v0\.5\.2 \./.test(textOf(upgrade))) {
+    problems.push(`${clixRoute} must state exactly the go list module version v0.5.2.`);
+  }
+  if (!upgrade.includes(`href="${clixApiHref}"`)) {
+    problems.push(`${clixRoute} must link exactly the v0.5.2 API reference from the upgrade section.`);
+  }
+  const installs = bodyHtml.match(/data-code="[^"]*go get github\.com\/frostyard\/clix@[^"]*"/g) ?? [];
+  if (installs.length !== 1) {
+    problems.push(`${clixRoute} must render exactly 1 clix module install command block in the body; found ${installs.length}.`);
+  }
+  return problems;
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { repogenLinkProblems, splitReleasePage } from "../lib/release-page-checks.mjs";
+import { clixUpgradeProblems, repogenLinkProblems, splitReleasePage } from "../lib/release-page-checks.mjs";
 import { textOf } from "../lib/site-files.mjs";
 
 const route = "/docs/apps/frostnotes";
@@ -77,4 +77,60 @@ test("the pinned Repogen README must be in Sources", () => {
 
 test("a missing Package repositories section is reported", () => {
   assert.deepEqual(repogenLinkProblems(`<h2 id="sources">Sources</h2>${pinned}`), ['/docs must render the "package-repositories" section.']);
+});
+
+// frostyard-org#193: the clix upgrade checks belong to the body of the
+// upgrade h2, ending at its next h2 or Sources, and the body must not carry
+// a second stale clix install command block beside the correct one. The
+// fixtures mirror the built page: the command block is the copy button's
+// data-code, \u007f is the terminal's command separator.
+const clixCommand = `<button data-code="go get github.com/frostyard/clix@v0.5.2\u007fgo list -m github.com/frostyard/clix">Copy</button>`;
+const clixStaleCommand = `<button data-code="go get github.com/frostyard/clix@v0.5.1\u007fgo list -m github.com/frostyard/clix">Copy</button>`;
+const clixList = "<p>Check that <code>go list</code> shows <code>github.com/frostyard/clix v0.5.2</code>. If your module already uses clix, the same command updates the dependency.</p>";
+const clixApi = '<a href="https://pkg.go.dev/github.com/frostyard/clix@v0.5.2">Go package reference</a>';
+const clixHistory = "<p>The latest release is v0.5.2. It updates dependencies and CI. v0.5.1 fixed how the baseline tools encode the canonical corrections data to match JavaScript's JSON.stringify.</p>";
+const clixUpgrade = `<h2 id="add-or-upgrade-the-go-module">Add or upgrade the Go module</h2><p>Use Go 1.27.4 or later.</p>${clixCommand}${clixList}<p>${clixApi}</p>`;
+const clixSources = '<h2 id="sources">Sources</h2><ul><li><a href="https://github.com/frostyard/clix/releases/tag/v0.5.2">clix v0.5.2 release</a></li></ul>';
+const clixPage = `${clixHistory}${clixUpgrade}${clixSources}`;
+
+test("the current clix page passes, v0.5.1 history prose included", () => {
+  assert.ok(clixPage.includes("v0.5.1"));
+  assert.deepEqual(clixUpgradeProblems(clixPage), []);
+});
+
+test("the correct commands under a later sibling h2 before Sources are rejected", () => {
+  const html = `${clixHistory}<h2 id="add-or-upgrade-the-go-module">Add or upgrade the Go module</h2><p>Use Go 1.27.4 or later.</p><h2 id="see-also">See also</h2>${clixCommand}${clixList}<p>${clixApi}</p>${clixSources}`;
+  assert.ok(html.includes("go get github.com/frostyard/clix@v0.5.2"));
+  assert.deepEqual(clixUpgradeProblems(html), [
+    "/docs/tools/clix must give exactly the v0.5.2 module install and upgrade commands.",
+    "/docs/tools/clix must state exactly the go list module version v0.5.2.",
+    "/docs/tools/clix must link exactly the v0.5.2 API reference from the upgrade section.",
+  ]);
+});
+
+test("a stale second clix install block beside the valid one is rejected", () => {
+  const html = `${clixHistory}<h2 id="add-or-upgrade-the-go-module">Add or upgrade the Go module</h2><p>Use Go 1.27.4 or later.</p>${clixCommand}${clixStaleCommand}${clixList}<p>${clixApi}</p>${clixSources}`;
+  assert.deepEqual(clixUpgradeProblems(html), [
+    "/docs/tools/clix must render exactly 1 clix module install command block in the body; found 2.",
+  ]);
+});
+
+test("a stale clix install block in a later body section is rejected", () => {
+  const html = `${clixPage.replace(clixSources, `<h2 id="notes">Notes</h2>${clixStaleCommand}${clixSources}`)}`;
+  assert.deepEqual(clixUpgradeProblems(html), [
+    "/docs/tools/clix must render exactly 1 clix module install command block in the body; found 2.",
+  ]);
+});
+
+test("only a stale clix install block is rejected", () => {
+  const html = clixPage.replace(clixCommand, clixStaleCommand);
+  assert.deepEqual(clixUpgradeProblems(html), [
+    "/docs/tools/clix must give exactly the v0.5.2 module install and upgrade commands.",
+  ]);
+});
+
+test("a missing upgrade section is reported", () => {
+  assert.deepEqual(clixUpgradeProblems(`${clixHistory}${clixSources}`), [
+    '/docs/tools/clix must render the "add-or-upgrade-the-go-module" section before Sources.',
+  ]);
 });
