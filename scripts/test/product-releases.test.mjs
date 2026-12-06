@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { githubReleases } from "../../packages/product-pages/github-releases.mjs";
 import { previewAccepted, reconcileReleases } from "../../packages/product-pages/release-discovery.mjs";
-import { localReleaseStorage } from "../../packages/product-pages/release-snapshots.mjs";
+import { encodeSnapshot, localReleaseStorage } from "../../packages/product-pages/release-snapshots.mjs";
 import { allowlist, fixtureGitHub, image } from "./fixtures/product-releases.mjs";
 
 const site = new URL("../../", import.meta.url);
@@ -21,7 +22,7 @@ async function setup(t) {
   const git = fixtureGitHub();
   const storage = localReleaseStorage(storagePath);
   const options = { allowlist, openProduct: githubReleases({ fetch: git.fetch }), storage, stagingParent: root };
-  return { ...git, options, storage, storagePath, poll: overrides => reconcileReleases({ ...options, ...overrides }) };
+  return { ...git, root, options, storage, storagePath, poll: overrides => reconcileReleases({ ...options, ...overrides }) };
 }
 
 const pageAt = result => readFile(join(result.preview.client, result.route, "index.html"), "utf8");
@@ -122,15 +123,16 @@ test("moved and older tags retain a persisted revision while the other product a
   assert.equal(first.status, "advanced", first.reason);
   const older = primary.publish("v2.1.9", "older-patch");
   primary.pages([older]);
+  primary.state.refs.delete(initial.release.tag_name);
   const [maintenance] = await poll();
   assert.match(maintenance.reason ?? "", /Older release v2\.1\.9/, "Diagnose an older numeric patch");
   assert.deepEqual(maintenance.accepted, first.accepted, "Do not regress to an older numeric patch");
   const followup = primary.publish("v2.2.0", "newer-but-held");
-  primary.pages([followup, initial, older]);
+  primary.pages([followup, older]);
   primary.move(initial.release.tag_name, followup.commit);
   secondary.publish("v1.2", "healthy-sibling");
   const [held, sibling] = await poll({ storage: localReleaseStorage(storagePath) });
-  assert.equal(held.status, "retained", "Retain the previous revision when an observed tag moves");
+  assert.equal(held.status, "retained", "Detect a moved tag after its release row disappears");
   assert.match(held.reason, /Moved tag v2\.1\.10/);
   assert.deepEqual(held.accepted, first.accepted);
   assert.equal(sibling.status, "advanced", "A healthy sibling advances while another product fails");
@@ -185,7 +187,8 @@ test("fetch, validation, and storage failures preserve accepted state and allow 
   await assertRetained(/storage unavailable/, {
     storage: { ...storage, putSnapshot: async () => { throw new Error("storage unavailable"); } },
   });
-  const corruptRead = { ...storage, readSnapshot: async () => Buffer.from("wrong stored bytes") };
+  const corruptRead = { ...storage, readSnapshot: async hash => hash === first.accepted.provenance.contentDigest
+    ? storage.readSnapshot(hash) : Buffer.from("wrong stored bytes") };
   const [corrupt] = await poll({ storage: corruptRead });
   assert.match(corrupt.reason ?? "", /snapshot digest mismatch/, "Quarantine unexpected stored bytes before serving a preview");
   assert.equal(corrupt.preview, undefined);
@@ -237,4 +240,184 @@ test("installation channel evidence can advance separately from the released sou
   assert.deepEqual(promoted.accepted.provenance.release, first.accepted.provenance.release);
   assert.equal(promoted.accepted.provenance.contentDigest, first.accepted.provenance.contentDigest);
   assert.notEqual(promoted.accepted.revision, first.accepted.revision);
+  const [older] = await poll({ verifyChannels: async () => [apt] });
+  assert.equal(older.accepted.revision, promoted.accepted.revision, "Keep newer channel evidence when older evidence arrives");
+});
+
+test("repairs accepted bytes and holds when refresh cannot repair them", async t => {
+  const { primary, poll, storage, storagePath } = await setup(t);
+  primary.publish("v2.1.0", "snapshot-repair");
+  const [first] = await poll();
+  assert.equal(first.status, "advanced", first.reason);
+  const { contentDigest } = first.accepted.provenance;
+  const snapshot = join(storagePath, `snapshot-${contentDigest}.json`);
+  const original = await readFile(snapshot);
+  const state = await storage.readState(first.repo);
+  await writeFile(snapshot, "corrupt snapshot");
+  await assert.rejects(storage.putSnapshot(contentDigest, Buffer.from("bad write")),
+    { message: "Snapshot write digest mismatch" }, "Reject bytes whose digest differs from the write key");
+  primary.state.override.set("/releases", () => new Response(null, { status: 503 }));
+  const [held] = await poll();
+  assert.equal(held.status, "hold", "Hold the route when the accepted snapshot is unavailable");
+  assert.equal(held.route, undefined);
+  assert.match(held.reason, /HTTP 503.*Accepted snapshot unavailable/);
+  assert.deepEqual(await storage.readState(first.repo), state);
+  primary.state.override.delete("/releases");
+  const [repaired] = await poll();
+  assert.equal(repaired.status, "unchanged", "Repair corrupt snapshot bytes on an identical verified poll");
+  assert.deepEqual(repaired.accepted, first.accepted);
+  assert.deepEqual(await readFile(snapshot), original);
+});
+
+test("checks a paginated annotated tag history without re-peeling it", async t => {
+  const { primary, poll, storage, calls } = await setup(t);
+  const observed = Array.from({ length: 110 }, (_, n) => {
+    const tag = `v2.0.${n}`;
+    return [tag, primary.publish(tag, "old tag", { annotated: true }).commit];
+  });
+  await storage.writeState(allowlist[0].repo, { observed, accepted: null });
+  const target = primary.publish("v2.1.0", "after annotated history", { annotated: true });
+  primary.pages([target]);
+  const [result] = await poll();
+  const refs = calls.filter(url => url.includes("/git/ref/tags/") || url.includes("/git/tags/"));
+  assert.equal(refs.length, 3, "Peel only the selected tag in a long annotated history");
+  assert.equal(result.status, "advanced", result.reason);
+  assert.equal(result.accepted.provenance.commit, target.commit);
+  assert.equal(calls.filter(url => url.includes("/tags?per_page")).length, 2);
+  assert.equal((await storage.readState(result.repo)).observed.length, 111);
+  const lateTag = observed.at(-1)[0];
+  primary.move(lateTag, target.commit);
+  assert.match((await poll())[0].reason ?? "", /Moved tag v2\.0\.109/, "Check historical tags on later pages");
+  primary.move(lateTag, observed.at(-1)[1]);
+  primary.state.override.set("/git/ref/tags/v2.1.0", () =>
+    Response.json({ ref: "refs/tags/v2.1.0", object: { type: "commit", sha: observed[0][1] } }));
+  assert.match((await poll())[0].reason ?? "", /Inconsistent tag listing and peeled commit/, "Reject a selected ref inconsistent with the tag listing");
+});
+
+const rejectedFiles = [
+  ["notes.txt", Buffer.from("release notes"), /regular lowercase Markdown/],
+  ["image.svg", Buffer.from("ffd8ff", "hex"), /regular lowercase Markdown/],
+  ["Start.md", Buffer.from("# Start"), /regular lowercase Markdown/],
+  ["bad.png", Buffer.from("not PNG"), /match the file extension/],
+];
+
+function withProvenance(accepted, fields) {
+  const provenance = { ...accepted.provenance, ...fields };
+  return { provenance, revision: sha256(JSON.stringify(provenance)) };
+}
+
+test("guards release registration, provenance, and file types", async t => {
+  const { primary, storage, poll, options } = await setup(t);
+  const [product] = allowlist;
+  for (const [registrations, message] of [
+    [[{ ...product, repo: "example/../tool" }], "Invalid registered repository"],
+    [[product, { ...product, repo: "EXAMPLE/update-tool" }], "Duplicate registered repository: EXAMPLE/update-tool"],
+    [[{ ...product, directory: "website/../unregistered" }], "Invalid registered content directory for example/update-tool"],
+    [[product, { ...allowlist[1], aliases: [product.prefix + "old/"] }], "Overlapping product route: /release-update-tool/old/"],
+  ]) await assert.rejects(poll({ allowlist: registrations }), { message }, message);
+
+  const open = githubReleases();
+  assert.throws(() => open({ ...product, repo: "example/../tool" }),
+    { message: "Invalid registered repository" }, "Reject invalid repository at the transport boundary");
+  assert.throws(() => open({ ...product, directory: "website/../unregistered" }),
+    { message: "Invalid registered content directory for example/update-tool" }, "Reject traversal at the transport boundary");
+
+  primary.publish("v2.1.0", "verified provenance");
+  const [first] = await poll();
+  assert.equal(first.status, "advanced", first.reason);
+  const { accepted } = first;
+  const replay = (record, override = {}) => previewAccepted({ ...options, product, accepted: record, ...override });
+  await assert.rejects(replay({ ...accepted, revision: "0".repeat(64) }),
+    { message: "Invalid saved release provenance" }, "Reject a tampered accepted revision");
+  await assert.rejects(replay(withProvenance(accepted, { rulesDigest: "0".repeat(64) })),
+    { message: "Load the recorded product page rules to replay this preview." }, "Reject a replay under different rules");
+
+  const stored = JSON.parse(await storage.readSnapshot(accepted.provenance.contentDigest));
+  for (const [i, [path, data, fix]] of rejectedFiles.entries()) {
+    primary.publish(`v2.2.${i}`, "invalid released entry", { extra: [path, data] });
+    const [rejected] = await poll();
+    const problem = new RegExp(`website/${path.replace(".", "\\.")}.*(?:${fix.source})`);
+    assert.match(rejected.reason ?? "", problem, `Reject released ${path} with its path and remedy`);
+    assert.deepEqual(rejected.accepted, accepted);
+    const files = new Map(stored.map(([name, bytes]) => [name, Buffer.from(bytes, "base64")]));
+    files.set(path, data);
+    const { bytes, contentDigest } = encodeSnapshot(files);
+    const message = new RegExp(`website/${path.replace(".", "\\.")}.*(?:only Markdown|match the file extension)`);
+    await assert.rejects(replay(withProvenance(accepted, { contentDigest }), {
+      storage: { readSnapshot: async () => bytes },
+    }), message, `Reject replayed ${path} with its path and remedy`);
+  }
+});
+
+test("saved preview uses its committed routes and files with a dirty caller", async t => {
+  const { primary, poll, options, root } = await setup(t);
+  primary.publish("v2.1.0", "saved preview");
+  const [first] = await poll();
+  assert.equal(first.status, "advanced", first.reason);
+  const checkout = join(root, "caller");
+  gitAtSite("clone", "--shared", "-q", fileURLToPath(site), checkout);
+  await symlink(fileURLToPath(new URL("node_modules", site)), join(checkout, "node_modules"));
+  // Preserve a targeted revert of either module in the disposable caller.
+  for (const name of ["preview.mjs", "validate.mjs"]) {
+    await cp(new URL(`packages/product-pages/${name}`, site), join(checkout, "packages/product-pages", name));
+  }
+  await writeFile(join(checkout, "public/release-update-tool.txt"), "uncommitted collision");
+  await writeFile(join(checkout, "public/dirty-marker.txt"), "uncommitted public bytes");
+  const config = join(checkout, "astro.config.mjs");
+  await writeFile(config, (await readFile(config, "utf8")).replace('"/cayo":', '"/release-update-tool":'));
+  const caller = await import(pathToFileURL(join(checkout, "packages/product-pages/release-discovery.mjs")));
+  let result;
+  await assert.doesNotReject(async () => {
+    result = await caller.previewAccepted({ ...options, product: allowlist[0], accepted: first.accepted });
+  }, "Validate routes against the saved site revision");
+  assert.equal(await readFile(join(result.client, first.route, "index.html"), "utf8"), await pageAt(first));
+  await assert.rejects(access(join(result.client, "dirty-marker.txt")), { code: "ENOENT" },
+    "Render only committed site files from the saved revision");
+});
+
+test("holds unknown state and isolates render, write and cleanup failures", async t => {
+  const { primary, secondary, poll, storage } = await setup(t);
+  primary.publish("v2.1.0", "render baseline");
+  const [first] = await poll();
+  assert.equal(first.status, "advanced", first.reason);
+  const state = await storage.readState(first.repo);
+  const unknownState = readState => ({ ...storage, readState: repo => repo === first.repo ? readState() : storage.readState(repo) });
+  secondary.publish("v1.1", "state sibling");
+  for (const [readState, message, label] of [
+    [() => { throw new Error("state read failed"); }, "state read failed", "Hold on a state read failure"],
+    [() => ({ observed: ["malformed"], accepted: null }), "Invalid saved release state", "Hold on malformed state"],
+  ]) {
+    const [held, sibling] = await poll({ storage: unknownState(readState) });
+    assert.equal(held.status, "hold", label);
+    assert.equal(held.route, undefined);
+    assert.equal(held.reason, message);
+    assert.equal(sibling.status, message === "state read failed" ? "advanced" : "unchanged",
+      "Reconcile the sibling when state is unknown");
+    assert.deepEqual(await storage.readState(first.repo), state);
+  }
+
+  let cleanupCalls = 0;
+  const removePreview = () => { cleanupCalls++; throw new Error("fixture cleanup failure"); };
+  primary.publish("v2.2.0", "broken public anchor", { invalid: "[Missing anchor](/privacy#missing-public-heading)" });
+  secondary.publish("v1.2", "render sibling");
+  let result;
+  await assert.doesNotReject(async () => { result = await poll({ removePreview }); }, "Contain render cleanup failure");
+  const [broken, good] = result;
+  assert.equal(broken.status, "retained", "Reject a candidate whose rendered public heading is missing");
+  assert.match(broken.reason, /public-link.*missing-public-heading/, "Keep the render diagnostic when its cleanup fails");
+  assert.deepEqual(broken.accepted, first.accepted);
+  assert.equal(good.status, "advanced", "Keep reconciling after preview cleanup fails");
+  primary.publish("v2.3.0", "write failure");
+  secondary.publish("v1.3", "write sibling");
+  const failedWrite = { ...storage, async writeState(repo, next) {
+    if (repo === first.repo && next.accepted.revision !== first.accepted.revision) throw new Error("fixture state write failure");
+    await storage.writeState(repo, next);
+  } };
+  await assert.doesNotReject(async () => { result = await poll({ storage: failedWrite, removePreview }); }, "Contain write cleanup failure");
+  const [failed, sibling] = result;
+  assert.equal(failed.reason, "fixture state write failure", "Keep the original outcome when write cleanup fails");
+  assert.deepEqual(failed.accepted, first.accepted);
+  assert.equal(sibling.status, "advanced");
+  assert.equal(cleanupCalls, 2);
+  assert.deepEqual((await storage.readState(first.repo)).accepted, first.accepted);
 });

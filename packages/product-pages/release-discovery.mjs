@@ -29,13 +29,16 @@ function registrations(allowlist) {
   const repos = new Set();
   const routes = [];
   return allowlist.map(({ repo, directory, prefix, aliases, role, releaseLine, fallback }) => {
-    if (typeof repo !== "string" || !repoPattern.test(repo) || repos.has(repo.toLowerCase()) ||
-      typeof directory !== "string" || !directory.split("/").every(part => segment.test(part)) ||
-      !["guide", "overview"].includes(role) || !Number.isSafeInteger(releaseLine?.major) ||
+    if (typeof repo !== "string" || !repoPattern.test(repo)) throw new Error("Invalid registered repository");
+    if (repos.has(repo.toLowerCase())) throw new Error(`Duplicate registered repository: ${repo}`);
+    if (typeof directory !== "string" || !directory.split("/").every(part => segment.test(part))) {
+      throw new Error(`Invalid registered content directory for ${repo}`);
+    }
+    if (!["guide", "overview"].includes(role) || !Number.isSafeInteger(releaseLine?.major) ||
       releaseLine.major < 0 || typeof releaseLine.optionalPatch !== "boolean" ||
       !prefixPattern.test(prefix) || !Array.isArray(aliases) ||
       !aliases.every(route => prefixPattern.test(route)) || !(fallback === "/" || prefixPattern.test(fallback))) {
-      throw new Error("Invalid or duplicate product registration");
+      throw new Error(`Invalid product registration for ${repo}`);
     }
     repos.add(repo.toLowerCase());
     for (const route of [prefix, ...aliases]) {
@@ -90,7 +93,7 @@ function releaseList(rows, line) {
       throw new Error("Ambiguous stable release versions");
     }
   }
-  return { tags, selected: eligible[0] };
+  return eligible[0];
 }
 
 async function releaseAssets(client, selected) {
@@ -130,9 +133,15 @@ async function installedChannels(verifyChannels, product, release, previous) {
 
 function checkedManifest(accepted, product) {
   const { provenance, revision } = accepted;
-  if (revision !== digest(json(provenance)) || provenance.product.repo !== product.repo ||
-    !version(provenance.release.tag, provenance.product.releaseLine) || !commitPattern.test(provenance.commit) ||
-    !prefixPattern.test(provenance.route) || provenance.route !== provenance.product.prefix) {
+  const { product: registered, release, route, commit, siteRevision, rulesVersion, rulesDigest,
+    contentDigest, sources, channels } = provenance ?? {};
+  if (!provenance || revision !== digest(json(provenance)) || registered?.repo !== product.repo ||
+    !registered.releaseLine || !version(release?.tag, registered.releaseLine) ||
+    release.url !== `https://github.com/${registered.repo}/releases/tag/${release.tag}` ||
+    !Number.isSafeInteger(release.id) || !Array.isArray(release.assets) ||
+    !commitPattern.test(commit) || !commitPattern.test(siteRevision) ||
+    !digestPattern.test(contentDigest) || !digestPattern.test(rulesDigest) || typeof rulesVersion !== "string" ||
+    !Array.isArray(sources) || !Array.isArray(channels) || !prefixPattern.test(route) || route !== registered.prefix) {
     throw new Error("Invalid saved release provenance");
   }
   return provenance;
@@ -149,8 +158,19 @@ function checkResult(result) {
   }
 }
 
-async function renderAccepted(accepted, storage, stagingParent) {
-  const { product, siteRevision, release, sources, contentDigest } = accepted.provenance;
+const removeDirectory = path => rm(path, { recursive: true, force: true });
+
+async function discardPreview(result, removePreview) {
+  if (!result?.directory) return;
+  try {
+    await removePreview(result.directory);
+  } catch {
+    // Cleanup cannot change the outcome of a validation or storage failure.
+  }
+}
+
+async function renderAccepted(accepted, { storage, stagingParent, removePreview = removeDirectory }) {
+  const { siteRevision, release, sources, contentDigest } = accepted.provenance;
   const files = await readSnapshot(storage, contentDigest);
   const result = await preview(validationInput(accepted.provenance, files, path => sources.includes(path)), {
     stagingParent, siteRevision, releaseLabel: `Release [${release.tag}](${release.url}).`,
@@ -159,45 +179,58 @@ async function renderAccepted(accepted, storage, stagingParent) {
     checkResult(result);
     return result;
   } catch (error) {
-    if (result.directory) await rm(result.directory, { recursive: true, force: true });
+    await discardPreview(result, removePreview);
     throw error;
   }
 }
 
-export async function previewAccepted({ product, accepted, storage, stagingParent }) {
+export async function previewAccepted({ product, accepted, ...options }) {
   const provenance = checkedManifest(accepted, registrations([product])[0]);
   const inputs = await siteInputs();
   if (provenance.rulesDigest !== inputs.rulesDigest || provenance.rulesVersion !== inputs.rulesVersion) {
     throw new Error("Load the recorded product page rules to replay this preview.");
   }
-  return renderAccepted(accepted, storage, stagingParent);
+  return renderAccepted(accepted, options);
 }
 
-async function reconcileProduct(product, { openProduct, storage, verifyChannels, stagingParent }, inputs) {
+async function reconcileProduct(product, options, inputs) {
+  const { openProduct, storage, verifyChannels, removePreview = removeDirectory } = options;
   let accepted;
   let selectedTag;
   let built;
-  const retained = reason => ({
-    repo: product.repo, discoveryTag: selectedTag, status: accepted ? "retained" : "fallback",
-    accepted, route: accepted?.provenance.route ?? product.fallback, reason,
-  });
+  let stateKnown = false;
+  const outcome = (status, reason, route) => ({ repo: product.repo, discoveryTag: selectedTag, status, accepted, route, reason });
+  const retained = async reason => {
+    if (!stateKnown) return outcome("hold", reason);
+    if (!accepted) return outcome("fallback", reason, product.fallback);
+    try {
+      await readSnapshot(storage, accepted.provenance.contentDigest);
+    } catch (error) {
+      return outcome("hold", `${reason}. Accepted snapshot unavailable: ${error.message}`);
+    }
+    return outcome("retained", reason, accepted.provenance.route);
+  };
   try {
-    const state = await storage.readState(product.repo) ?? { observed: [], accepted: null };
-    if (state.accepted) {
-      checkedManifest(state.accepted, product);
+    const saved = await storage.readState(product.repo);
+    const state = saved === undefined ? { observed: [], accepted: null } : saved;
+    if (!Array.isArray(state?.observed) || !state.observed.every(entry => Array.isArray(entry) && entry.length === 2 &&
+      tagPattern.test(entry[0]) && commitPattern.test(entry[1]))) throw new Error("Invalid saved release state");
+    const observed = new Map(state.observed);
+    if (observed.size !== state.observed.length) throw new Error("Invalid saved release state");
+    if (state.accepted !== null) {
+      const provenance = checkedManifest(state.accepted ?? {}, product);
+      if (observed.get(provenance.release.tag) !== provenance.commit) throw new Error("Invalid saved release state");
       accepted = state.accepted;
     }
+    stateKnown = true;
     const previous = accepted?.provenance;
     const client = openProduct(product);
-    const { tags, selected } = releaseList(await client.listReleases(), product.releaseLine);
+    const selected = releaseList(await client.listReleases(), product.releaseLine);
     selectedTag = selected?.tag;
-    const observed = new Map(state.observed);
-    const verified = new Map();
-    for (const [tag, known] of [...observed].sort()) {
-      if (!tags.has(tag)) continue;
-      const actual = await client.resolveTag(tag);
-      if (actual !== known) throw new Error(`Moved tag ${tag}: expected ${known}, received ${actual}`);
-      verified.set(tag, actual);
+    const tags = selected || observed.size ? await client.listTags() : new Map();
+    for (const [tag, known] of observed) {
+      const actual = tags.get(tag);
+      if (actual !== undefined && actual !== known) throw new Error(`Moved tag ${tag}: expected ${known}, received ${actual}`);
     }
     if (!selected) return retained("No eligible published release");
     if (previous) {
@@ -210,8 +243,10 @@ async function reconcileProduct(product, { openProduct, storage, verifyChannels,
         }
       }
     }
-    const commit = verified.get(selected.tag) ?? await client.resolveTag(selected.tag);
-    if (!commitPattern.test(commit)) throw new Error("Invalid peeled commit");
+    const commit = await client.resolveTag(selected.tag);
+    if (!commitPattern.test(commit) || tags.get(selected.tag) !== commit) {
+      throw new Error(`Inconsistent tag listing and peeled commit for ${selected.tag}`);
+    }
     if (!observed.has(selected.tag)) {
       observed.set(selected.tag, commit);
       // Record the first resolved identity even if its candidate subsequently fails.
@@ -234,21 +269,21 @@ async function reconcileProduct(product, { openProduct, storage, verifyChannels,
       return true;
     };
     const provenance = { ...inputs, product, release, commit, contentDigest, route: product.prefix, channels };
-    checkResult(await validate(validationInput(provenance, files, sourceIsFile)));
+    checkResult(await validate(validationInput(provenance, files, sourceIsFile), { siteRoot: null }));
     provenance.sources = [...sources].sort();
     const revision = digest(json(provenance));
     await storage.putSnapshot(contentDigest, bytes);
     if (revision === accepted?.revision) {
       await readSnapshot(storage, contentDigest);
-      return { ...retained(undefined), status: "unchanged" };
+      return outcome("unchanged", undefined, accepted.provenance.route);
     }
 
     const next = { revision, provenance };
-    built = await renderAccepted(next, storage, stagingParent);
+    built = await renderAccepted(next, options);
     await storage.writeState(product.repo, { observed: [...observed], accepted: next });
     return { repo: product.repo, discoveryTag: selectedTag, status: "advanced", accepted: next, route: product.prefix, preview: built };
   } catch (error) {
-    if (built?.directory) await rm(built.directory, { recursive: true, force: true });
+    await discardPreview(built, removePreview);
     return retained(error.message);
   }
 }

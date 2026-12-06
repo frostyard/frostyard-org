@@ -54,8 +54,9 @@ function hasNext(link, path, page) {
 
 export function githubReleases({ fetch = globalThis.fetch, token } = {}) {
   return function forProduct({ repo, directory }) {
-    if (!repoPattern.test(repo) || !directory.split("/").every(part => segment.test(part))) {
-      throw new Error("Invalid registered repository or content directory");
+    if (typeof repo !== "string" || !repoPattern.test(repo)) throw new Error("Invalid registered repository");
+    if (typeof directory !== "string" || !directory.split("/").every(part => segment.test(part))) {
+      throw new Error(`Invalid registered content directory for ${repo}`);
     }
     const base = `/repos/${repo}`;
     const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
@@ -152,7 +153,7 @@ export function githubReleases({ fetch = globalThis.fetch, token } = {}) {
                 continue;
               }
               if (entry.mode !== "100644" || !pageFile.test(entry.path)) {
-                throw new Error(`Disallowed entry in registered content: ${directory}/${path}`);
+                throw new Error(`Disallowed entry ${directory}/${path}. Use regular lowercase Markdown, PNG, JPEG or WebP.`);
               }
               requireResponse(Number.isSafeInteger(entry.size) && entry.size >= 0 &&
                 entry.size <= maxBlob && size + entry.size <= maxContent, `content size limit for ${path}`);
@@ -174,7 +175,18 @@ export function githubReleases({ fetch = globalThis.fetch, token } = {}) {
       };
     }
 
+    async function listTags() {
+      const tags = new Map();
+      for (const row of await list("/tags")) {
+        requireResponse(typeof row?.name === "string" && row.name && !tags.has(row.name) &&
+          typeof row.commit?.sha === "string" && commitPattern.test(row.commit.sha), "malformed or duplicate tag");
+        tags.set(row.name, row.commit.sha);
+      }
+      return tags;
+    }
+
     return {
+      listTags,
       listReleases: () => list("/releases"),
       listAssets: id => list(`/releases/${id}/assets`),
       resolveTag,

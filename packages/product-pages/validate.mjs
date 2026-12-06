@@ -1,6 +1,5 @@
 import { readFile, readdir } from "node:fs/promises";
 import { posix, resolve } from "node:path";
-import siteConfig from "../../astro.config.mjs";
 import { candidateEntry, pageFile, prefixPattern, readContent, resolveSegments, routeFor, segment, validImage } from "./content.mjs";
 import { parsePage } from "./markdown.mjs";
 import { diagnostic, rulesVersion } from "./rules.mjs";
@@ -10,15 +9,15 @@ const repository = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9._-]*$/i;
 const remoteSource = /^\/[^/]+\/[^/]+\/(?:blob\/[0-9a-f]{40}\/.+|commit\/[0-9a-f]{40})$/;
 const site = new URL("../../", import.meta.url);
 
-async function reservedSections() {
+async function reservedSections(siteRoot, siteConfig) {
   const roots = new Set(["404", "pagefind"]);
   for (const dir of ["src/pages/", "src/content/docs/", "public/"]) {
-    for (const entry of await readdir(new URL(dir, site), { withFileTypes: true })) {
+    for (const entry of await readdir(new URL(dir, siteRoot), { withFileTypes: true })) {
       roots.add(entry.isDirectory() ? entry.name : entry.name.split(".")[0]);
     }
   }
   for (const path of Object.keys(siteConfig.redirects ?? {})) roots.add(path.split("/")[1]);
-  const redirects = await readFile(new URL("public/_redirects", site), "utf8");
+  const redirects = await readFile(new URL("public/_redirects", siteRoot), "utf8");
   for (const line of redirects.split("\n")) {
     if (line.startsWith("/")) roots.add(line.split(/[\s/]/)[1]);
   }
@@ -94,7 +93,7 @@ function pageLink(url, page, image, line, context) {
   if (url.startsWith("//")) throw new Error("Use an explicit HTTPS URL or a path inside the product section.");
   if (/^[a-z][a-z0-9+.-]*:/i.test(url)) {
     const target = externalUrl(url);
-    if (target.origin === siteConfig.site) {
+    if (target.origin === context.siteConfig?.site) {
       url = target.pathname + target.search + target.hash;
     } else if (!image) {
       return target.href;
@@ -153,16 +152,18 @@ async function validateLinks(page, context, issue) {
   }
 }
 
-export async function validate({ candidateRoot, repo, commit, prefix, files, sourceIsFile, release, directory = "website" }) {
+export async function validate({ candidateRoot, repo, commit, prefix, files, sourceIsFile, release, directory = "website" },
+  { siteRoot = site } = {}) {
   const diagnostics = [];
   const report = (...details) => diagnostics.push(diagnostic(...details));
   const result = { rulesVersion, diagnostics };
   if (!files && (typeof candidateRoot !== "string" || !candidateRoot)) report("website", "candidateRoot", "input", "Supply the local candidate repository directory.");
   if (!repository.test(repo)) report("website", "repo", "input", "Supply the GitHub owner and repository name.");
   if (!sha.test(commit)) report("website", "commit", "input", "Supply the candidate's full lowercase commit SHA.");
+  const siteConfig = siteRoot && (await import(new URL("astro.config.mjs", siteRoot))).default;
   if (!prefixPattern.test(prefix)) {
     report("website", "prefix", "route", "Assign an absolute URL prefix with lowercase slug segments and a trailing slash.");
-  } else if ((await reservedSections()).has(prefix.split("/")[1])) {
+  } else if (siteRoot && (await reservedSections(siteRoot, siteConfig)).has(prefix.split("/")[1])) {
     report("website", "prefix", "route-collision", `Choose a section outside the site's existing routes and assets (${prefix}).`);
   }
   if (diagnostics.length) return result;
@@ -175,7 +176,7 @@ export async function validate({ candidateRoot, repo, commit, prefix, files, sou
   if (!content.has("index.md")) report("website/index.md", "file", "index", "Add the product section's index.md.");
 
   for (const [file, bytes] of content) {
-    const issue = (...details) => report(`website/${file}`, ...details);
+    const issue = (...details) => report(`${directory}/${file}`, ...details);
     const parts = file.split("/");
     if (!pageFile.test(parts.pop()) || !parts.every(part => segment.test(part))) {
       issue("file", "content-type", "Use lowercase slug names and only Markdown, PNG, JPEG or WebP.");
@@ -201,7 +202,7 @@ export async function validate({ candidateRoot, repo, commit, prefix, files, sou
       pages.set(route, { ...page, file, route, dir: dir === "." ? "" : dir, rewrites: new Map(), publicLinks: [] });
     }
   }
-  const context = { sourceIsFile, repo, commit, prefix, pages, assets, release, directory };
+  const context = { sourceIsFile, repo, commit, prefix, pages, assets, release, directory, siteConfig };
   for (const page of pages.values()) {
     await validateLinks(page, context, (...details) => report(`website/${page.file}`, ...details));
   }

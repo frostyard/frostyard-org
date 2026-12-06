@@ -290,8 +290,10 @@ A storage adapter reads and atomically replaces state per repository and
 writes immutable snapshot bytes by digest. Each result reports its discovery
 tag when known, its accepted revision when available, and a reason when
 discovery or validation fails. On first run the caller keeps the editorial
-fallback. A failed update keeps the last accepted revision. Successful
-advances return the isolated preview and its verified provenance. To replay
+fallback. A failed update keeps the last accepted revision if its bytes
+can be verified. A `hold` leaves the route alone when state is unreadable
+or its accepted snapshot is unavailable. A verified fetch for the original
+digest repairs corrupt local bytes. Successful advances return the isolated preview and its verified provenance. To replay
 an accepted revision offline, pass the registration, accepted record, storage,
 and staging parent to `previewAccepted` with the recorded rules. Serve the
 returned `client` directory and remove the preview directory when finished.

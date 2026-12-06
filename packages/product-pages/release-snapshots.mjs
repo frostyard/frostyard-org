@@ -64,7 +64,9 @@ export function localReleaseStorage(directory) {
     async putSnapshot(hash, bytes) {
       if (digest(bytes) !== hash) throw new Error("Snapshot write digest mismatch");
       const path = snapshotPath(hash);
-      if (await optionalFile(path)) return;
+      const existing = await optionalFile(path);
+      if (existing && digest(existing) === hash) return;
+      if (existing) return atomicWrite(path, bytes, rename);
       try {
         await atomicWrite(path, bytes, link);
       } catch (error) {

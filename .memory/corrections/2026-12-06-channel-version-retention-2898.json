@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-06",
+  "scope": "product pages",
+  "correction": "An older installation-channel record must keep the newer verified record and revision.",
+  "evidence": "P2-S2 review round 1, blocker B4 at 401b881515eb267a97c56b11ea4876403cd62a67",
+  "promoted_to": ""
+}

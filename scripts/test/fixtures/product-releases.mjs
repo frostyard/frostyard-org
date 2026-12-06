@@ -47,7 +47,7 @@ export function fixtureGitHub() {
     return {
       state,
       publish(tag, marker, { draft = false, prerelease = false, published = "2026-12-01T12:00:00Z",
-        invalid = "", annotated = false, assets, symlink = false } = {}) {
+        invalid = "", annotated = false, assets, symlink = false, extra } = {}) {
         const id = (numericId * 100) + state.releases.length + 1;
         const release = {
           id, tag_name: tag, target_commitish: "main", draft, prerelease, published_at: published,
@@ -62,6 +62,7 @@ export function fixtureGitHub() {
           .replace("## Install", `${invalid}\n\n## Install`)
           .replace("Run `example install`.", `[Download the package](https://github.com/${product.repo}/releases/download/${tag}/${packageName}). Run \`example install\`.`);
         const entries = [blob("status.png", image), blob("index.md", markdown), blob("status.md", status.toString().replace("../README.md", citation))];
+        if (extra) entries.unshift(blob(...extra));
         if (symlink) entries.unshift({ ...blob("link.md", "../README.md"), mode: "120000" });
         let root = tree("website", entries);
         const contentTree = root.sha;
@@ -108,6 +109,16 @@ export function fixtureGitHub() {
       const pages = state.pages ?? [state.releases];
       const link = page < pages.length ? `<${api}${base}/releases?page=${page + 1}>; rel="next"` : null;
       return Response.json(pages[page - 1], link ? { headers: { Link: link } } : {});
+    }
+    if (path === "/tags") {
+      const page = Number(parsed.searchParams.get("page"));
+      const tags = [...state.refs].map(([name, object]) => {
+        while (object.type === "tag") object = state.objects.get(`/git/tags/${object.sha}`).object;
+        return { name, commit: { sha: object.sha } };
+      });
+      const next = tags.length > page * 100;
+      const headers = next ? { Link: `<${api}${base}/tags?page=${page + 1}>; rel="next"` } : {};
+      return Response.json(tags.slice((page - 1) * 100, page * 100), { headers });
     }
     if (path.startsWith("/git/ref/tags/")) {
       const tag = decodeURIComponent(path.slice("/git/ref/tags/".length));
