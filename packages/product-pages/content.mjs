@@ -6,6 +6,7 @@ const slug = "[a-z0-9]+(?:-[a-z0-9]+)*";
 export const segment = new RegExp(`^${slug}$`);
 export const prefixPattern = new RegExp(`^(?:/${slug})+/$`);
 export const imageType = /\.(?:png|jpe?g|webp)$/;
+export const pageFile = new RegExp(`^${slug}\\.(?:md|png|jpe?g|webp)$`);
 const contentName = new RegExp(`^${slug}(?:\\.(?:md|png|jpe?g|webp))?$`);
 
 export function routeFor(file) {

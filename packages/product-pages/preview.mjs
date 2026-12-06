@@ -16,11 +16,21 @@ const siteFiles = [
 ];
 const snapshots = ["src/data/extensions.json", "src/data/problem-stats.json"];
 
-async function stageSite(directory) {
-  await Promise.all(siteFiles.map(path => cp(join(site, path), join(directory, path), { recursive: true })));
-  for (const path of snapshots) {
-    const { stdout } = await run("git", ["show", `HEAD:${path}`], { cwd: site, encoding: "buffer", maxBuffer: 10 * 1024 * 1024 });
-    await writeFile(join(directory, path), stdout);
+async function stageSite(directory, siteRevision) {
+  if (siteRevision) {
+    const archive = join(directory, "site.tar");
+    await run("git", ["archive", `--output=${archive}`, siteRevision, ...siteFiles], { cwd: site });
+    try {
+      await run("tar", ["-xf", archive], { cwd: directory });
+    } finally {
+      await rm(archive, { force: true });
+    }
+  } else {
+    await Promise.all(siteFiles.map(path => cp(join(site, path), join(directory, path), { recursive: true })));
+    for (const path of snapshots) {
+      const { stdout } = await run("git", ["show", `HEAD:${path}`], { cwd: site, encoding: "buffer", maxBuffer: 10 * 1024 * 1024 });
+      await writeFile(join(directory, path), stdout);
+    }
   }
   await cp(fileURLToPath(new URL("preview-config.mjs", import.meta.url)), join(directory, "preview-config.mjs"));
   // Keep Vite's writable caches local to the stage. Only installed packages
@@ -32,7 +42,7 @@ async function stageSite(directory) {
   }
 }
 
-async function stagePages(directory, { prefix, pages, assets }) {
+async function stagePages(directory, { prefix, pages, assets }, releaseLabel) {
   const section = prefix.slice(1, -1);
   const manifest = {};
   for (const page of pages.values()) {
@@ -40,7 +50,8 @@ async function stagePages(directory, { prefix, pages, assets }) {
     const target = join(directory, "src/content/docs", file);
     await mkdir(dirname(target), { recursive: true });
     const yaml = JSON.stringify(page.metadata);
-    await writeFile(target, `---\n${yaml}\n---\n${page.body}`, { flag: "wx" });
+    const body = page.route === "" && releaseLabel ? `${releaseLabel}\n\n${page.body}` : page.body;
+    await writeFile(target, `---\n${yaml}\n---\n${body}`, { flag: "wx" });
     manifest[file] = [...page.rewrites];
   }
   for (const [file, bytes] of assets) {
@@ -86,7 +97,10 @@ async function builtTarget(client, path) {
   return {};
 }
 
-export async function preview(options, { stagingParent = tmpdir() } = {}) {
+export async function preview(options, { stagingParent = tmpdir(), siteRevision, releaseLabel } = {}) {
+  if (siteRevision !== undefined && !/^[0-9a-f]{40}$/.test(siteRevision)) {
+    throw new Error("Supply a full site revision SHA.");
+  }
   const validated = await validate(options);
   const { diagnostics, rulesVersion } = validated;
   if (diagnostics.length) return { rulesVersion, diagnostics };
@@ -107,8 +121,8 @@ export async function preview(options, { stagingParent = tmpdir() } = {}) {
   const log = join(directory, "build.log");
   const astro = join(site, "node_modules/astro/bin/astro.mjs");
   try {
-    await stageSite(stage);
-    await stagePages(stage, validated);
+    await stageSite(stage, siteRevision);
+    await stagePages(stage, validated, releaseLabel);
     try {
       const { stdout, stderr } = await run(process.execPath, [astro, "build", "--config", "preview-config.mjs"], {
         cwd: stage,
