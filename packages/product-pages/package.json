@@ -1,0 +1,11 @@
+{
+  "name": "@frostyard/product-pages",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./schema": "./frontmatter.schema.json",
+    "./template": "./template.md"
+  }
+}

@@ -1,0 +1,185 @@
+import { readFile, readdir } from "node:fs/promises";
+import { posix, resolve } from "node:path";
+import siteConfig from "../../astro.config.mjs";
+import { candidateEntry, prefixPattern, readContent, resolveSegments, routeFor } from "./content.mjs";
+import { parsePage } from "./markdown.mjs";
+import { diagnostic, rulesVersion } from "./rules.mjs";
+
+const sha = /^[0-9a-f]{40}$/;
+const repository = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9._-]*$/i;
+const remoteSource = /^\/[^/]+\/[^/]+\/(?:blob\/[0-9a-f]{40}\/.+|commit\/[0-9a-f]{40})$/;
+const site = new URL("../../", import.meta.url);
+
+async function reservedSections() {
+  const roots = new Set(["404", "pagefind"]);
+  for (const dir of ["src/pages/", "src/content/docs/", "public/"]) {
+    for (const entry of await readdir(new URL(dir, site), { withFileTypes: true })) {
+      roots.add(entry.isDirectory() ? entry.name : entry.name.split(".")[0]);
+    }
+  }
+  for (const path of Object.keys(siteConfig.redirects ?? {})) roots.add(path.split("/")[1]);
+  const redirects = await readFile(new URL("public/_redirects", site), "utf8");
+  for (const line of redirects.split("\n")) {
+    if (line.startsWith("/")) roots.add(line.split(/[\s/]/)[1]);
+  }
+  return roots;
+}
+
+function targetParts(url) {
+  if (/[\x00-\x1f\x7f]/.test(url)) throw new Error("Remove control characters from the link.");
+  const [, path, query = "", hash = ""] = /^([^?#]*)(\?[^#]*)?(#.*)?$/.exec(url);
+  return { path, query, hash, fragment: decodeURIComponent(hash.slice(1)) };
+}
+
+function externalUrl(url) {
+  if (!/^https:\/\//i.test(url) || /[\\\s\u0000-\u001f\u007f]/.test(url)) {
+    throw new Error("Use an HTTPS destination without whitespace or a local page path.");
+  }
+  const target = new URL(url);
+  if (target.username || target.password) throw new Error("Remove credentials from the link.");
+  return target;
+}
+
+async function sourceLink(url, page, { root, repo, commit }) {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+    const target = externalUrl(url);
+    if (target.origin !== "https://github.com" || !remoteSource.test(target.pathname)) {
+      throw new Error("Use a GitHub blob or commit link pinned to a full commit SHA.");
+    }
+    const candidateBlob = `/${repo}/blob/${commit}/`;
+    if (target.pathname.toLowerCase().startsWith(candidateBlob.toLowerCase())) {
+      const local = resolveSegments("", target.pathname.slice(candidateBlob.length));
+      await sourceFile(root, local);
+    }
+    return target.href;
+  }
+  const { path, query, hash } = targetParts(url);
+  if (!path || path.startsWith("/") || query) {
+    throw new Error("Use a repository-relative file path or a GitHub link pinned to a full commit SHA.");
+  }
+  const local = resolveSegments(`website/${page.dir}`.replace(/\/$/, ""), path);
+  await sourceFile(root, local);
+  return `https://github.com/${repo}/blob/${commit}/${local.split("/").map(encodeURIComponent).join("/")}${hash}`;
+}
+
+async function sourceFile(root, path) {
+  if (path.split("/").includes(".git")) throw new Error("Cite a tracked source file outside Git metadata.");
+  try {
+    if ((await candidateEntry(root, path)).isFile()) return;
+  } catch (error) {
+    if (!error.code) throw error;
+  }
+  throw new Error(`Source file "${path}" is missing. Link to a regular file in the candidate repository.`);
+}
+
+function fromCandidatePath(path, page, context) {
+  const { prefix, pages, assets } = context;
+  if (path.startsWith("/")) {
+    if (path === prefix.slice(0, -1)) return { page: pages.get("") };
+    if (path.startsWith(prefix)) {
+      const local = resolveSegments("", path.slice(prefix.length));
+      return { page: pages.get(local), asset: assets.has(local) && local };
+    }
+    const publicPath = resolveSegments("", path);
+    const trailingSlash = publicPath && path.endsWith("/") ? "/" : "";
+    return { publicPath: `/${publicPath}${trailingSlash}` };
+  }
+
+  const local = resolveSegments(page.dir, path);
+  const target = local.endsWith(".md") ? routeFor(local) : local;
+  return { page: pages.get(target), asset: assets.has(local) && local };
+}
+
+function pageLink(url, page, image, line, context) {
+  if (url.startsWith("//")) throw new Error("Use an explicit HTTPS URL or a path inside the product section.");
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+    const target = externalUrl(url);
+    if (target.origin === siteConfig.site) {
+      url = target.pathname + target.search + target.hash;
+    } else if (!image) {
+      return target.href;
+    } else {
+      throw new Error("Put the image file under website/ and use a local image link.");
+    }
+  }
+
+  const { path, query, hash, fragment } = targetParts(url);
+  const target = path ? fromCandidatePath(path, page, context) : { page };
+  if (target.asset) return `${context.prefix}_assets/${target.asset}${query}${hash}`;
+  if (image) throw new Error(`Image "${path}" is missing. Add a PNG, JPEG or WebP under website/ or fix the path.`);
+  if (target.publicPath !== undefined) {
+    page.publicLinks.push({ line, path: target.publicPath, fragment });
+    return `${target.publicPath.split("/").map(encodeURIComponent).join("/")}${query}${hash}`;
+  }
+  if (!target.page) throw new Error(`Page "${path}" is missing. Link to a Markdown file or route in the product section.`);
+  if (fragment && !target.page.anchors.has(fragment)) {
+    throw new Error(`Heading "#${fragment}" is missing in website/${target.page.file}. Use an existing heading anchor.`);
+  }
+  const route = target.page.route ? `${target.page.route}/` : "";
+  return `${context.prefix}${route}${query}${hash}`;
+}
+
+async function validateLinks(page, context, issue) {
+  for (const { node, line, image, citation } of page.links) {
+    const url = node.url ?? page.definitions.get(node.identifier)?.url;
+    const rule = citation ? "source-link" : image ? "asset-link" : "page-link";
+    if (url == null) {
+      issue(line, rule, "Add a Markdown link destination.");
+      continue;
+    }
+    try {
+      const target = citation ? await sourceLink(url, page, context) : pageLink(url, page, image, line, context);
+      if (page.rewrites.has(url) && page.rewrites.get(url) !== target) {
+        throw new Error("Give the page link and the source citation distinct destinations.");
+      }
+      page.rewrites.set(url, target);
+    } catch (error) {
+      issue(line, rule, error instanceof URIError ? "Use a valid percent escape in the link." : error.message);
+    }
+  }
+}
+
+export async function validate({ candidateRoot, repo, commit, prefix }) {
+  const diagnostics = [];
+  const report = (...details) => diagnostics.push(diagnostic(...details));
+  const result = { rulesVersion, diagnostics };
+  if (typeof candidateRoot !== "string" || !candidateRoot) report("website", "candidateRoot", "input", "Supply the local candidate repository directory.");
+  if (!repository.test(repo)) report("website", "repo", "input", "Supply the GitHub owner and repository name.");
+  if (!sha.test(commit)) report("website", "commit", "input", "Supply the candidate's full lowercase commit SHA.");
+  if (!prefixPattern.test(prefix)) {
+    report("website", "prefix", "route", "Assign an absolute URL prefix with lowercase slug segments and a trailing slash.");
+  } else if ((await reservedSections()).has(prefix.split("/")[1])) {
+    report("website", "prefix", "route-collision", `Choose a section outside the site's existing routes and assets (${prefix}).`);
+  }
+  if (diagnostics.length) return result;
+
+  const root = resolve(candidateRoot);
+  const content = await readContent(root, report);
+  const pages = new Map();
+  const assets = new Map();
+  if (!content.has("index.md")) report("website/index.md", "file", "index", "Add the product section's index.md.");
+
+  for (const [file, bytes] of content) {
+    const issue = (...details) => report(`website/${file}`, ...details);
+    if (!file.endsWith(".md")) {
+      assets.set(file, bytes);
+      continue;
+    }
+    const route = routeFor(file);
+    const previous = pages.get(route);
+    if (previous) {
+      issue("file", "route-collision", `Choose a different route. website/${previous.file} also maps to ${prefix}${route}.`);
+      continue;
+    }
+    const page = await parsePage(bytes, issue);
+    if (page) {
+      const dir = posix.dirname(file);
+      pages.set(route, { ...page, file, route, dir: dir === "." ? "" : dir, rewrites: new Map(), publicLinks: [] });
+    }
+  }
+  const context = { root, repo, commit, prefix, pages, assets };
+  for (const page of pages.values()) {
+    await validateLinks(page, context, (...details) => report(`website/${page.file}`, ...details));
+  }
+  return diagnostics.length ? result : { ...result, prefix, pages, assets };
+}

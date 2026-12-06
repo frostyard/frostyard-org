@@ -21,6 +21,15 @@ async function copyScripts(root, names) {
   return scriptsDir;
 }
 
+async function copyProseCheck(root) {
+  const scriptsDir = await copyScripts(root, ["check-prose.mjs", "prose-rules.json", "lib/site-files.mjs"]);
+  const module = "packages/product-pages/prose.mjs";
+  const destination = join(root, module);
+  await mkdir(dirname(destination), { recursive: true });
+  await copyFile(new URL(`../../${module}`, import.meta.url), destination);
+  return scriptsDir;
+}
+
 function copySiteCheck(root) {
   return copyScripts(root, [
     "check-site.mjs",
@@ -39,7 +48,7 @@ function run(script, root) {
 test("check-prose fails when the docs directory has no pages", async () => {
   const root = await fixtureDir();
   try {
-    const scriptsDir = await copyScripts(root, ["check-prose.mjs", "prose-rules.json", "lib/site-files.mjs"]);
+    const scriptsDir = await copyProseCheck(root);
     await mkdir(join(root, "src/content/docs"), { recursive: true });
 
     const result = run(join(scriptsDir, "check-prose.mjs"), root);
@@ -54,7 +63,7 @@ test("check-prose fails when the docs directory has no pages", async () => {
 test("check-prose checks nested Markdown and MDX pages", async () => {
   const root = await fixtureDir();
   try {
-    const scriptsDir = await copyScripts(root, ["check-prose.mjs", "prose-rules.json", "lib/site-files.mjs"]);
+    const scriptsDir = await copyProseCheck(root);
     const docsDir = join(root, "src/content/docs");
     await mkdir(join(docsDir, "nested"), { recursive: true });
     await writeFile(join(docsDir, "index.md"), "Enable the extension.");
@@ -74,7 +83,7 @@ test("check-prose checks nested Markdown and MDX pages", async () => {
 test("check-prose reports a banned phrase and file name", async () => {
   const root = await fixtureDir();
   try {
-    const scriptsDir = await copyScripts(root, ["check-prose.mjs", "prose-rules.json", "lib/site-files.mjs"]);
+    const scriptsDir = await copyProseCheck(root);
     const docsDir = join(root, "src/content/docs");
     await mkdir(docsDir, { recursive: true });
     await writeFile(join(docsDir, "index.md"), "Leverage the extension.");

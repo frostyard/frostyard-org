@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-06",
+  "scope": "preview",
+  "correction": "Assert the rendered privacy link in the candidate body by its text and href, independently of the central privacy footer and the destination check.",
+  "evidence": "Product-owned pages plan P1-S2, round 1 review of 9c10745d0374ee800a6a215dcc6570d394390f69",
+  "promoted_to": ""
+}

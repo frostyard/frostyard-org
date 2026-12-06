@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-06",
+  "scope": "preview",
+  "correction": "Check that each missing required frontmatter field reports a diagnostic instead of throwing, and that a missing product index reports the required file.",
+  "evidence": "Product-owned pages plan P1-S2, round 1 review of 9c10745d0374ee800a6a215dcc6570d394390f69",
+  "promoted_to": ""
+}

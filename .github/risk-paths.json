@@ -98,6 +98,11 @@
       "why": "publication: the locked dependencies of the deployed build"
     },
     {
+      "glob": "packages/product-pages/**",
+      "level": "L2",
+      "why": "publication: the product page authoring contract and its offline preview"
+    },
+    {
       "glob": "public/schemas/**",
       "level": "L1",
       "why": "publication: the published problem report schema; version 1 is immutable"
