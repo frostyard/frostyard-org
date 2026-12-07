@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-07",
+  "scope": "product pages",
+  "correction": "In a production cutover, retire every legacy trigger path before the final drain of queued and running builds; a hook build can otherwise enter after the drain.",
+  "evidence": "frostyard/frostyard-org#209 review round 1 at 57664b7201e57c4805791a7de547c6fa20cdb124",
+  "promoted_to": "AGENTS.md"
+}

@@ -116,8 +116,10 @@ field or enum value is a new version in a new file.
   rendered checks that consume its version. Name the owner and specify which
   statements follow the release and which retain their last verified source.
 - In a plan that changes production publishing, trace each existing trigger
-  through promotion. Require an out-of-order completion test and a rollback
-  check for clients that have already cached any permanent route redirects.
+  through promotion. In a cutover, retire every legacy trigger path before
+  the final drain of queued and running builds, and enable the new path
+  last. Require an out-of-order completion test and a rollback check for
+  clients that have already cached any permanent route redirects.
 - When several independently published variants share a page, specify what
   appears on the page and in its catalog during a staggered update and a
   single-variant rollback. Preserve public anchors and search identity.
