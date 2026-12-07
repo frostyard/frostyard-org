@@ -60,5 +60,9 @@ export async function compatibility({ retained, candidate: expected, registratio
     }
   }
   const compatible = reports.every(report => report.ok) && fixtureReports.every(report => report.ok);
-  return { candidate, selected: compatible ? candidate : retained, compatible, products: reports, fixtures: fixtureReports };
+  return {
+    candidate, selected: compatible ? candidate : retained, compatible,
+    productCount: reports.length, fixtureCount: fixtureReports.length,
+    products: reports, fixtures: fixtureReports,
+  };
 }

@@ -4,17 +4,19 @@ import { checkInputs, readCandidate } from "./check-inputs.mjs";
 export async function producerCheck(identity, inputs, { render = false, stagingParent } = {}) {
   const { preview, validate } = await import("./index.mjs");
   const { issues, input } = await readCandidate(inputs);
+  const report = { ...identity, fileCount: input.files.size };
   if (issues.length) {
     const diagnostics = issues.map(issue => ({ ...issue, rulesVersion: identity.rulesVersion }));
-    return { ...identity, diagnostics };
+    return { ...report, diagnostics };
   }
   const result = render ? await preview(input, { stagingParent }) : await validate(input);
-  return { ...identity, diagnostics: result.diagnostics, client: result.client };
+  return { ...report, diagnostics: result.diagnostics, client: result.client };
 }
 
 export async function printCheck(result) {
   const { formatDiagnostic } = await import("./rules.mjs");
   console.log(`Product pages rules ${result.rulesVersion} sha256:${result.rulesDigest} at ${result.siteRevision}`);
+  console.log(`Product page files: ${result.fileCount}`);
   for (const entry of result.diagnostics) console.error(formatDiagnostic(entry));
   if (!result.diagnostics.length && result.client) console.log(`Static preview: ${result.client}`);
 }

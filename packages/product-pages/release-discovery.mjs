@@ -274,7 +274,7 @@ async function reconcileProduct(product, options, inputs) {
 export async function reconcileReleases(options) {
   const products = registrations(options.allowlist);
   const siteRevision = (await git(siteRoot, ["rev-parse", "HEAD"])).trim();
-  const inputs = await promotedRules(siteRevision);
+  const inputs = await promotedRules(siteRevision, { forAssembly: true });
   const results = [];
   for (const product of products) results.push(await reconcileProduct(product, options, inputs));
   return results;

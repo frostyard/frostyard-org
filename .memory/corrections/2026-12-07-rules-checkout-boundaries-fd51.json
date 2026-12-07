@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-07",
+  "scope": "product pages",
+  "correction": "Verify the committed rules pin during assembly and preserve dirty site source support. Check modified rules and ignored runtime paths in the producer CLI.",
+  "evidence": "P1-S3 review round 2, blocker B3 at f3de37a7e38f5c6a1b10921d39c9355682fde9e3",
+  "promoted_to": ""
+}

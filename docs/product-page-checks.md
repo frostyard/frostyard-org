@@ -21,7 +21,8 @@ path to its static site. Serve that directory as a web root to follow routes
 and links, or share the directory as an archive. The normal temporary
 directory is used unless `--output` names an existing staging parent.
 
-The command prints the rules version, digest and site commit. A diagnostic
+The command prints the rules version, digest, site commit and number of
+files checked under `website/`. A diagnostic
 gives the path, line or field, rule and fix. Exit codes are 0 for success, 1
 for validation errors or a compatibility hold, and 2 for setup or input
 errors. The check uses Git objects at the specified product commit. Commit
@@ -89,7 +90,7 @@ node packages/product-pages/cli.mjs compatibility \
 ```
 
 Keep the report with the promotion review. It lists the outcome for each
-product and fixture, the candidate identity, and the selected identity.
+product and fixture, their totals, and both the candidate and selected identities.
 Missing or changed snapshots and validation or rendering failures hold the
 retained identity. Fix an affected product in its normal release process and
 rerun the gate with its new published snapshot. When the gate passes, the

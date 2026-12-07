@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -37,9 +37,12 @@ async function record(cwd, subject) {
   return head(cwd);
 }
 
-function node(args, cwd = siteRoot) {
-  return run(process.execPath, args, { cwd });
+function node(args, cwd = siteRoot, env = process.env) {
+  return run(process.execPath, args, { cwd, env });
 }
+
+const outcome = promise => promise.then(result => ({ ...result, code: 0 }), error => error);
+const workflowPath = "packages/product-pages/producer-workflow.mjs";
 
 async function candidate(t, fixture) {
   const root = await temporary(t);
@@ -77,9 +80,6 @@ test("workflow reads only the exact event commit and runs only trusted code", as
     if (step.uses) assert.match(step.uses, /^[^@]+@[0-9a-f]{40}$/);
     if (step.run) assert.match(step.run, /^node packages\/product-pages\/producer-workflow\.mjs(?: inputs)?$/);
   }
-  const upload = check.steps.find(step => step.uses?.startsWith("actions/upload-artifact@"));
-  assert.equal(upload.with.path, "${{ steps.page.outputs.preview }}");
-  assert.equal(upload.with["if-no-files-found"], "error");
 
   const product = { GITHUB_REPOSITORY: "frostyard/example", GITHUB_SHA: "a".repeat(40), PRODUCT_PREFIX: prefix };
   for (const event of ["pull_request", "merge_group"]) {
@@ -90,6 +90,84 @@ test("workflow reads only the exact event commit and runs only trusted code", as
   assert.throws(() => producerInputs({ ...product, GITHUB_EVENT_NAME: "pull_request", PRODUCT_FIXTURE: "banned" }), /restricted/);
   assert.throws(() => producerInputs({ ...product, GITHUB_EVENT_NAME: "pull_request", GITHUB_SHA: "main" }), /full lowercase commit SHA/);
   assert.throws(() => producerInputs({ ...product, GITHUB_EVENT_NAME: "pull_request", PRODUCT_PREFIX: "/../" }), /URL prefix/);
+});
+
+test("workflow uploads valid previews with the expected artifact contract", async () => {
+  const yaml = parse(await readFile(join(siteRoot, ".github/workflows/product-page-check.yml"), "utf8"));
+  const upload = yaml.jobs.check.steps.find(step => step.uses?.startsWith("actions/upload-artifact@"));
+  assert.equal(upload.if, "steps.page.outputs.preview != ''", "Upload is enabled when a preview exists");
+  assert.equal(upload.with.name, "product-page-preview");
+  assert.equal(upload.with.path, "${{ steps.page.outputs.preview }}");
+  assert.equal(upload.with["if-no-files-found"], "error");
+  assert.equal(upload.with["retention-days"], 7, "Keep preview artifacts for seven days");
+});
+
+test("site PR workflow calls both producer fixtures with read-only access", async () => {
+  const yaml = parse(await readFile(join(siteRoot, ".github/workflows/product-page-fixtures.yml"), "utf8"));
+  assert.deepEqual(yaml.on, { pull_request: null });
+  assert.deepEqual(yaml.permissions, { contents: "read" });
+  const call = fixture => ({
+    uses: "./.github/workflows/product-page-check.yml", with: { prefix, fixture },
+  });
+  assert.deepEqual(yaml.jobs, { valid: call("good"), banned: call("banned") }, "Run both distinct site PR fixture cases");
+});
+
+test("workflow inputs subprocess rejects pull_request_target without writing outputs", async t => {
+  const output = join(await temporary(t), "github-output");
+  await writeFile(output, "");
+  const result = await outcome(node([workflowPath, "inputs"], siteRoot, {
+    ...process.env, GITHUB_OUTPUT: output, GITHUB_EVENT_NAME: "pull_request_target",
+    GITHUB_REPOSITORY: "frostyard/example", GITHUB_SHA: "a".repeat(40), PRODUCT_PREFIX: prefix,
+  }));
+  assert.equal(result.code, 1, "The workflow subprocess must fail for disallowed events");
+  assert.match(result.stderr, /Call the product page workflow from pull_request or merge_group/);
+  assert.equal(await readFile(output, "utf8"), "");
+});
+
+test("workflow completion handles valid, banned and mismatched results", async t => {
+  const identity = await promotedRules(await head(siteRoot));
+  const staged = await temporary(t);
+  const goodInputs = await candidate(t, "good");
+  await cp(join(siteRoot, "scripts/test/fixtures/product-pages/website/status.png"),
+    join(goodInputs.candidateRoot, "website/status.png"));
+  goodInputs.commit = await record(goodInputs.candidateRoot, "test: add a tracked fixture image");
+  const good = await producerCheck(identity, goodInputs, { render: true, stagingParent: staged });
+  const banned = await producerCheck(identity, await candidate(t, "banned"));
+  const wrong = { ...banned, diagnostics: [{ ...banned.diagnostics[0], location: 7 }] };
+
+  const program = `
+    import { completeProducerCheck } from "./${workflowPath}";
+    const [result, fixture, output] = process.argv.slice(1);
+    try {
+      await completeProducerCheck(JSON.parse(result), { fixture, output });
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
+    }
+  `;
+  async function finish(result, fixture = "") {
+    const output = join(await temporary(t), "github-output");
+    await writeFile(output, "");
+    const command = await outcome(node(["--input-type=module", "--eval", program, JSON.stringify(result), fixture, output]));
+    return { ...command, output: await readFile(output, "utf8") };
+  }
+
+  const valid = await finish(good);
+  assert.equal(valid.code, 0);
+  assert.equal(valid.output, `preview=${join(good.client, "**")}\n`);
+  assert.match(valid.stdout, /^Product page files: 2$/m, "Report the validated file count");
+  const rejected = await finish(banned);
+  assert.equal(rejected.code, 1, "Ordinary banned content must fail the workflow");
+  assert.match(rejected.stderr, /^website\/index\.md:6: \[prose\] "robust"/m);
+  assert.equal(rejected.output, "");
+  const expected = await finish(banned, "banned");
+  assert.equal(expected.code, 0);
+  assert.match(expected.stdout, /rejected the banned fixture/);
+  assert.equal(expected.output, "");
+  const mismatch = await finish(wrong, "banned");
+  assert.equal(mismatch.code, 1, "The banned fixture must fail on the exact expected diagnostic");
+  assert.match(mismatch.stderr, /must fail at website\/index\.md:6 with the expected prose diagnostic/);
+  assert.equal(mismatch.output, "");
 });
 
 test("rejects a tampered rules digest and an unpinned revision", async () => {
@@ -106,6 +184,7 @@ test("local preview renders only tracked website bytes and cites the same commit
   const staged = await temporary(t);
   const { stdout, stderr } = await node([...cliArgs("preview", identity, inputs), "--output", staged]);
   assert.equal(stderr, "");
+  assert.match(stdout, /^Product page files: 1$/m);
   const [, client] = /^Static preview: (.+)$/m.exec(stdout);
   const html = await readFile(join(client, "fixture-tool", "index.html"), "utf8");
   assert.match(html, /prints your machine name/);
@@ -186,11 +265,13 @@ test("producer and released content agree while compatibility holds and then pro
   const requestFile = join(staged, "request.json");
   await writeFile(requestFile, JSON.stringify(data));
   const args = [cli, "compatibility", "--request", requestFile, "--snapshots", releaseDirectory, "--output", staged];
-  const outcome = await node(args).then(result => ({ ...result, code: 0 }), error => error);
-  assert.equal(outcome.stderr, "");
-  const held = JSON.parse(outcome.stdout);
+  const result = await outcome(node(args));
+  assert.equal(result.stderr, "");
+  const held = JSON.parse(result.stdout);
   assert.equal(held.compatible, false, "breaking prose must hold promotion");
-  assert.equal(outcome.code, 1);
+  assert.equal(result.code, 1);
+  assert.equal(held.productCount, 2);
+  assert.equal(held.fixtureCount, 2);
   const request = { ...data, storage, stagingParent: staged };
   assert.deepEqual(held.selected, retained);
   assert.deepEqual(held.products.map(report => [report.repo, report.ok]), [
@@ -212,4 +293,54 @@ test("producer and released content agree while compatibility holds and then pro
   assert.equal(permitted.compatible, true);
   assert.deepEqual(permitted.selected, identity);
   assert.ok(permitted.products.every(report => report.ok));
+});
+
+test("the CLI refuses modified rules and ignored runtime files", async t => {
+  const checkout = join(await temporary(t), "site");
+  await git(siteRoot, ["clone", "--quiet", "--shared", siteRoot, checkout]);
+  const identity = await promotedRules(await head(siteRoot));
+  const inputs = await candidate(t, "good");
+  const args = cliArgs("check", identity, inputs);
+  await symlink(join(siteRoot, "node_modules"), join(checkout, "node_modules"), "dir");
+  const rulesPath = join(checkout, "scripts/prose-rules.json");
+  const rules = await readFile(rulesPath);
+  await appendFile(rulesPath, "\n");
+  await assert.rejects(node(args, checkout), error => error.code === 2 &&
+    /Rules rulesDigest mismatch/.test(error.stderr), "Reject modified canonical rules in the CLI");
+  await writeFile(rulesPath, rules);
+
+  const ignored = "public/.env.fixture";
+  await writeFile(join(checkout, ignored), "example runtime bytes");
+  const { stdout } = await run("git", ["check-ignore", "--", ignored], { cwd: checkout });
+  assert.equal(stdout.trim(), ignored);
+  await assert.rejects(node(args, checkout), error => error.code === 2 &&
+    /Restore the pinned site checkout/.test(error.stderr), "Reject ignored runtime files in the CLI");
+});
+
+test("fixture failures hold promotion even when every product passes", async t => {
+  const site = await head(siteRoot);
+  const identity = await promotedRules(site);
+  const retained = { ...identity, rulesVersion: "0.9.0" };
+  const fixture = name => ({ fixture: name, candidateRoot: siteRoot, repo: "frostyard/frostyard-org", commit: site, prefix });
+  const data = {
+    retained, candidate: identity, registrations: pins.registrations,
+    latest: { ...pins.latest, [pins.registrations[0].repo]: pins.updated },
+    fixtures: [
+      { inputs: fixture("banned"), expectedDiagnostic: { ...expectedDiagnostic, location: 7 } },
+      { inputs: fixture("banned") },
+    ],
+    storage, stagingParent: await temporary(t),
+  };
+  const held = await compatibility(data);
+  assert.deepEqual(held.products.map(row => row.ok), [true, true]);
+  assert.deepEqual(held.fixtures.map(row => row.ok), [false, false], "Both mismatched fixture verdicts must fail");
+  assert.equal(held.compatible, false, "Fixture failures alone must hold promotion");
+  assert.deepEqual(held.selected, retained);
+
+  const empty = await compatibility({ ...data, registrations: [], latest: {}, fixtures: [
+    { inputs: fixture("good") }, { inputs: fixture("banned"), expectedDiagnostic },
+  ] });
+  assert.equal(empty.compatible, true);
+  assert.equal(empty.productCount, 0, "Report zero enrolled products");
+  assert.equal(empty.fixtureCount, 2, "Report the number of evaluated fixtures");
 });

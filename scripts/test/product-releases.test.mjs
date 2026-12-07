@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, appendFile, cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { access, appendFile, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -346,12 +346,50 @@ test("guards release registration, provenance, and file types", async t => {
   }
 });
 
-test("saved preview uses its committed routes and files with a dirty caller", async t => {
-  const { primary, poll, options, root } = await setup(t);
-  const first = await acceptBaseline(primary, poll, "saved preview");
+async function disposableCaller(root) {
   const checkout = join(root, "caller");
   gitAtSite("clone", "--shared", "-q", fileURLToPath(site), checkout);
   await symlink(fileURLToPath(new URL("node_modules", site)), join(checkout, "node_modules"));
+  return checkout;
+}
+
+const releaseCaller = checkout => import(pathToFileURL(join(checkout, "packages/product-pages/release-discovery.mjs")));
+
+test("reconciliation rejects a mismatched committed promoted rules digest", async t => {
+  const { options, root } = await setup(t);
+  const checkout = await disposableCaller(root);
+  const path = join(checkout, "packages/product-pages/promoted-rules.json");
+  const pin = JSON.parse(await readFile(path, "utf8"));
+  await writeFile(path, JSON.stringify({ ...pin, rulesDigest: "0".repeat(64) }));
+  execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "commit", "-qam",
+    "test: pin a mismatched rules digest"], { cwd: checkout });
+  const caller = await releaseCaller(checkout);
+  await assert.rejects(caller.reconcileReleases(options), /Rules rulesDigest mismatch/,
+    "Reconciliation must reject a mismatched promoted pin");
+});
+
+test("reconciliation renders the committed site with dirty source and public trees", async t => {
+  const { primary, options, root } = await setup(t);
+  const checkout = await disposableCaller(root);
+  const dirtyDocs = join(checkout, "src/content/docs/release-update-tool");
+  await mkdir(dirtyDocs);
+  await writeFile(join(dirtyDocs, "index.md"), "Uncommitted route collision");
+  await writeFile(join(checkout, "public/release-update-tool.txt"), "Uncommitted public collision");
+  primary.publish("v2.1.0", "dirty-caller-release");
+  const caller = await releaseCaller(checkout);
+  let first;
+  await assert.doesNotReject(async () => {
+    [first] = await caller.reconcileReleases(options);
+  }, "Reconciliation must tolerate dirty site source and public trees");
+  assert.equal(first.status, "advanced", first.reason);
+  assert.match(await pageAt(first), /dirty-caller-release/);
+  await assert.rejects(access(join(first.preview.client, "release-update-tool.txt")), { code: "ENOENT" });
+});
+
+test("saved preview uses its committed routes and files with a dirty caller", async t => {
+  const { primary, poll, options, root } = await setup(t);
+  const first = await acceptBaseline(primary, poll, "saved preview");
+  const checkout = await disposableCaller(root);
   // Preserve a targeted revert of either module in the disposable caller.
   for (const name of ["preview.mjs", "validate.mjs"]) {
     await cp(new URL(`packages/product-pages/${name}`, site), join(checkout, "packages/product-pages", name));
@@ -360,7 +398,7 @@ test("saved preview uses its committed routes and files with a dirty caller", as
   await writeFile(join(checkout, "public/dirty-marker.txt"), "uncommitted public bytes");
   const config = join(checkout, "astro.config.mjs");
   await writeFile(config, (await readFile(config, "utf8")).replace('"/cayo":', '"/release-update-tool":'));
-  const caller = await import(pathToFileURL(join(checkout, "packages/product-pages/release-discovery.mjs")));
+  const caller = await releaseCaller(checkout);
   const redirects = join(checkout, "public/_redirects");
   await appendFile(redirects, "\n/release-update-tool/ /elsewhere/ 301\n");
   for (const deleted of [false, true]) {
