@@ -1,0 +1,64 @@
+name: Product page check
+
+on:
+  workflow_call:
+    inputs:
+      prefix:
+        type: string
+        required: true
+      fixture:
+        description: Website PR fixture only
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: trusted-site
+    env:
+      PRODUCT_PREFIX: ${{ inputs.prefix }}
+      PRODUCT_FIXTURE: ${{ inputs.fixture }}
+      CANDIDATE_ROOT: ${{ github.workspace }}/product-candidate
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: frostyard/frostyard-org
+          ref: ${{ job.workflow_sha }}
+          path: trusted-site
+          persist-credentials: false
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          working_directory: trusted-site
+          install: true
+          install_args: node
+          cache: false
+      - name: Check the product candidate identity
+        id: candidate
+        run: node packages/product-pages/producer-workflow.mjs inputs
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ steps.candidate.outputs.commit }}
+          path: product-candidate
+          sparse-checkout: ${{ steps.candidate.outputs.content }}
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Validate and render
+        id: page
+        run: node packages/product-pages/producer-workflow.mjs
+        env:
+          SITE_REVISION: ${{ job.workflow_sha }}
+      - name: Upload the static site preview
+        if: steps.page.outputs.preview != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: product-page-preview
+          path: ${{ steps.page.outputs.preview }}
+          retention-days: 7
+          if-no-files-found: error

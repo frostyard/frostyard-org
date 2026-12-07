@@ -1,0 +1,19 @@
+name: Product page fixtures
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  valid:
+    uses: ./.github/workflows/product-page-check.yml
+    with:
+      prefix: /fixture-tool/
+      fixture: good
+  banned:
+    uses: ./.github/workflows/product-page-check.yml
+    with:
+      prefix: /fixture-tool/
+      fixture: banned

@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-07",
+  "scope": "product pages",
+  "correction": "Test fixture mismatches in isolation from release failures and require them to hold the retained rules identity.",
+  "evidence": "P1-S3 review round 2, blocker B1 at f3de37a7e38f5c6a1b10921d39c9355682fde9e3",
+  "promoted_to": ""
+}
