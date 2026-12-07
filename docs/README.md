@@ -9,6 +9,7 @@ under `/docs/`. This folder holds the repository docs and the agent skills that
 - [development.md](development.md) — "Development": how to set up the
   repository, what each command does, the generated data files, the checks, and
   how CI and the deploy work.
+- [Product page checks](product-page-checks.md) covers producer preview and rules promotion.
 - [site.md](site.md) — "Site structure": how the Starlight docs are built, and
   the page inventory with the file, the route, and what it covers for every page
   file.

@@ -98,6 +98,11 @@
       "why": "publication: the locked dependencies of the deployed build"
     },
     {
+      "glob": "scripts/test/product-page-check.test.mjs",
+      "level": "L2",
+      "why": "governance: producer check trust-boundary and rules promotion guards"
+    },
+    {
       "glob": "packages/product-pages/**",
       "level": "L2",
       "why": "publication: the product page authoring contract and its offline preview"

@@ -1,0 +1,52 @@
+{
+  "registrations": [
+    {
+      "repo": "example/fixture-tool",
+      "directory": "website",
+      "prefix": "/fixture-tool/"
+    },
+    {
+      "repo": "example/second-tool",
+      "directory": "website",
+      "prefix": "/second-tool/"
+    }
+  ],
+  "latest": {
+    "example/fixture-tool": {
+      "commit": "1111111111111111111111111111111111111111",
+      "release": {
+        "tag": "v1.0.0",
+        "url": "https://github.com/example/fixture-tool/releases/tag/v1.0.0",
+        "assets": []
+      },
+      "sources": [
+        "README.md"
+      ],
+      "contentDigest": "11ffb43d48ea53e57bdd66b4e95d1e3d27525994d9235dd17d9a91e68aa25d6a"
+    },
+    "example/second-tool": {
+      "commit": "2222222222222222222222222222222222222222",
+      "release": {
+        "tag": "v1.0.0",
+        "url": "https://github.com/example/second-tool/releases/tag/v1.0.0",
+        "assets": []
+      },
+      "sources": [
+        "README.md"
+      ],
+      "contentDigest": "d5dd124d7ead6f65eaee60bdc4986f78f35f2b06f9132a1c8ad48173d9a0ba06"
+    }
+  },
+  "updated": {
+    "commit": "3333333333333333333333333333333333333333",
+    "release": {
+      "tag": "v1.1.0",
+      "url": "https://github.com/example/fixture-tool/releases/tag/v1.1.0",
+      "assets": []
+    },
+    "sources": [
+      "README.md"
+    ],
+    "contentDigest": "41c1d9a19776ffb9319674c25eda0284d43a2b60e80b53ddb226063a647dc497"
+  }
+}
