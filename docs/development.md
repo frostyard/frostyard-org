@@ -262,3 +262,45 @@ mise exec -- node --test scripts/test/product-pages.test.mjs
 Set `PRODUCT_PAGES_TEST_OUTPUT` to an existing directory to keep the
 positive fixture build and its log. The regular offline site build still
 uses only site content.
+
+### Reconcile fixture releases
+
+Run the offline discovery and preview tests with the pinned Node version.
+
+```sh
+mise exec -- node --test scripts/test/product-releases.test.mjs
+```
+
+The tests supply two registrations and recorded-shape GitHub responses. The
+preview uses the shared renderer and the site's committed inputs at the
+reported Git revision. The test command needs Git and tar to stage those
+inputs. It leaves the ordinary routes and tracked snapshots alone.
+
+A site caller can invoke `reconcileReleases` from
+`packages/product-pages/release-discovery.mjs`. Pass a trusted `allowlist`,
+`openProduct` (from `githubReleases({ fetch })`), `storage`, and an existing
+`stagingParent` for preview output. An allowlist entry gives `repo`,
+`directory`, `prefix`, `aliases`, `role` (`guide` or `overview`), `fallback`
+(the existing editorial route), and `releaseLine: { major, optionalPatch }`.
+Aliases are reserved among fixture registrations. They do not emit redirects.
+No product is registered on the ordinary site by this command.
+
+`localReleaseStorage(directory)` is a filesystem adapter for a single writer.
+A storage adapter reads and atomically replaces state per repository and
+writes immutable snapshot bytes by digest. Each result reports its discovery
+tag when known, its accepted revision when available, and a reason when
+discovery or validation fails. On first run the caller keeps the editorial
+fallback. A failed update keeps the last accepted revision if its bytes
+can be verified. A `hold` leaves the route alone when state is unreadable
+or its accepted snapshot is unavailable. A verified fetch for the original
+digest repairs corrupt local bytes. Successful advances return the isolated preview and its verified provenance. To replay
+an accepted revision offline, pass the registration, accepted record, storage,
+and staging parent to `previewAccepted` with the recorded rules. Serve the
+returned `client` directory and remove the preview directory when finished.
+
+Release asset names come from the selected GitHub release. An optional
+site-supplied `verifyChannels` callback returns already verified installation
+records with `channel`, `version`, and `evidenceDigest`. A missing record keeps
+the previous verified channel version. The fixture test uses separate APT
+index and shipped image evidence. This invocation does not verify live
+installation channels or publish content.

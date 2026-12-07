@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-06",
+  "scope": "product pages",
+  "correction": "Contain preview cleanup errors after render or persistence failures and preserve the original product outcome.",
+  "evidence": "P2-S2 review round 1, blocker B9 at 401b881515eb267a97c56b11ea4876403cd62a67",
+  "promoted_to": ""
+}

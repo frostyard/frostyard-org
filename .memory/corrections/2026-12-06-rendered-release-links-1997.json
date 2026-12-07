@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-06",
+  "scope": "product pages",
+  "correction": "Retain the accepted revision when the isolated renderer finds a missing public anchor, and allow other products to advance.",
+  "evidence": "P2-S2 review round 1, blocker B10 at 401b881515eb267a97c56b11ea4876403cd62a67",
+  "promoted_to": ""
+}

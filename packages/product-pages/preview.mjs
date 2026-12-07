@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { htmlToHast } from "satteri";
 import { diagnostic } from "./rules.mjs";
@@ -16,11 +16,21 @@ const siteFiles = [
 ];
 const snapshots = ["src/data/extensions.json", "src/data/problem-stats.json"];
 
-async function stageSite(directory) {
-  await Promise.all(siteFiles.map(path => cp(join(site, path), join(directory, path), { recursive: true })));
-  for (const path of snapshots) {
-    const { stdout } = await run("git", ["show", `HEAD:${path}`], { cwd: site, encoding: "buffer", maxBuffer: 10 * 1024 * 1024 });
-    await writeFile(join(directory, path), stdout);
+async function stageSite(directory, siteRevision) {
+  if (siteRevision) {
+    const archive = join(directory, "site.tar");
+    await run("git", ["archive", `--output=${archive}`, siteRevision, ...siteFiles], { cwd: site });
+    try {
+      await run("tar", ["-xf", archive], { cwd: directory });
+    } finally {
+      await rm(archive, { force: true });
+    }
+  } else {
+    await Promise.all(siteFiles.map(path => cp(join(site, path), join(directory, path), { recursive: true })));
+    for (const path of snapshots) {
+      const { stdout } = await run("git", ["show", `HEAD:${path}`], { cwd: site, encoding: "buffer", maxBuffer: 10 * 1024 * 1024 });
+      await writeFile(join(directory, path), stdout);
+    }
   }
   await cp(fileURLToPath(new URL("preview-config.mjs", import.meta.url)), join(directory, "preview-config.mjs"));
   // Keep Vite's writable caches local to the stage. Only installed packages
@@ -32,7 +42,7 @@ async function stageSite(directory) {
   }
 }
 
-async function stagePages(directory, { prefix, pages, assets }) {
+async function stagePages(directory, { prefix, pages, assets }, releaseLabel) {
   const section = prefix.slice(1, -1);
   const manifest = {};
   for (const page of pages.values()) {
@@ -40,7 +50,8 @@ async function stagePages(directory, { prefix, pages, assets }) {
     const target = join(directory, "src/content/docs", file);
     await mkdir(dirname(target), { recursive: true });
     const yaml = JSON.stringify(page.metadata);
-    await writeFile(target, `---\n${yaml}\n---\n${page.body}`, { flag: "wx" });
+    const body = page.route === "" && releaseLabel ? `${releaseLabel}\n\n${page.body}` : page.body;
+    await writeFile(target, `---\n${yaml}\n---\n${body}`, { flag: "wx" });
     manifest[file] = [...page.rewrites];
   }
   for (const [file, bytes] of assets) {
@@ -86,10 +97,12 @@ async function builtTarget(client, path) {
   return {};
 }
 
-export async function preview(options, { stagingParent = tmpdir() } = {}) {
-  const validated = await validate(options);
-  const { diagnostics, rulesVersion } = validated;
-  if (diagnostics.length) return { rulesVersion, diagnostics };
+export async function preview(options, { stagingParent = tmpdir(), siteRevision, releaseLabel } = {}) {
+  if (siteRevision !== undefined && !/^[0-9a-f]{40}$/.test(siteRevision)) {
+    throw new Error("Supply a full site revision SHA.");
+  }
+  let validated = siteRevision ? undefined : await validate(options);
+  if (validated?.diagnostics.length) return validated;
 
   const outputParent = await realpath(stagingParent);
   if (["src", "public"].some(name => {
@@ -102,13 +115,17 @@ export async function preview(options, { stagingParent = tmpdir() } = {}) {
   // Keep Astro's build root on the same path hierarchy as its trusted modules.
   // A caller's output directory may live on a different mount or top-level path.
   const dependencies = await realpath(join(site, "node_modules"));
-  const directory = await mkdtemp(join(outputParent, "product-pages-"));
+  let directory;
+  let log;
   const stage = await mkdtemp(join(dependencies, ".product-pages-"));
-  const log = join(directory, "build.log");
   const astro = join(site, "node_modules/astro/bin/astro.mjs");
   try {
-    await stageSite(stage);
-    await stagePages(stage, validated);
+    await stageSite(stage, siteRevision);
+    validated ??= await validate(options, { siteRoot: pathToFileURL(stage + sep) });
+    if (validated.diagnostics.length) return validated;
+    directory = await mkdtemp(join(outputParent, "product-pages-"));
+    log = join(directory, "build.log");
+    await stagePages(stage, validated, releaseLabel);
     try {
       const { stdout, stderr } = await run(process.execPath, [astro, "build", "--config", "preview-config.mjs"], {
         cwd: stage,
@@ -118,13 +135,14 @@ export async function preview(options, { stagingParent = tmpdir() } = {}) {
       await writeFile(log, stdout + stderr);
     } catch (error) {
       await writeFile(log, [error.message, error.stdout, error.stderr].filter(Boolean).join("\n"));
-      throw new Error(`Product pages rules ${rulesVersion} could not build the preview. See ${log}.`, { cause: error });
+      throw new Error(`Product pages rules ${validated.rulesVersion} could not build the preview. See ${log}.`, { cause: error });
     }
     await cp(stage, directory, { recursive: true, verbatimSymlinks: true });
   } finally {
     await rm(stage, { recursive: true, force: true });
   }
 
+  const { rulesVersion, diagnostics } = validated;
   const client = join(directory, "dist/client");
   await checkPublicLinks(client, validated.pages, diagnostics);
   return { rulesVersion, diagnostics, directory, client, log };
