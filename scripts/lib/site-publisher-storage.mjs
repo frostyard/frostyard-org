@@ -28,7 +28,8 @@ export function publisherStorage(objects) {
   };
 }
 
-// The publisher job is the only writer. Each S3 PUT replaces one whole object.
+// GitHub serializes writers. A conditional PUT also prevents a late R2 write
+// from an interrupted runner from replacing state already advanced by its successor.
 export function r2PublisherStorage({ account, bucket, accessKey, secretKey }, run = promisify(execFile)) {
   if (!/^[0-9a-f]{32}$/.test(account) || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket) ||
       !accessKey || !secretKey) throw new Error("Incomplete or invalid publisher R2 configuration");
@@ -39,16 +40,26 @@ export function r2PublisherStorage({ account, bucket, accessKey, secretKey }, ru
     AWS_ACCESS_KEY_ID: accessKey, AWS_SECRET_ACCESS_KEY: secretKey, AWS_REQUEST_CHECKSUM_CALCULATION: "when_required",
     AWS_RESPONSE_CHECKSUM_VALIDATION: "when_required", AWS_MAX_ATTEMPTS: "3",
   };
+  const revisions = new Map();
   async function transfer(operation, key, bytes) {
     const directory = await mkdtemp(join(tmpdir(), "publisher-r2-"));
     const path = join(directory, "object");
     try {
       if (bytes !== undefined) await writeFile(path, bytes);
-      await run("aws", ["s3api", operation, "--endpoint-url", endpoint, "--bucket", bucket, "--key", key,
-        ...(operation === "put-object" ? ["--body", path] : [path])], { env, timeout: 90_000 });
+      const prior = revisions.get(key);
+      const condition = prior ? ["--if-match", prior] : ["--if-none-match", "*"];
+      const { stdout } = await run("aws", ["s3api", operation, "--endpoint-url", endpoint, "--bucket", bucket,
+        "--key", key, "--output", "json",
+        ...(bytes === undefined ? [path] : ["--body", path, ...condition])], { env, timeout: 90_000 });
+      const { ETag } = JSON.parse(stdout);
+      if (!/^"[a-f0-9]{32}(?:-\d+)?"$/.test(ETag)) throw new Error("R2 response omitted its object revision");
+      revisions.set(key, ETag);
       if (operation === "get-object") return await readFile(path);
     } catch (error) {
-      if (operation === "get-object" && /\(NoSuchKey\)/.test(error.stderr ?? "")) return undefined;
+      if (operation === "get-object" && /\(NoSuchKey\)/.test(error.stderr ?? "")) {
+        revisions.set(key, null);
+        return undefined;
+      }
       throw new Error(`Publisher R2 ${operation} failed for ${key}`);
     } finally {
       await rm(directory, { recursive: true, force: true });
@@ -56,7 +67,10 @@ export function r2PublisherStorage({ account, bucket, accessKey, secretKey }, ru
   }
   return publisherStorage({
     get: key => transfer("get-object", key),
-    put: (key, bytes) => transfer("put-object", key, bytes),
+    async put(key, bytes) {
+      if (!revisions.has(key)) await transfer("get-object", key);
+      await transfer("put-object", key, bytes);
+    },
   });
 }
 

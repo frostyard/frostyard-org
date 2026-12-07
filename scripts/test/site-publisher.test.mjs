@@ -233,6 +233,7 @@ test("R2 adapter persists across instances, verifies writes, and fails closed on
   const objects = new Map();
   let dropState = false;
   let denied = false;
+  const etag = data => `"${digest(data).slice(0, 32)}"`;
   const fakeAWS = async (command, args, { env }) => {
     assert.equal(command, "aws");
     assert.equal(args[args.indexOf("--endpoint-url") + 1], `https://${settings.account}.r2.cloudflarestorage.com`);
@@ -241,15 +242,27 @@ test("R2 adapter persists across instances, verifies writes, and fails closed on
     const key = args[args.indexOf("--key") + 1];
     if (denied) throw Object.assign(Error("forbidden"), { stderr: "(AccessDenied)" });
     if (args[1] === "put-object") {
-      if (!dropState || !key.startsWith("state/")) objects.set(key, await readFile(args.at(-1)));
-      return;
+      const prior = objects.get(key);
+      const conditional = prior ? "--if-match" : "--if-none-match";
+      const index = args.indexOf(conditional);
+      if (index < 0 || args[index + 1] !== (prior ? etag(prior) : "*")) {
+        throw Object.assign(Error("changed"), { stderr: "(PreconditionFailed)" });
+      }
+      const bytes = await readFile(args[args.indexOf("--body") + 1]);
+      if (!dropState || !key.startsWith("state/")) objects.set(key, bytes);
+      return { stdout: JSON.stringify({ ETag: etag(bytes) }) };
     }
     if (!objects.has(key)) throw Object.assign(Error("absent"), { stderr: "(NoSuchKey)" });
     await writeFile(args.at(-1), objects.get(key));
+    return { stdout: JSON.stringify({ ETag: etag(objects.get(key)) }) };
   };
   const first = await generation(r2PublisherStorage(settings, fakeAWS));
   const reopened = r2PublisherStorage(settings, fakeAWS);
+  const delayed = r2PublisherStorage(settings, fakeAWS);
+  const oldState = await delayed.readState("frostyard.org");
   const second = await generation(reopened, { weeks: ["2026-W45"] });
+  await assert.rejects(delayed.writeState("frostyard.org", oldState), /R2 put-object failed/);
+  assert.equal((await readPublisherState(reopened)).desired.generation, second.reference.generation);
   assert.equal(second.reference.generation, first.reference.generation + 1);
   dropState = true;
   await assert.rejects(generation(reopened, { weeks: ["2026-W46"] }), /state write could not be verified/);

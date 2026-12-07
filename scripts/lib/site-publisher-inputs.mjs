@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { digest, json } from "../../packages/product-pages/release-snapshots.mjs";
 import { validateStats } from "../../src/lib/problem-stats.mjs";
-import { indexUrl, publishedExtensions } from "../sync-extensions.mjs";
+import { indexUrl, publishedExtensions } from "./extension-catalog.mjs";
 import { source, publishedStats } from "../sync-problem-stats.mjs";
 import { verifiedBytes } from "./site-publisher-storage.mjs";
 

@@ -43,6 +43,11 @@
       "why": "publication: durable state and manifest storage used to gate traffic switches"
     },
     {
+      "glob": "scripts/lib/extension-catalog.mjs",
+      "level": "L1",
+      "why": "publication: selects and validates the published catalog used by the site publisher and Workers Builds"
+    },
+    {
       "glob": "scripts/lib/site-publisher-inputs.mjs",
       "level": "L1",
       "why": "publication: checks the public extension catalog and statistics privacy before site builds"
