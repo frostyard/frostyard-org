@@ -27,6 +27,7 @@ const regular = entry => entry?.type === "blob" && ["100644", "100755"].includes
 
 export async function readCandidate({ candidateRoot, repo, commit, prefix, fixture }) {
   checkInputs({ repo, commit, prefix, fixture });
+  if (!candidateRoot) throw new Error("Supply the local candidate repository directory.");
   const head = await git(candidateRoot, ["rev-parse", "--verify", "HEAD^{commit}"]);
   if (head.trim() !== commit) throw new Error("Checkout HEAD does not match the exact candidate commit.");
   const root = fixtureRoot(fixture);
@@ -35,6 +36,7 @@ export async function readCandidate({ candidateRoot, repo, commit, prefix, fixtu
   const issues = [];
   const rows = await git(candidateRoot, ["ls-tree", "--full-tree", "-rtz", commit, "--", directory]);
   for (const entry of treeEntries(rows)) {
+    if (entry.path !== directory && !entry.path.startsWith(directory + "/")) continue;
     const path = entry.path.slice(root.length);
     const parts = path.split("/");
     const name = parts.pop();
