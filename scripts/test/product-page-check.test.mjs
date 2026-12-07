@@ -182,10 +182,16 @@ test("producer and released content agree while compatibility holds and then pro
   assert.match(stdout, /the robust tool prints/);
 
   const fixtures = [{ inputs: fixture("good") }, { inputs: fixture("banned"), expectedDiagnostic }];
-  const request = { retained, candidate: identity, registrations: pins.registrations, latest: pins.latest, fixtures,
-    storage, stagingParent: staged };
-  const held = await compatibility(request);
+  const data = { retained, candidate: identity, registrations: pins.registrations, latest: pins.latest, fixtures };
+  const requestFile = join(staged, "request.json");
+  await writeFile(requestFile, JSON.stringify(data));
+  const args = [cli, "compatibility", "--request", requestFile, "--snapshots", releaseDirectory, "--output", staged];
+  const outcome = await node(args).then(result => ({ ...result, code: 0 }), error => error);
+  assert.equal(outcome.stderr, "");
+  const held = JSON.parse(outcome.stdout);
   assert.equal(held.compatible, false, "breaking prose must hold promotion");
+  assert.equal(outcome.code, 1);
+  const request = { ...data, storage, stagingParent: staged };
   assert.deepEqual(held.selected, retained);
   assert.deepEqual(held.products.map(report => [report.repo, report.ok]), [
     ["example/fixture-tool", false], ["example/second-tool", true],
