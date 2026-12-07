@@ -12,6 +12,10 @@ const base = `https://github.com/${UPDEX}`;
 const verifiedCommits = new Map([
   ["v2.4.1", "28f1b87e4102cb3654af51e268d60f49205203d6"],
 ]);
+const historicalCommits = new Map([
+  ["2b2def7e81b861e4465ef8f5e180693ed6acd1fc", "v2.3.0"],
+  ["7aea0816be5745d285945eca03ed872661cc2b88", "v2.3.1"],
+]);
 const historicalManageReferences = new Set([
   "automatic-updates",
   "the-link-and-an-immediate-refresh-are-checked-against-different-images",
@@ -61,6 +65,18 @@ export function assertVerifiedUpdexPin(html, { route, verified, commit, sentence
   for (const [, href] of html.matchAll(/<a\b[^>]*\shref="(https:\/\/github\.com\/frostyard\/updex\/blob\/[^"]+\/docs\/specs\/cli-reference\.md[^"]*)"/g)) {
     assert(href === cli || (route === "/docs/sysexts/manage" && historicalManageReferences.has(href)),
       `${route} has an incorrect verified Updex CLI citation: ${href}.`);
+  }
+  // A version in link text must agree with the cited release or source commit.
+  // Historical release links carry their own tag. Bare filenames and SHAs have no version text.
+  for (const [, href, label] of sourcesHtml.matchAll(/<a\b[^>]*\shref="(https:\/\/github\.com\/frostyard\/updex\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const target = href.slice(base.length + 1);
+    const citedTag = /^releases\/tag\/(v[0-9]+\.[0-9]+\.[0-9]+)$/.exec(target)?.[1];
+    const citedCommit = /^(?:tree|blob|commit)\/([a-f0-9]{40})(?:[/?#]|$)/.exec(target)?.[1];
+    if (!citedTag && !citedCommit) continue;
+    const expected = citedTag ?? historicalCommits.get(citedCommit) ?? verified;
+    const visibleTags = [...textOf(label).matchAll(/\bv?([0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?)(?![0-9A-Za-z+-]|\.[0-9])/g)].map(([, version]) => `v${version}`);
+    assert(visibleTags.every(tag => tag === expected),
+      `${route} verified Updex citation text must match ${expected} for ${href} in Sources.`);
   }
 }
 

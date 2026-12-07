@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { repogenLinkProblems, splitReleasePage } from "../lib/release-page-checks.mjs";
+import { assertCurrentUpdexRelease, repogenLinkProblems, splitReleasePage } from "../lib/release-page-checks.mjs";
 import { textOf } from "../lib/site-files.mjs";
 
 const route = "/docs/apps/frostnotes";
@@ -77,4 +77,12 @@ test("the pinned Repogen README must be in Sources", () => {
 
 test("a missing Package repositories section is reported", () => {
   assert.deepEqual(repogenLinkProblems(`<h2 id="sources">Sources</h2>${pinned}`), ['/docs must render the "package-repositories" section.']);
+});
+
+
+test("a current release label requires a selected Updex release", () => {
+  assert.throws(
+    () => assertCurrentUpdexRelease("/docs/sysexts", "<p>Current Updex release v2.4.1.</p>", null),
+    { message: "/docs/sysexts must render no current Updex release label." },
+  );
 });

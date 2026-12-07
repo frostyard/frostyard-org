@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-07",
+  "scope": "Updex website checks",
+  "correction": "Count verified pins and current labels after their assertions pass, with explicit ordinary and assembled expectations.",
+  "evidence": "P2-S2b review round 2, B6 at 2f37ea6b00acd199e0905bd971aaef6452a8b77c",
+  "promoted_to": ""
+}

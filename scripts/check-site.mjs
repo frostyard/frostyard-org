@@ -152,6 +152,20 @@ const docsRoutes = [
   "/docs/tools/firn",
 ];
 
+const checkedDocsRoutes = [...docsRoutes, ...importedRoutes];
+const checkedVerifiedPins = new Set();
+const currentUpdexLabels = new Set();
+
+function checkCurrentUpdex(route, html, selected) {
+  assertCurrentUpdexRelease(route, html, selected);
+  if (selected) currentUpdexLabels.add(route);
+}
+
+function checkVerifiedUpdex(html, pin) {
+  assertVerifiedUpdexPin(html, pin);
+  checkedVerifiedPins.add(pin.route);
+}
+
 let files;
 try {
   files = await htmlFiles(dist);
@@ -241,7 +255,7 @@ for (const href of [
 
 const tools = await readRoute("/tools");
 assert(tools.includes("sudo updex features enable &lt;feature&gt; --now"), "Tools must show the Updex enable command.");
-assertCurrentUpdexRelease("/tools", tools, selectedUpdex);
+checkCurrentUpdex("/tools", tools, selectedUpdex);
 if (selectedUpdex) {
   assert([...tools.matchAll(/<p(?:\s[^>]*)?>([^<]*)<\/p>/g)].some(([, text]) => text === escapeHtml(selectedUpdex.description)),
     "/tools must show the selected Updex guide's description.");
@@ -318,7 +332,7 @@ assert(siteHome.includes('href="/privacy"'), "/ must link the privacy policy at 
 const docsBuilt = await htmlFiles(new URL("docs/", dist));
 assert(docsBuilt.length === docsRoutes.length, `The docs pilot must build exactly ${docsRoutes.length} pages.`);
 
-for (const route of [...docsRoutes, ...importedRoutes]) {
+for (const route of checkedDocsRoutes) {
   const html = await readRoute(route);
 
   for (const href of [
@@ -384,6 +398,10 @@ for (const route of [...docsRoutes, ...importedRoutes]) {
   assert(html.includes('href="/"'), `${route} must link back to the site home.`);
   assert(html.includes("<site-search"), `${route} must render the Starlight search control.`);
   assert(html.includes("On this page"), `${route} must render the table of contents.`);
+  assert(/<header\b/.test(html), `${route} must render the Starlight header.`);
+  assert(/<footer\b/.test(html), `${route} must render the Starlight footer.`);
+  const footerPrivacy = html.match(/<\/footer>\s*<p\b[^>]*\bclass="site-privacy"[^>]*>[\s\S]*?<\/p>/)?.[0] ?? "";
+  assert(hasAnchorHref(footerPrivacy, "/privacy"), `${route} must link /privacy beside the Starlight footer.`);
 }
 
 const docsLanding = await readRoute("/docs");
@@ -404,8 +422,8 @@ for (const route of ["/install", "/docs/images/snow/", "/docs/images/snowfield/"
   assert(docsLanding.includes(`href="${route}"`), `/docs must link to ${route}.`);
 }
 assert(docsLanding.includes("menuStateSynced"), "Docs pages must load the mobile menu aria-expanded sync.");
-assertCurrentUpdexRelease("/docs", docsLanding, selectedUpdex);
-assertVerifiedUpdexPin(docsLanding, pins.get("/docs"));
+checkCurrentUpdex("/docs", docsLanding, selectedUpdex);
+checkVerifiedUpdex(docsLanding, pins.get("/docs"));
 assert(!docsLanding.includes("1843ea8ded298fbde42390a0c8b2842d09a92757"), "/docs must not cite the old Updex v2.1.4 commit.");
 assert(!docsLanding.includes("d750445daf3fe8c589419749a1ebae9f5eb1eba2"), "/docs must not cite the old Updex branch commit.");
 assert(!textOf(docsLanding).includes("snow-first-setup"), "/docs must not name snow-first-setup: snosi#1224 removed it.");
@@ -767,7 +785,7 @@ assert(updexFollows?.repo === UPDEX, `${updexGuide} must declare Updex follows m
 const guideTag = selectedUpdex?.release.tag ?? updexFollows.tag;
 const guideVersion = guideTag.replace(/^v/, "");
 const guideReleaseUrl = `https://github.com/${UPDEX}/releases/tag/${guideTag}`;
-assertCurrentUpdexRelease(activeUpdexRoute, updex, selectedUpdex);
+checkCurrentUpdex(activeUpdexRoute, updex, selectedUpdex);
 if (!selectedUpdex) {
   assert(updexText.includes(`This guide follows Updex ${guideTag}.`), `${updexGuide} must follow Updex ${guideTag}.`);
 }
@@ -1692,8 +1710,8 @@ const sysextNames = (await readdir(sysextDirectory)).filter(name => /\.mdx?$/.te
 for (const [route, pin] of pins) {
   if (route === "/docs") continue;
   const html = await readRoute(route);
-  assertCurrentUpdexRelease(route, html, null);
-  assertVerifiedUpdexPin(html, pin);
+  checkCurrentUpdex(route, html, null);
+  checkVerifiedUpdex(html, pin);
 }
 // Manage cites the README for history. The MDX guides use the CLI reference.
 for (const name of sysextNames.filter(name => name.endsWith(".mdx"))) {
@@ -1703,7 +1721,7 @@ for (const name of sysextNames.filter(name => name.endsWith(".mdx"))) {
   assert(!/frostyard\/updex\/blob\/[^/"]+\/README\.md/.test(html), `${route} must not link the Updex README: the commands are in docs/specs/cli-reference.md.`);
 }
 
-for (const route of ["/docs/tools/updex", "/docs/sysexts", "/docs/sysexts/manage", "/docs/sysexts/docker", "/docs/sysexts/incus", "/docs/sysexts/tailscale", "/docs/sysexts/dev", "/docs/sysexts/k3s", "/docs/sysexts/nix", "/docs/sysexts/vscode", "/docs/sysexts/himmelblau"]) {
+for (const route of new Set([updexGuide, activeUpdexRoute, "/docs/sysexts", "/docs/sysexts/manage", "/docs/sysexts/docker", "/docs/sysexts/incus", "/docs/sysexts/tailscale", "/docs/sysexts/dev", "/docs/sysexts/k3s", "/docs/sysexts/nix", "/docs/sysexts/vscode", "/docs/sysexts/himmelblau"])) {
   const stale = textOf(await readRoute(route));
   assert(!stale.includes("Planned:"), `${route} must not carry a "Planned:" paragraph: Updex v2.1.3 ships rollback, the packaged timer, and the RUNNING and LINKED columns.`);
   assert(!stale.includes("has no rollback command"), `${route} must not say that Updex has no rollback command.`);
@@ -1878,7 +1896,7 @@ for (const [name, marker] of [
 }
 
 // frostread is retired: no docs page links its removed guides.
-for (const route of [...docsRoutes, ...importedRoutes]) {
+for (const route of checkedDocsRoutes) {
   const html = await readRoute(route);
   for (const href of ["/docs/apps/frostread/", "/docs/sysexts/readd/"]) {
     assert(!html.includes(`href="${href}"`), `${route} must not link the removed guide ${href}.`);
@@ -1887,7 +1905,7 @@ for (const route of [...docsRoutes, ...importedRoutes]) {
 
 // A reader cannot open an internal planning ID (a T, 3 or 4 digits, and an
 // optional letter): Sources name a public record instead (frostyard-org#111).
-for (const route of [...docsRoutes, ...importedRoutes]) {
+for (const route of checkedDocsRoutes) {
   const ids = textOf(await readRoute(route)).match(/\bT\d{3,4}[a-z]?\b/g);
   assert(!ids, `${route} must not name an internal planning ID (${ids?.join(", ")}); cite a public record.`);
 }
@@ -2013,5 +2031,11 @@ assert(privacyText.includes("Controller: Frostyard Privacy Admin") && privacy.in
 // LAST: the privacy page needs the controller and the contact in
 // src/data/privacy-contact.mjs (frostyard-org#74). Do not remove this assertion to make a build pass.
 assert(!privacyText.includes("PLACEHOLDER"), "/privacy/problem-reports/ still has a PLACEHOLDER: set the controller and the contact in src/data/privacy-contact.mjs (frostyard-org#74).");
+
+assert(checkedVerifiedPins.size === pins.size, `Checked ${checkedVerifiedPins.size} verified Updex pins, expected ${pins.size}.`);
+const expectedCurrentLocations = selectedUpdex ? ["/docs", "/tools", activeUpdexRoute] : [];
+assert(currentUpdexLabels.size === expectedCurrentLocations.length && expectedCurrentLocations.every(route => currentUpdexLabels.has(route)),
+  `Checked current Updex labels at ${[...currentUpdexLabels].join(", ") || "no routes"}, expected ${expectedCurrentLocations.join(", ") || "no routes"}.`);
+console.log(`Checked ${checkedVerifiedPins.size} verified Updex pins and ${currentUpdexLabels.size} current Updex label locations.`);
 
 console.log(`Checked ${files.length} built pages, ${docsRoutes.length} local docs pages, ${importedRoutes.length} manifest routes, 1 landing page release display, ${appReleaseGuides.length} app release guides, 2 Plan 0011 links, and their internal routes.`);

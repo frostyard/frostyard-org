@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 import { reconcileReleases } from "../../packages/product-pages/release-discovery.mjs";
 import { localReleaseStorage } from "../../packages/product-pages/release-snapshots.mjs";
 import { assembleReleasedSite } from "../../packages/product-pages/site-assembly.mjs";
+
+import { sectionHtml } from "../lib/release-page-checks.mjs";
+import { textOf } from "../lib/site-files.mjs";
 
 const site = new URL("../../", import.meta.url);
 const product = {
@@ -17,6 +20,14 @@ const product = {
 };
 const sources = ["src/data/extensions.json", "src/data/problem-stats.json", "src/content/docs/docs/index.mdx"];
 const localGuideUrl = new URL("src/content/docs/docs/tools/updex.md", site);
+const verifiedCommit = "28f1b87e4102cb3654af51e268d60f49205203d6";
+const expectedPins = ["/docs", "/docs/sysexts", ...[
+  "1password", "1password-cli", "bitwarden", "chatgpt", "claude-desktop", "code-server",
+  "coder", "debdev", "dev", "docker", "edge", "gitdesktop", "github-copilot", "himmelblau",
+  "incus", "k3s", "lemonade", "localsend", "lodge", "maild", "manage", "moonlight",
+  "nix", "notesd", "obsidian", "paseo", "podman", "porterd", "sunshine", "tailscale",
+  "voxtype", "vscode",
+].map(name => `/docs/sysexts/${name}`)].sort();
 
 function fixture(guide) {
   const records = [];
@@ -62,9 +73,11 @@ function fixture(guide) {
   return { publish, client };
 }
 
-function command(script, directory, nodeArgs = []) {
-  const result = spawnSync(process.execPath, [...nodeArgs, fileURLToPath(new URL(`scripts/${script}.mjs`, site)), "--assembled-dir", directory], {
-    cwd: site, encoding: "utf8",
+function command(script, directory, nodeArgs = [], cwd = site) {
+  const args = [...nodeArgs, fileURLToPath(new URL(`scripts/${script}.mjs`, site))];
+  if (directory) args.push("--assembled-dir", directory);
+  const result = spawnSync(process.execPath, args, {
+    cwd, encoding: "utf8",
   });
   assert.ifError(result.error);
   return result;
@@ -106,7 +119,8 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
   const assembled = await assembleReleasedSite(updated, options);
   const latestGate = gate(assembled);
   assert.equal(latestGate.status, 0, latestGate.stderr);
-  t.diagnostic(latestGate.stdout.trim());
+  assert.match(latestGate.stdout, /^Checked 34 verified Updex pins and 3 current Updex label locations\.$/m);
+  t.diagnostic(`B6: ${latestGate.stdout.trim()}`);
   assert.match(await landing(assembled), new RegExp(`/tree/${next.commit}`));
 
   publish("v2.5.0-dev", 3, { prerelease: true });
@@ -119,32 +133,110 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
   const preload = join(root, "offline.mjs");
   await writeFile(preload, `
     globalThis.fetch = async url => {
-      if (url.includes("/frostyard/updex/") || !url.startsWith("https://api.github.com/repos/")) {
+      const selected = process.argv.includes("--assembled-dir");
+      if ((selected && url.includes("/frostyard/updex/")) || !url.startsWith("https://api.github.com/repos/")) {
         throw new Error("Unexpected request " + url);
       }
       console.log("legacy release lookup " + url);
       return Response.json({ tag_name: "v99.0.0" });
     };
   `);
-  const drift = command("check-release-drift", assembled, ["--import", preload]);
+  const runDrift = () => command("check-release-drift", assembled, ["--import", preload], root);
+  const drift = runDrift();
   assert.equal(drift.status, 1, drift.stderr);
   assert.match(drift.stdout, /legacy release lookup https:\/\/api\.github\.com\/repos\/frostyard\/firn\/releases\/latest/);
-  const lag = drift.stdout.split("\n").filter(line => /  v2\.4\.1  v2\.4\.2  frostyard\/frostyard-org  BEHIND$/.test(line));
-  assert.equal(lag.length, 34, drift.stdout);
-  for (const route of ["/docs", "/docs/sysexts", "/docs/sysexts/manage"]) {
-    assert(lag.some(line => line.startsWith(`${route}  `)), drift.stdout);
-  }
-  t.diagnostic(`${lag.length} retained pins behind selected v2.4.2, including ${lag[0]}`);
+  const report = drift.stdout.split("Route  Verified  Selected  Owner  Status\n");
+  assert.equal(report.length, 2, drift.stdout);
+  const rows = report[1].trim().split("\n").slice(0, -1).sort();
+  assert.equal(expectedPins.length, 34);
+  assert.deepEqual(rows, expectedPins.map(route => `${route}  v2.4.1  v2.4.2  frostyard/frostyard-org  BEHIND`));
+  const ordinaryDrift = command("check-release-drift", null, ["--import", preload]);
+  assert.equal(ordinaryDrift.status, 1, ordinaryDrift.stderr);
+  assert.match(ordinaryDrift.stdout, /legacy release lookup https:\/\/api\.github\.com\/repos\/frostyard\/updex\/releases\/latest/);
+  t.diagnostic("B5: from outside the checkout, drift returned the exact 34 unique assembled pin rows. Ordinary drift used the Updex GitHub lookup.");
 
-  function reject(message) {
+  await withChangedFile(join(assembled, "src/content/docs/docs/tools/firn.md"),
+    text => text.replace(/(repo: frostyard\/firn\n  tag: )v[0-9.]+/, "$1v88.0.0"), () => {
+      const result = runDrift();
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stdout, /^src\/content\/docs\/docs\/tools\/firn\.md +v88\.0\.0 +v99\.0\.0 +BEHIND$/m);
+      t.diagnostic("B5: drift read the assembled-only Firn tag v88.0.0.");
+    });
+
+  function reject(message, blocker = "baseline") {
     const result = gate(assembled);
     assert.equal(result.status, 1, result.stdout);
     assert.match(result.stderr, message);
-    t.diagnostic(result.stderr.match(/^(?:AssertionError \[ERR_ASSERTION\]|Error): .+$/m)?.[0] ?? result.stderr.trim());
+    const diagnostic = result.stderr.match(/^(?:AssertionError \[ERR_ASSERTION\]|Error): .+$/m)?.[0] ?? result.stderr.trim();
+    t.diagnostic(`${blocker}: ${diagnostic}`);
   }
 
   const built = join(assembled, "dist/client");
   const catalog = join(built, "docs/sysexts/index.html");
+  const guide = join(built, "updex/index.html");
+  const docs = join(built, "docs/index.html");
+  const status = join(built, "updex/status/index.html");
+  const mutate = (blocker, path, change, message) => withChangedFile(path, change, () => reject(message, blocker));
+  const addClaim = claim => html => html.replace('<h2 id="sources"', `<p>${claim}</p><h2 id="sources"`);
+  const inInstall = change => html => {
+    const section = sectionHtml(html, "install-updex-on-another-system");
+    assert.ok(section, "Fixture must render the Updex install section");
+    return html.replace(section, () => change(section));
+  };
+
+  await mutate("B1", join(built, "tools/index.html"), html => html.replace(">v2.4.2</a>", ">v2.4.1</a>"),
+    /\/tools current Updex release label must link v2\.4\.2 and immutable commit/);
+  await mutate("B1", guide, html => html.replace(`/tree/${next.commit}`, `/tree/${first.commit}`),
+    /\/updex current Updex release label must link v2\.4\.2 and immutable commit/);
+  await mutate("B1", docs, html => html.replace(/(<span[^>]*>Current Updex release[\s\S]*?<\/span>)/, "$1$1"),
+    /\/docs must render exactly one current Updex release label/);
+  await mutate("B1", catalog, addClaim("Current Updex release v2.4.2."),
+    /\/docs\/sysexts must render no current Updex release label/);
+
+  await mutate("B2", status, html => html.replaceAll('href="/docs/tools/igloo/"', 'href="/docs/tools/igloo"'),
+    /\/updex\/status must render the docs navigation link \/docs\/tools\/igloo\//);
+  await mutate("B2", status, html => html.replace("<header ", "<div ").replace("</header>", "</div>"),
+    /\/updex\/status must render the Starlight header/);
+  await mutate("B2", status, html => html.replace("<footer ", "<div ").replace("</footer>", "</div>"),
+    /\/updex\/status must render the Starlight footer/);
+  await mutate("B2", status, html => addClaim('<a href="/privacy">Privacy in the body</a>')(
+    html.replace('href="/privacy"', 'href="/"')),
+    /\/updex\/status must link \/privacy beside the Starlight footer/);
+  // Make the retired path resolvable to isolate the editorial link check.
+  await mkdir(join(built, "docs/apps/frostread"));
+  await mutate("B2", status, addClaim('<a href="/docs/apps/frostread/">Retired guide</a>'),
+    /\/updex\/status must not link the removed guide \/docs\/apps\/frostread\//);
+  await mutate("B2", status, addClaim("See T9876 for more."),
+    /\/updex\/status must not name an internal planning ID/);
+
+  await mutate("B3", guide, inInstall(section => {
+    const lines = section.match(/<div class="ec-line"><div class="code">.*?<\/div><\/div>/g) ?? [];
+    const checksum = lines.find(line => textOf(line).startsWith("sha256sum"));
+    const attestation = lines.find(line => textOf(line).startsWith("gh attestation verify"));
+    assert.ok(checksum && attestation && section.includes(checksum + attestation), "Fixture must show checksum then attestation");
+    return section.replace(checksum + attestation, () => attestation + checksum);
+  }), /\/updex install section must show download, checksum, attestation, install and version commands in order/);
+  await mutate("B3", guide, inInstall(section => section.replaceAll('/releases/tag/v2.4.2"', '/releases/tag/v2.4.1"')),
+    /\/updex install section must link the v2\.4\.2 release/);
+  await mutate("B3", guide, inInstall(section => section + "<p>Package version 2.4.1.</p>"),
+    /\/updex install section must show only the selected package version 2\.4\.2/);
+
+  await mutate("B4", catalog, html => html.replace('/releases/tag/v2.4.1"', '/releases/tag/v2.4.2"'),
+    /\/docs\/sysexts must link the verified Updex release v2\.4\.1 in Sources/);
+  await mutate("B4", catalog, html => html.replace(`/tree/${verifiedCommit}`, `/tree/${next.commit}`),
+    /\/docs\/sysexts must cite the verified Updex commit .* in Sources/);
+  await mutate("B4", catalog,
+    addClaim(`See <a href="https://github.com/frostyard/updex/blob/${next.commit}/docs/specs/cli-reference.md">CLI reference</a>.`),
+    /\/docs\/sysexts has an incorrect verified Updex CLI citation/);
+
+  await mutate("B7", docs, html => html.replace(">v2.4.1 CLI reference</a>", ">v2.4.2 CLI reference</a>"),
+    /\/docs verified Updex citation text must match v2\.4\.1 for .* in Sources/);
+
+  await mutate("B8", guide, addClaim("Updex has no rollback command."),
+    /\/updex must not say that Updex has no rollback command/);
+  await mutate("B8", guide, addClaim("The update timer is off by default."),
+    /\/updex must not say that the update timer is off by default/);
+
   await withChangedFile(catalog, html => html.replace(
     /\/blob\/28f1b87e4102cb3654af51e268d60f49205203d6\/docs\/specs\/cli-reference\.md/g,
     `/blob/${next.commit}/docs/specs/cli-reference.md`,
@@ -163,7 +255,6 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
   await withChangedFile(join(assembled, "src/data/released-product.json"), text => text.replace('"tag":"v2.4.2"', '"tag":"dev"'),
     () => reject(/Malformed released product manifest/));
 
-  const status = join(built, "updex/status/index.html");
   await rename(status, `${status}.removed`);
   try {
     reject(/Imported route \/updex\/status is missing from the built site/);
