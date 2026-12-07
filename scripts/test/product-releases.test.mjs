@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { access, appendFile, cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -23,6 +23,13 @@ async function setup(t) {
   const storage = localReleaseStorage(storagePath);
   const options = { allowlist, openProduct: githubReleases({ fetch: git.fetch }), storage, stagingParent: root };
   return { ...git, root, options, storage, storagePath, poll: overrides => reconcileReleases({ ...options, ...overrides }) };
+}
+
+async function acceptBaseline(primary, poll, marker, options) {
+  primary.publish("v2.1.0", marker);
+  const [first] = await poll(options);
+  assert.equal(first.status, "advanced", first.reason);
+  return first;
 }
 
 const pageAt = result => readFile(join(result.preview.client, result.route, "index.html"), "utf8");
@@ -147,9 +154,7 @@ test("moved and older tags retain a persisted revision while the other product a
 
 test("fetch, validation, and storage failures preserve accepted state and allow recovery", async t => {
   const { primary, poll, storage, storagePath, options } = await setup(t);
-  primary.publish("v2.1.0", "stored-baseline");
-  const [first] = await poll();
-  assert.equal(first.status, "advanced", first.reason);
+  const first = await acceptBaseline(primary, poll, "stored-baseline");
   const assertRetained = async (reason, overrides) => {
     const [result] = await poll(overrides);
     assert.equal(result.status, "retained", result.reason);
@@ -213,7 +218,6 @@ test("fetch, validation, and storage failures preserve accepted state and allow 
 
 test("installation channel evidence can advance separately from the released source", async t => {
   const { primary, poll } = await setup(t);
-  primary.publish("v2.1.0", "release-page");
   const aptRecord = version => {
     const index = `Package: update-tool\nVersion: ${version}\nFilename: pool/update-tool_${version}_amd64.deb\n`;
     const match = /^Package: update-tool\nVersion: ([^\n]+)\nFilename: pool\/update-tool_\1_amd64.deb$/m.exec(index);
@@ -227,8 +231,7 @@ test("installation channel evidence can advance separately from the released sou
     evidenceDigest: sha256(JSON.stringify(shippedImage)),
   };
   const apt = aptRecord("2.0.0");
-  const [first] = await poll({ verifyChannels: async () => [imageEvidence, apt] });
-  assert.equal(first.status, "advanced", first.reason);
+  const first = await acceptBaseline(primary, poll, "release-page", { verifyChannels: async () => [imageEvidence, apt] });
   assert.deepEqual(first.accepted.provenance.channels, [apt, imageEvidence]);
   const [repeat] = await poll({ verifyChannels: async () => [apt, imageEvidence] });
   assert.equal(repeat.status, "unchanged");
@@ -246,9 +249,7 @@ test("installation channel evidence can advance separately from the released sou
 
 test("repairs accepted bytes and holds when refresh cannot repair them", async t => {
   const { primary, poll, storage, storagePath } = await setup(t);
-  primary.publish("v2.1.0", "snapshot-repair");
-  const [first] = await poll();
-  assert.equal(first.status, "advanced", first.reason);
+  const first = await acceptBaseline(primary, poll, "snapshot-repair");
   const { contentDigest } = first.accepted.provenance;
   const snapshot = join(storagePath, `snapshot-${contentDigest}.json`);
   const original = await readFile(snapshot);
@@ -322,9 +323,7 @@ test("guards release registration, provenance, and file types", async t => {
   assert.throws(() => open({ ...product, directory: "website/../unregistered" }),
     { message: "Invalid registered content directory for example/update-tool" }, "Reject traversal at the transport boundary");
 
-  primary.publish("v2.1.0", "verified provenance");
-  const [first] = await poll();
-  assert.equal(first.status, "advanced", first.reason);
+  const first = await acceptBaseline(primary, poll, "verified provenance");
   const { accepted } = first;
   const replay = (record, override = {}) => previewAccepted({ ...options, product, accepted: record, ...override });
   await assert.rejects(replay({ ...accepted, revision: "0".repeat(64) }),
@@ -332,28 +331,24 @@ test("guards release registration, provenance, and file types", async t => {
   await assert.rejects(replay(withProvenance(accepted, { rulesDigest: "0".repeat(64) })),
     { message: "Load the recorded product page rules to replay this preview." }, "Reject a replay under different rules");
 
-  const stored = JSON.parse(await storage.readSnapshot(accepted.provenance.contentDigest));
+  const stored = new Map(JSON.parse(await storage.readSnapshot(accepted.provenance.contentDigest))
+    .map(([name, bytes]) => [name, Buffer.from(bytes, "base64")]));
   for (const [i, [path, data, fix]] of rejectedFiles.entries()) {
     primary.publish(`v2.2.${i}`, "invalid released entry", { extra: [path, data] });
     const [rejected] = await poll();
     const problem = new RegExp(`website/${path.replace(".", "\\.")}.*(?:${fix.source})`);
     assert.match(rejected.reason ?? "", problem, `Reject released ${path} with its path and remedy`);
     assert.deepEqual(rejected.accepted, accepted);
-    const files = new Map(stored.map(([name, bytes]) => [name, Buffer.from(bytes, "base64")]));
-    files.set(path, data);
-    const { bytes, contentDigest } = encodeSnapshot(files);
-    const message = new RegExp(`website/${path.replace(".", "\\.")}.*(?:only Markdown|match the file extension)`);
-    await assert.rejects(replay(withProvenance(accepted, { contentDigest }), {
-      storage: { readSnapshot: async () => bytes },
-    }), message, `Reject replayed ${path} with its path and remedy`);
+    const { bytes, contentDigest } = encodeSnapshot(new Map(stored).set(path, data));
+    await assert.rejects(replay(withProvenance(accepted, { contentDigest }), { storage: { readSnapshot: async () => bytes } }),
+      new RegExp(`website/${path.replace(".", "\\.")}.*(?:only Markdown|match the file extension)`),
+      `Reject replayed ${path} with its path and remedy`);
   }
 });
 
 test("saved preview uses its committed routes and files with a dirty caller", async t => {
   const { primary, poll, options, root } = await setup(t);
-  primary.publish("v2.1.0", "saved preview");
-  const [first] = await poll();
-  assert.equal(first.status, "advanced", first.reason);
+  const first = await acceptBaseline(primary, poll, "saved preview");
   const checkout = join(root, "caller");
   gitAtSite("clone", "--shared", "-q", fileURLToPath(site), checkout);
   await symlink(fileURLToPath(new URL("node_modules", site)), join(checkout, "node_modules"));
@@ -366,20 +361,25 @@ test("saved preview uses its committed routes and files with a dirty caller", as
   const config = join(checkout, "astro.config.mjs");
   await writeFile(config, (await readFile(config, "utf8")).replace('"/cayo":', '"/release-update-tool":'));
   const caller = await import(pathToFileURL(join(checkout, "packages/product-pages/release-discovery.mjs")));
-  let result;
-  await assert.doesNotReject(async () => {
-    result = await caller.previewAccepted({ ...options, product: allowlist[0], accepted: first.accepted });
-  }, "Validate routes against the saved site revision");
-  assert.equal(await readFile(join(result.client, first.route, "index.html"), "utf8"), await pageAt(first));
-  await assert.rejects(access(join(result.client, "dirty-marker.txt")), { code: "ENOENT" },
-    "Render only committed site files from the saved revision");
+  const redirects = join(checkout, "public/_redirects");
+  await appendFile(redirects, "\n/release-update-tool/ /elsewhere/ 301\n");
+  for (const deleted of [false, true]) {
+    if (deleted) await rm(redirects);
+    let result;
+    await assert.doesNotReject(async () => {
+      result = await caller.previewAccepted({ ...options, product: allowlist[0], accepted: first.accepted });
+    }, `Validate routes against the saved site revision with ${deleted ? "missing" : "colliding"} caller redirects`);
+    await assert.rejects(access(join(result.client, "dirty-marker.txt")), { code: "ENOENT" },
+      "Render only committed site files from the saved revision");
+    for (const path of [`${first.route}index.html`, "_redirects"]) {
+      assert.deepEqual(await readFile(join(result.client, path)), await readFile(join(first.preview.client, path)));
+    }
+  }
 });
 
 test("holds unknown state and isolates render, write and cleanup failures", async t => {
   const { primary, secondary, poll, storage } = await setup(t);
-  primary.publish("v2.1.0", "render baseline");
-  const [first] = await poll();
-  assert.equal(first.status, "advanced", first.reason);
+  const first = await acceptBaseline(primary, poll, "render baseline");
   const state = await storage.readState(first.repo);
   const unknownState = readState => ({ ...storage, readState: repo => repo === first.repo ? readState() : storage.readState(repo) });
   secondary.publish("v1.1", "state sibling");
