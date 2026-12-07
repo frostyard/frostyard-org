@@ -45,12 +45,19 @@ export async function compatibility({ retained, candidate: expected, registratio
   const { producerCheck } = await import("./producer-check.mjs");
   const fixtureReports = [];
   for (const { inputs, expectedDiagnostic } of fixtures) {
-    const result = await producerCheck(candidate, inputs);
-    const diagnostics = result.diagnostics;
-    const ok = expectedDiagnostic
-      ? diagnostics.length === 1 && Object.entries(expectedDiagnostic).every(([key, value]) => diagnostics[0][key] === value)
-      : diagnostics.length === 0;
-    fixtureReports.push({ fixture: inputs.fixture, ok, diagnostics });
+    if (expectedDiagnostic && (!expectedDiagnostic.path || !expectedDiagnostic.location || !expectedDiagnostic.rule)) {
+      throw new Error("Pin the path, location and rule for each failing fixture.");
+    }
+    const name = inputs.fixture ?? inputs.repo;
+    try {
+      const { diagnostics } = await producerCheck(candidate, inputs);
+      const ok = expectedDiagnostic
+        ? diagnostics.length === 1 && Object.entries(expectedDiagnostic).every(([key, value]) => diagnostics[0][key] === value)
+        : diagnostics.length === 0;
+      fixtureReports.push({ fixture: name, ok, diagnostics });
+    } catch (error) {
+      fixtureReports.push({ fixture: name, ok: false, error: error.message });
+    }
   }
   const compatible = reports.every(report => report.ok) && fixtureReports.every(report => report.ok);
   return { candidate, selected: compatible ? candidate : retained, compatible, products: reports, fixtures: fixtureReports };
