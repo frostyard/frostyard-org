@@ -1,0 +1,70 @@
+name: Site publisher
+
+on:
+  workflow_call:
+    secrets:
+      PUBLISHER_R2_ACCESS_KEY_ID:
+        required: false
+      PUBLISHER_R2_SECRET_ACCESS_KEY:
+        required: false
+      SITE_DEPLOY_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: frostyard-org-site-promotion
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          install: true
+          install_args: node
+          cache: false
+      - run: npm ci
+      - name: Seal current inputs
+        id: seal
+        run: node scripts/publish-site.mjs collect
+        env:
+          PUBLISHER_R2_ACCOUNT_ID: ${{ vars.PUBLISHER_R2_ACCOUNT_ID }}
+          PUBLISHER_R2_BUCKET: ${{ vars.PUBLISHER_R2_BUCKET }}
+          PUBLISHER_R2_ACCESS_KEY_ID: ${{ secrets.PUBLISHER_R2_ACCESS_KEY_ID }}
+          PUBLISHER_R2_SECRET_ACCESS_KEY: ${{ secrets.PUBLISHER_R2_SECRET_ACCESS_KEY }}
+      - name: Keep the sealed manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sealed-site-generation
+          path: ${{ steps.seal.outputs.artifact }}
+          retention-days: 7
+          if-no-files-found: error
+      - name: Build and validate frozen inputs
+        id: build
+        run: node scripts/publish-site.mjs build
+      - name: Record a failed product build for the next reconciliation
+        if: failure() && steps.build.outcome == 'failure'
+        run: node scripts/publish-site.mjs reject
+        env:
+          PUBLISHER_R2_ACCOUNT_ID: ${{ vars.PUBLISHER_R2_ACCOUNT_ID }}
+          PUBLISHER_R2_BUCKET: ${{ vars.PUBLISHER_R2_BUCKET }}
+          PUBLISHER_R2_ACCESS_KEY_ID: ${{ secrets.PUBLISHER_R2_ACCESS_KEY_ID }}
+          PUBLISHER_R2_SECRET_ACCESS_KEY: ${{ secrets.PUBLISHER_R2_SECRET_ACCESS_KEY }}
+      - name: Reconcile and promote the validated build
+        run: node scripts/publish-site.mjs promote
+        env:
+          PUBLISHER_R2_ACCOUNT_ID: ${{ vars.PUBLISHER_R2_ACCOUNT_ID }}
+          PUBLISHER_R2_BUCKET: ${{ vars.PUBLISHER_R2_BUCKET }}
+          PUBLISHER_R2_ACCESS_KEY_ID: ${{ secrets.PUBLISHER_R2_ACCESS_KEY_ID }}
+          PUBLISHER_R2_SECRET_ACCESS_KEY: ${{ secrets.PUBLISHER_R2_SECRET_ACCESS_KEY }}
+          SITE_PROMOTION_ENABLED: ${{ vars.SITE_PROMOTION_ENABLED }}
+          SITE_DEPLOY_ACCOUNT_ID: ${{ vars.SITE_DEPLOY_ACCOUNT_ID }}
+          SITE_DEPLOY_TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}

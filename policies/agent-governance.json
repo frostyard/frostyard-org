@@ -34,7 +34,12 @@
       "paths": [
         "wrangler.jsonc",
         "astro.config.mjs",
-        ".github/workflows/stats-rebuild.yml"
+        ".github/workflows/stats-rebuild.yml",
+        ".github/workflows/site-*.yml",
+        "scripts/publish-site.mjs",
+        "scripts/lib/site-promotion.mjs",
+        "scripts/lib/site-cloudflare.mjs",
+        "scripts/lib/site-publisher-storage.mjs"
       ],
       "detectors": []
     },

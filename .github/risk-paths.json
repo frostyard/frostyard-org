@@ -18,6 +18,51 @@
       "why": "publication: the weekly Workers Builds deploy hook that rebuilds main; its URL is a credential"
     },
     {
+      "glob": ".github/workflows/site-*.yml",
+      "level": "L1",
+      "why": "publication: production signals and the shared deployment job"
+    },
+    {
+      "glob": "scripts/publish-site.mjs",
+      "level": "L1",
+      "why": "publication: freezes site inputs and invokes the only promotion command"
+    },
+    {
+      "glob": "scripts/lib/site-promotion.mjs",
+      "level": "L1",
+      "why": "publication: generation ordering and production traffic switching"
+    },
+    {
+      "glob": "scripts/lib/site-cloudflare.mjs",
+      "level": "L1",
+      "why": "publication: production Worker version upload, promotion and public marker checks"
+    },
+    {
+      "glob": "scripts/lib/site-publisher-storage.mjs",
+      "level": "L1",
+      "why": "publication: durable state and manifest storage used to gate traffic switches"
+    },
+    {
+      "glob": "scripts/lib/extension-catalog.mjs",
+      "level": "L1",
+      "why": "publication: selects and validates the published catalog used by the site publisher and Workers Builds"
+    },
+    {
+      "glob": "scripts/lib/site-publisher-inputs.mjs",
+      "level": "L1",
+      "why": "publication: checks the public extension catalog and statistics privacy before site builds"
+    },
+    {
+      "glob": "packages/product-pages/site-assembly.mjs",
+      "level": "L1",
+      "why": "publication: assembles frozen release content for the production site"
+    },
+    {
+      "glob": "scripts/test/site-publisher.test.mjs",
+      "level": "L1",
+      "why": "publication: fake coverage for production promotion and statistics privacy"
+    },
+    {
       "glob": "Makefile",
       "level": "L2",
       "why": "governance: the verify gate"

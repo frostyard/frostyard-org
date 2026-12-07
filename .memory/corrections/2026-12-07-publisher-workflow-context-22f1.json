@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-07",
+  "scope": "workflow",
+  "correction": "Use the runner temporary directory at runtime and grant contents read on the weekly reusable-workflow call.",
+  "evidence": "Product-owned pages plan P2-S2a, review round 2 blocker B1 at 7dbca82.",
+  "promoted_to": ""
+}

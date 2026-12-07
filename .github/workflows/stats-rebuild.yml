@@ -15,6 +15,7 @@ permissions: {}
 
 jobs:
   rebuild:
+    # Keep the legacy route until the operator retires its hook and secret.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -31,3 +32,11 @@ jobs:
           curl --fail-with-body -sS -X POST "$STATS_DEPLOY_HOOK_URL" -o "$answer"
           jq -e '.success == true' "$answer" > /dev/null
           echo "Started build $(jq -r '.result.build_uuid' "$answer")"
+  reconcile:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/site-publisher.yml
+    secrets:
+      PUBLISHER_R2_ACCESS_KEY_ID: ${{ secrets.PUBLISHER_R2_ACCESS_KEY_ID }}
+      PUBLISHER_R2_SECRET_ACCESS_KEY: ${{ secrets.PUBLISHER_R2_SECRET_ACCESS_KEY }}
+      SITE_DEPLOY_TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}

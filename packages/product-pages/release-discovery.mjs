@@ -153,9 +153,9 @@ async function discardPreview(result, removePreview) {
   }
 }
 
-async function renderAccepted(accepted, { storage, stagingParent, removePreview = removeDirectory }) {
+async function renderAccepted(accepted, { storage, stagingParent, removePreview = removeDirectory }, identity) {
   const { siteRevision, rulesVersion, rulesDigest } = accepted.provenance;
-  const result = await renderReleased({ siteRevision, rulesVersion, rulesDigest }, accepted.provenance, {
+  const result = await renderReleased(identity ?? { siteRevision, rulesVersion, rulesDigest }, accepted.provenance, {
     storage, stagingParent,
   });
   try {
@@ -167,13 +167,13 @@ async function renderAccepted(accepted, { storage, stagingParent, removePreview 
   }
 }
 
-export async function previewAccepted({ product, accepted, ...options }) {
+export async function previewAccepted({ product, accepted, useCurrentSite = false, ...options }) {
   const provenance = checkedManifest(accepted, registrations([product])[0]);
   const inputs = await readRulesIdentity();
-  if (provenance.rulesDigest !== inputs.rulesDigest || provenance.rulesVersion !== inputs.rulesVersion) {
+  if (!useCurrentSite && (provenance.rulesDigest !== inputs.rulesDigest || provenance.rulesVersion !== inputs.rulesVersion)) {
     throw new Error("Load the recorded product page rules to replay this preview.");
   }
-  return renderAccepted(accepted, options);
+  return renderAccepted(accepted, options, useCurrentSite ? inputs : undefined);
 }
 
 async function reconcileProduct(product, options, inputs) {

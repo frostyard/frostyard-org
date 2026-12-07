@@ -32,8 +32,8 @@ async function generate(t, feed) {
   const root = await mkdtemp(join(tmpdir(), "sync-extensions-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const script = join(root, "scripts", "sync-extensions.mjs");
-  await mkdir(join(root, "scripts"));
-  for (const name of ["extension-versions.mjs", "sync-extensions.mjs"]) {
+  await mkdir(join(root, "scripts", "lib"), { recursive: true });
+  for (const name of ["extension-versions.mjs", "sync-extensions.mjs", "lib/extension-catalog.mjs"]) {
     await copyFile(new URL(`../${name}`, import.meta.url), join(root, "scripts", name));
   }
   t.mock.method(globalThis, "fetch", async (url) => {

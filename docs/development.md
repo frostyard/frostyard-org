@@ -321,3 +321,65 @@ The report names each route, its verified and selected tags, and the owner.
 Other products still use GitHub's latest release. To exercise both checks
 offline with fixture releases, run
 `mise exec -- node --test scripts/test/updex-manifest.test.mjs`.
+
+## Site promotion cutover
+
+This runbook is for the site operator. The repo step ships dormant.
+Main pushes, hourly discovery and the weekly job, including a manual
+`stats-rebuild` run on `main`, all call `Site publisher`. The reconciliation
+job checks out current main when it starts. One shared workflow lock runs
+collection, validation, and promotion without cancelling a running writer.
+The weekly hook stays available until you retire it. Workers Builds still
+provides pull request previews.
+
+1. Create or reuse a private Cloudflare R2 bucket with no lifecycle expiration
+   on publisher state or snapshots. Give only the publisher object read and
+   write access on that bucket. Set repository variables
+   `PUBLISHER_R2_ACCOUNT_ID` and `PUBLISHER_R2_BUCKET`, and secrets
+   `PUBLISHER_R2_ACCESS_KEY_ID` and `PUBLISHER_R2_SECRET_ACCESS_KEY`.
+   Keep `SITE_PROMOTION_ENABLED` unset.
+2. Add a Cloudflare Workers deployment token in `SITE_DEPLOY_TOKEN`, scoped
+   to the Workers account that owns `frostyard-org`, and set
+   `SITE_DEPLOY_ACCOUNT_ID` to that account. The token needs Workers Scripts
+   edit access for inactive version upload and promotion.
+3. Observe a dormant reconciliation job on `main`. Check that it verified
+   its generation in R2 and reported zero deployment calls. If storage is
+   unconfigured, the job builds from run-local inputs and attaches
+   `sealed-site-generation` with a no-durable-write notice. This artifact
+   expires and never supplies publisher state.
+4. Turn off the Workers Builds production trigger on `main` and retain PR
+   previews. Delete the weekly stats deploy hook in Cloudflare and remove
+   `STATS_DEPLOY_HOOK_URL` from GitHub. Retire both paths before draining
+   every queued and running legacy production build.
+5. Confirm that neither previous writer can still switch traffic and that a
+   PR preview still works. Set `SITE_PROMOTION_ENABLED` to `true` last.
+6. Check a main push, an hourly reconciliation and a manual weekly run on
+   `main`. Follow each through the same writer. When inputs have changed,
+   compare the recorded manifest digest and version with Cloudflare's
+   active deployment at 100 percent and `/site-generation.json`. An
+   unchanged run verifies the existing deployment and marker without
+   creating another generation. Investigate a mismatch or an expected
+   generation that still has not gone live after two discovery cycles.
+
+### Recover or roll back
+
+If a traffic switch times out, leave its intent in R2. On the next run the
+writer records the switch if the intended version already owns 100 percent
+of traffic, then checks the marker. If the outcome remains unresolved,
+pause promotion and drain the publisher. Check Cloudflare deployment
+history and confirm the original request can no longer take effect. If
+Cloudflare confirms that the original switch failed and the recorded
+baseline remains active, clear only the pending intent in publisher state
+while the writer is paused. Keep the recorded inactive version and resume
+the same writer. Escalate an unexpected active version before resuming.
+
+A failed combined product build leaves traffic in place. With durable storage,
+the next reconciliation uses the preceding published product content or its
+registered editorial fallback. The failed product revision stays held for
+that site revision. A newer product or site revision runs validation again.
+
+To roll back a site change at this stage, restore the known-good site
+content in a reviewed change to main. The same writer builds and promotes
+a new generation. Check the active version and generation marker as in
+cutover, and keep both legacy production paths retired. Apply the URL and
+cached redirect rollback procedure when product routes enter production.

@@ -8,22 +8,28 @@
 // being up.
 import { readFile, writeFile } from "node:fs/promises";
 
+import { pathToFileURL } from "node:url";
 import { validateStats } from "../src/lib/problem-stats.mjs";
 
-const source = "https://report.frostyard.org/v1/stats";
+export const source = "https://report.frostyard.org/v1/stats";
 const output = new URL("../src/data/problem-stats.json", import.meta.url);
 const schemaUrl = new URL("../public/schemas/problem-report/v1.json", import.meta.url);
 
-try {
-  const schema = JSON.parse(await readFile(schemaUrl, "utf8"));
-  const response = await fetch(source, { signal: AbortSignal.timeout(8000), headers: { accept: "application/json" } });
+export async function publishedStats(schema, { request = fetch, now = new Date() } = {}) {
+  const response = await request(source, { signal: AbortSignal.timeout(8000), headers: { accept: "application/json" } });
   if (!response.ok) throw new Error(`it answered ${response.status}`);
   const stats = validateStats(await response.json(), schema);
-  const snapshot = { source, fetchedAt: new Date().toISOString(), stats };
-  await writeFile(output, `${JSON.stringify(snapshot, null, 2)}\n`);
-  console.log(`Synced the problem statistics snapshot (${stats.weeks.length} weeks).`);
-} catch (error) {
-  console.warn(`Could not refresh the problem statistics (${error.message}); using the committed snapshot.`);
-  // Prove that the fallback exists and parses; a broken snapshot must fail the build.
-  JSON.parse(await readFile(output, "utf8"));
+  return { source, fetchedAt: now.toISOString(), stats };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const schema = JSON.parse(await readFile(schemaUrl, "utf8"));
+    const snapshot = await publishedStats(schema);
+    await writeFile(output, `${JSON.stringify(snapshot, null, 2)}\n`);
+    console.log(`Synced the problem statistics snapshot (${snapshot.stats.weeks.length} weeks).`);
+  } catch (error) {
+    console.warn(`Could not refresh the problem statistics (${error.message}); using the committed snapshot.`);
+    JSON.parse(await readFile(output, "utf8"));
+  }
 }

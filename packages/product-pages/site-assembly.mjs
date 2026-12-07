@@ -9,7 +9,7 @@ const run = promisify(execFile);
 
 // The release reconciler has already selected and validated this snapshot.
 // Reuse the staged page sources, assets and resolved links for the full site.
-export async function assembleReleasedSite({ accepted, preview }, { stagingParent }) {
+export async function assembleReleasedSite({ accepted, preview }, { stagingParent, build }) {
   if (!accepted || !preview?.directory || preview.diagnostics.length) {
     throw new Error("Assembly requires an accepted release and its successful preview.");
   }
@@ -60,6 +60,10 @@ export async function assembleReleasedSite({ accepted, preview }, { stagingParen
     await writeFile(join(stage, manifest), JSON.stringify({
       repo, commit, release, description, routes,
     }), { flag: "wx" });
+    if (build) {
+      await build(stage);
+      return directory;
+    }
     const astro = join(dependencies, "astro/bin/astro.mjs");
     const log = join(directory, "full-build.log");
     try {
