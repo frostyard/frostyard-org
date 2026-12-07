@@ -1,5 +1,7 @@
 ---
 import Site from "../layouts/Site.astro";
+import CurrentUpdexRelease from "../components/CurrentUpdexRelease.astro";
+import { selectedUpdex } from "../data/released-product";
 const tools = [
   {
     name: "Firn",
@@ -16,7 +18,7 @@ const tools = [
     label: "System extension manager",
     mark: "UX",
     title: "Extensions, with a proper control surface.",
-    body: "A Go CLI and SDK for discovering, enabling, updating, and retiring systemd-sysext features. It reads ordinary transfer definitions, verifies published artifacts, and keeps version retention bounded.",
+    body: selectedUpdex?.description ?? "A Go CLI and SDK for discovering, enabling, updating, and retiring systemd-sysext features. It reads ordinary transfer definitions, verifies published artifacts, and keeps version retention bounded.",
     points: ["Feature and component discovery", "SHA256 manifests and published signature verification", "Retry-aware downloads and automatic decompression", "CLI, JSON output, and Go SDK"],
     command: "sudo updex features enable <feature> --now",
     href: "https://github.com/frostyard/updex",
@@ -43,7 +45,7 @@ const tools = [
   <section class="tools" aria-label="Frostyard tools">
     {tools.map((tool, index) => <article class="tool" data-index={index}>
       <div class="tool-head"><div class="mark">{tool.mark}</div><div><p>{tool.label}</p><h2>{tool.name}</h2></div><a href={tool.href} aria-label={`Open ${tool.name} source`}>↗</a></div>
-      <div class="tool-body"><div><h3>{tool.title}</h3><p>{tool.body}</p><code>{tool.command}</code></div><ul>{tool.points.map(point => <li>{point}</li>)}</ul></div>
+      <div class="tool-body"><div><h3>{tool.title}</h3><p>{tool.body}</p>{tool.name === "updex" && <CurrentUpdexRelease />}<code>{tool.command}</code></div><ul>{tool.points.map(point => <li>{point}</li>)}</ul></div>
       <a class="inspect" href={tool.href}>Inspect {tool.name} <span>↗</span></a>
     </article>)}
   </section>

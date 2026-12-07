@@ -1,14 +1,30 @@
 import { createHash } from "node:crypto";
 import { access, readFile, readdir } from "node:fs/promises";
+import { resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { checkPrivacyPage, checkPublicBugReports, checkStatsPage } from "./lib/problem-page-checks.mjs";
 import { htmlFiles, pageName, textOf } from "./lib/site-files.mjs";
 import { assertReleaseSentence, readFollows } from "./lib/release-drift.mjs";
-import { hasAnchorHref, repogenLinkProblems, sectionHtml, splitReleasePage } from "./lib/release-page-checks.mjs";
+import { assertCurrentUpdexRelease, hasAnchorHref, repogenLinkProblems, sectionHtml, splitReleasePage } from "./lib/release-page-checks.mjs";
+import { readReleasedProduct, UPDEX } from "./lib/released-product.mjs";
 import { checkSnowDesktopControls } from "./lib/snow-desktop-checks.mjs";
+import { assertVerifiedUpdexPin, readUpdexPins, updexGuide } from "./lib/updex-pins.mjs";
+
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 2 || args[0] !== "--assembled-dir")) {
+  throw new Error("Usage: check-site.mjs [--assembled-dir PATH]");
+}
+const sourceRoot = new URL("../", import.meta.url);
+const buildRoot = args.length ? pathToFileURL(resolve(args[1]) + sep) : sourceRoot;
+const assembled = args.length ? await readReleasedProduct(buildRoot) : null;
+const selectedUpdex = assembled?.repo === UPDEX ? assembled : null;
+const importedRoutes = assembled?.routes.map(route => route.slice(0, -1)) ?? [];
+const activeUpdexRoute = selectedUpdex ? importedRoutes[0] : updexGuide;
+const pins = await readUpdexPins(fileURLToPath(sourceRoot));
 
 // Astro 7 with the Cloudflare adapter writes the static site to dist/client.
-const dist = new URL("../dist/client/", import.meta.url);
+const dist = new URL("dist/client/", buildRoot);
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -149,6 +165,13 @@ if (files.length === 0) {
 }
 
 await Promise.all(["install", "sundog"].map(route => access(routeFile(`/${route}`))));
+for (const route of importedRoutes) {
+  assert(!docsRoutes.includes(route), `Imported route ${route} overlaps the local docs inventory.`);
+  await access(routeFile(route)).catch(error => {
+    if (error.code !== "ENOENT") throw error;
+    throw new Error(`Imported route ${route} is missing from the built site.`);
+  });
+}
 await Promise.all(docsRoutes.map(route => access(routeFile(route))));
 try {
   await access(routeFile("/projects"));
@@ -216,7 +239,12 @@ for (const href of [
 }
 
 const tools = await readRoute("/tools");
-assert(tools.includes("sudo updex features enable &lt;feature&gt; --now"), "Tools must use current Updex syntax.");
+assert(tools.includes("sudo updex features enable &lt;feature&gt; --now"), "Tools must show the Updex enable command.");
+assertCurrentUpdexRelease("/tools", tools, selectedUpdex);
+if (selectedUpdex) {
+  assert(tools.includes(`<p>${escapeHtml(selectedUpdex.description)}</p>`),
+    "/tools must show the selected Updex guide's description.");
+}
 
 const redirects = await readFile(new URL("_redirects", dist), "utf8");
 assert(/^\/cayo\s+\/floe\s+301$/m.test(redirects), "/cayo must remain a permanent redirect to /floe.");
@@ -289,7 +317,7 @@ assert(siteHome.includes('href="/privacy"'), "/ must link the privacy policy at 
 const docsBuilt = await htmlFiles(new URL("docs/", dist));
 assert(docsBuilt.length === docsRoutes.length, `The docs pilot must build exactly ${docsRoutes.length} pages.`);
 
-for (const route of docsRoutes) {
+for (const route of [...docsRoutes, ...importedRoutes]) {
   const html = await readRoute(route);
 
   for (const href of [
@@ -375,8 +403,8 @@ for (const route of ["/install", "/docs/images/snow/", "/docs/images/snowfield/"
   assert(docsLanding.includes(`href="${route}"`), `/docs must link to ${route}.`);
 }
 assert(docsLanding.includes("menuStateSynced"), "Docs pages must load the mobile menu aria-expanded sync.");
-assert(docsLanding.includes("Updex v2.4.1"), "/docs must name the Updex v2.4.1 source pin, as the Updex and sysext guides do.");
-assert(docsLanding.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/docs/specs/cli-reference.md"), "/docs must cite the pinned Updex v2.4.1 CLI reference.");
+assertCurrentUpdexRelease("/docs", docsLanding, selectedUpdex);
+assertVerifiedUpdexPin(docsLanding, pins.get("/docs"));
 assert(!docsLanding.includes("1843ea8ded298fbde42390a0c8b2842d09a92757"), "/docs must not cite the old Updex v2.1.4 commit.");
 assert(!docsLanding.includes("d750445daf3fe8c589419749a1ebae9f5eb1eba2"), "/docs must not cite the old Updex branch commit.");
 assert(!textOf(docsLanding).includes("snow-first-setup"), "/docs must not name snow-first-setup: snosi#1224 removed it.");
@@ -688,9 +716,9 @@ assert(guideText.includes("have passed fresh installs in a lab VM") && guideText
 assert(guideText.includes("/var/lib/tailscale") && guideText.includes("/var/lib/himmelblau"), "/docs/images/install-update must list the state to back up.");
 assert(guideText.includes("Do not run bootc upgrade by hand"), "/docs/images/install-update must warn against a bare bootc upgrade.");
 
-const updex = await readRoute("/docs/tools/updex");
+const updex = await readRoute(activeUpdexRoute);
 const updexText = textOf(updex);
-assertSections("/docs/tools/updex", updex, [
+assertSections(activeUpdexRoute, updex, [
   "check-your-version",
   "everyday-commands",
   "automatic-updates",
@@ -703,7 +731,7 @@ assertSections("/docs/tools/updex", updex, [
   "see-also",
   "sources",
 ]);
-assertCites("/docs/tools/updex", updex, "https://github.com/frostyard/updex/blob/2b2def7e81b861e4465ef8f5e180693ed6acd1fc", [
+assertCites(activeUpdexRoute, updex, "https://github.com/frostyard/updex/blob/2b2def7e81b861e4465ef8f5e180693ed6acd1fc", [
   "README.md",
   "docs/design/overview.md",
   "docs/adr/0007-daemon-stages-never-activates.md",
@@ -720,7 +748,7 @@ assertCites("/docs/tools/updex", updex, "https://github.com/frostyard/updex/blob
   "updex/daemon.go",
   "updex/catalog.go",
 ]);
-assertCites("/docs/tools/updex", updex, "https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9", [
+assertCites(activeUpdexRoute, updex, "https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9", [
   "mkosi.images/base/mkosi.conf",
   "mkosi.images/base/mkosi.extra/usr/lib/sysupdate.docker.d/docker.feature",
   "docs/design/sysexts.md",
@@ -733,10 +761,15 @@ assert(updexText.includes("updex-update.timer"), "/docs/tools/updex must name th
 assert(updexText.includes("--no-refresh"), "/docs/tools/updex must explain the daemon's --no-refresh command.");
 assert(updexText.includes("AllowUnsigned"), "/docs/tools/updex must explain AllowUnsigned.");
 assert(updexText.includes("/etc/updex/catalogs.d/"), "/docs/tools/updex must name the catalog directory.");
-assert(updexText.includes("This guide follows Updex v2.4.1"), "/docs/tools/updex must follow Updex v2.4.1.");
 const updexFollows = readFollows(await readFile(new URL("../src/content/docs/docs/tools/updex.md", import.meta.url), "utf8"));
-assert(updexFollows?.repo === "frostyard/updex" && updexFollows.tag === "v2.4.1", "/docs/tools/updex follows metadata must name frostyard/updex at v2.4.1.");
-assert(updex.includes("https://github.com/frostyard/updex/releases/tag/v2.4.1"), "/docs/tools/updex must link the Updex v2.4.1 release.");
+assert(updexFollows?.repo === UPDEX, `${updexGuide} must declare Updex follows metadata.`);
+const guideTag = selectedUpdex?.release.tag ?? updexFollows.tag;
+const guideReleaseUrl = `https://github.com/${UPDEX}/releases/tag/${guideTag}`;
+assertCurrentUpdexRelease(activeUpdexRoute, updex, selectedUpdex);
+if (!selectedUpdex) {
+  assert(updexText.includes(`This guide follows Updex ${guideTag}.`), `${updexGuide} must follow Updex ${guideTag}.`);
+}
+
 // The install section ties one release tag to the package it names, the checksum and attestation for that file, and the install command.
 const installStart = updex.indexOf('id="install-updex-on-another-system"');
 assert(installStart !== -1, "/docs/tools/updex must render the install section.");
@@ -761,29 +794,40 @@ function shellCommands(sectionHtml) {
 
 // Fold the rendered quoting and line continuation away, then compare whole commands as tokens, so an argument cannot move between commands or disappear.
 const tokensOf = command => command.replace(/\\/g, " ").replace(/["']/g, " ").split(/\s+/).filter(Boolean);
+const installCommands = shellCommands(installHtml);
 function oneCommand(prefix) {
-  const found = shellCommands(installHtml).filter(command => command.startsWith(prefix));
-  assert(found.length === 1, `/docs/tools/updex install section must show exactly one \`${prefix}\` command.`);
+  const found = installCommands.filter(command => command.startsWith(prefix));
+  assert(found.length === 1, `${activeUpdexRoute} install section must show exactly one \`${prefix}\` command.`);
   return tokensOf(found[0]);
 }
 function sameTokens(actual, expected, message) {
   assert(JSON.stringify(actual) === JSON.stringify(expected), `${message} (found: ${actual.join(" ")})`);
 }
 
-assert(installHtml.includes('href="https://github.com/frostyard/updex/releases/tag/v2.4.1"'), "/docs/tools/updex install section must link the v2.4.1 release.");
-sameTokens(oneCommand("gh release download"), [
-  "gh", "release", "download", "v2.4.1", "--repo", "frostyard/updex",
-  "--pattern", "frostyard-updex_2.4.1_amd64.deb", "--pattern", "checksums.txt",
-], "/docs/tools/updex install section must download the v2.4.1 amd64 package and checksums.txt from one tag with one gh command.");
-sameTokens(oneCommand("sha256sum"), ["sha256sum", "--ignore-missing", "--check", "checksums.txt"], "/docs/tools/updex install section must check the download against checksums.txt.");
-sameTokens(oneCommand("gh attestation verify"), [
-  "gh", "attestation", "verify", "frostyard-updex_2.4.1_amd64.deb", "--repo", "frostyard/updex",
-], "/docs/tools/updex install section must verify the v2.4.1 amd64 package attestation for frostyard/updex.");
-sameTokens(oneCommand("sudo apt install"), ["sudo", "apt", "install", "./frostyard-updex_2.4.1_amd64.deb"], "/docs/tools/updex install section must install the package it checked.");
-sameTokens(oneCommand("updex --version"), ["updex", "--version"], "/docs/tools/updex install section must show the installed version with updex --version.");
-assert(/should show 2\.4\.1(?![0-9.])/.test(installText), "/docs/tools/updex install section must say that updex --version shows 2.4.1.");
-assert(!/\b2\.4\.0\b/.test(installText), "/docs/tools/updex install section must not name the previous package version.");
-assertCites("/docs/tools/updex", updex, "https://github.com/frostyard/updex/blob/7aea0816be5745d285945eca03ed872661cc2b88", [
+const commandOrder = ["gh release download", "sha256sum", "gh attestation verify", "sudo apt install", "updex --version"];
+const [download, checksum, attestation, installPackage, showVersion] = commandOrder.map(oneCommand);
+const packageName = download[download.indexOf("--pattern") + 1];
+assert(/^[A-Za-z0-9._+-]+_amd64\.deb$/.test(packageName), `${activeUpdexRoute} must download an exact amd64 package filename.`);
+const releaseAssets = selectedUpdex?.release.assets ?? [`frostyard-updex_${guideTag.slice(1)}_amd64.deb`, "checksums.txt"];
+assert(releaseAssets.includes(packageName) && releaseAssets.includes("checksums.txt"),
+  `${activeUpdexRoute} install section must download the package and checksum assets published on ${guideTag}.`);
+assert(hasAnchorHref(installHtml, guideReleaseUrl), `${activeUpdexRoute} install section must link the ${guideTag} release.`);
+sameTokens(download, [
+  "gh", "release", "download", guideTag, "--repo", UPDEX,
+  "--pattern", packageName, "--pattern", "checksums.txt",
+], `${activeUpdexRoute} install section must download the amd64 package and checksums.txt from one tag with one gh command.`);
+sameTokens(checksum, ["sha256sum", "--ignore-missing", "--check", "checksums.txt"], `${activeUpdexRoute} install section must check the download against checksums.txt.`);
+sameTokens(attestation, [
+  "gh", "attestation", "verify", packageName, "--repo", UPDEX,
+], `${activeUpdexRoute} install section must verify the downloaded package attestation for ${UPDEX}.`);
+sameTokens(installPackage, ["sudo", "apt", "install", `./${packageName}`], `${activeUpdexRoute} install section must install the package it checked.`);
+sameTokens(showVersion, ["updex", "--version"], `${activeUpdexRoute} install section must show the installed version with updex --version.`);
+const commandPositions = commandOrder.map(prefix => installCommands.findIndex(command => command.startsWith(prefix)));
+assert(commandPositions.every((position, index) => !index || position > commandPositions[index - 1]),
+  `${activeUpdexRoute} install section must show download, checksum, attestation, install and version commands in order.`);
+const versionShown = installText.match(/should show (\d+\.\d+\.\d+)/)?.[1];
+assert(versionShown === guideTag.slice(1), `${activeUpdexRoute} install section must say that updex --version shows ${guideTag.slice(1)}.`);
+assertCites(activeUpdexRoute, updex, "https://github.com/frostyard/updex/blob/7aea0816be5745d285945eca03ed872661cc2b88", [
   "README.md",
   "docs/specs/cli-reference.md",
   "docs/specs/config-reference.md",
@@ -1637,34 +1681,20 @@ for (const page of commandPages) {
   }
 }
 
-// Every sysext guide names the current Updex pins: no page may keep the v2.1.4
-// commit, or link the Updex README, which no longer holds the commands. A guide
-// whose text states which Updex release it follows must carry follows metadata
-// for frostyard/updex at that release: the release drift check reads only the
-// metadata, so a dropped or wrong repo would hide the page from it. The count
-// keeps the whole Updex set, manage.md included, inside this check.
+// Check the editorial guides against their own pins, even when Updex advances.
 const sysextDirectory = new URL("../src/content/docs/docs/sysexts/", import.meta.url);
 const sysextNames = (await readdir(sysextDirectory)).filter(name => /\.mdx?$/.test(name)).sort();
-assert(sysextNames.length > 1, "src/content/docs/docs/sysexts must hold the sysext guides.");
-const updexGuides = [];
-for (const name of sysextNames) {
-  const route = name === "index.mdx" ? "/docs/sysexts" : `/docs/sysexts/${name.replace(/\.mdx?$/, "")}`;
-  const html = await readRoute(route);
-  if (textOf(html).includes("This guide follows Updex")) {
-    updexGuides.push(route);
-    const follows = readFollows(await readFile(new URL(name, sysextDirectory), "utf8"));
-    assert(follows?.repo === "frostyard/updex", `${route} states the Updex release it follows, so its follows metadata must name frostyard/updex.`);
-    assert(follows.tag === "v2.4.1", `${route} follows metadata must name frostyard/updex at v2.4.1.`);
-  }
-  // These two rules keep the scope they had before the follows check widened this
-  // loop to .md: manage.md cites README.md as a source beside the command reference,
-  // not for commands, and it carries its own source citations.
-  if (name.endsWith(".mdx")) {
-    assert(!html.includes("1843ea8ded298fbde42390a0c8b2842d09a92757"), `${route} must not cite the old Updex v2.1.4 commit.`);
-    assert(!/frostyard\/updex\/blob\/[^/"]+\/README\.md/.test(html), `${route} must not link the Updex README: the commands are in docs/specs/cli-reference.md.`);
-  }
+for (const [route, pin] of pins) {
+  if (route === "/docs") continue;
+  assertVerifiedUpdexPin(await readRoute(route), pin);
 }
-assert(updexGuides.length === 33, `The sysext guides that follow Updex must stay 33, manage.md and the catalog index included; found ${updexGuides.length}.`);
+// Manage cites the README for history. The MDX guides use the CLI reference.
+for (const name of sysextNames.filter(name => name.endsWith(".mdx"))) {
+  const route = name === "index.mdx" ? "/docs/sysexts" : `/docs/sysexts/${name.slice(0, -4)}`;
+  const html = await readRoute(route);
+  assert(!html.includes("1843ea8ded298fbde42390a0c8b2842d09a92757"), `${route} must not cite the old Updex v2.1.4 commit.`);
+  assert(!/frostyard\/updex\/blob\/[^/"]+\/README\.md/.test(html), `${route} must not link the Updex README: the commands are in docs/specs/cli-reference.md.`);
+}
 
 for (const route of ["/docs/tools/updex", "/docs/sysexts", "/docs/sysexts/manage", "/docs/sysexts/docker", "/docs/sysexts/incus", "/docs/sysexts/tailscale", "/docs/sysexts/dev", "/docs/sysexts/k3s", "/docs/sysexts/nix", "/docs/sysexts/vscode", "/docs/sysexts/himmelblau"]) {
   const stale = textOf(await readRoute(route));
@@ -1774,7 +1804,12 @@ await access(new URL("pagefind/pagefind.js", dist));
 const pagefindEntry = JSON.parse(await readFile(new URL("pagefind/pagefind-entry.json", dist), "utf8"));
 const pagefindEnglish = pagefindEntry.languages?.en;
 assert(pagefindEnglish, "The Pagefind index must contain an English language entry.");
-assert(pagefindEnglish.page_count === docsRoutes.length, `The Pagefind index must contain all ${docsRoutes.length} docs pages.`);
+const searchableCount = docsRoutes.length + importedRoutes.length - Number(Boolean(selectedUpdex));
+assert(pagefindEnglish.page_count === searchableCount, `The Pagefind index must contain ${searchableCount} docs and imported pages.`);
+if (selectedUpdex) {
+  assert(updex.includes("data-pagefind-body"), `${activeUpdexRoute} must be indexed by Pagefind.`);
+  assert(!(await readRoute(updexGuide)).includes("data-pagefind-body"), `${updexGuide} fallback must not duplicate the selected Updex search entry.`);
+}
 
 for (const name of ["1password-cli", "1password", "bitwarden", "chatgpt", "claude-desktop", "code-server", "coder", "debdev", "edge", "gitdesktop", "github-copilot", "lemonade", "localsend", "lodge", "maild", "moonlight", "notesd", "obsidian", "paseo", "podman", "porterd", "sunshine", "voxtype"]) {
   const route = `/docs/sysexts/${name}`;
@@ -1836,7 +1871,7 @@ for (const [name, marker] of [
 }
 
 // frostread is retired: no docs page links its removed guides.
-for (const route of docsRoutes) {
+for (const route of [...docsRoutes, ...importedRoutes]) {
   const html = await readRoute(route);
   for (const href of ["/docs/apps/frostread/", "/docs/sysexts/readd/"]) {
     assert(!html.includes(`href="${href}"`), `${route} must not link the removed guide ${href}.`);
@@ -1845,7 +1880,7 @@ for (const route of docsRoutes) {
 
 // A reader cannot open an internal planning ID (a T, 3 or 4 digits, and an
 // optional letter): Sources name a public record instead (frostyard-org#111).
-for (const route of docsRoutes) {
+for (const route of [...docsRoutes, ...importedRoutes]) {
   const ids = textOf(await readRoute(route)).match(/\bT\d{3,4}[a-z]?\b/g);
   assert(!ids, `${route} must not name an internal planning ID (${ids?.join(", ")}); cite a public record.`);
 }
@@ -1972,4 +2007,4 @@ assert(privacyText.includes("Controller: Frostyard Privacy Admin") && privacy.in
 // src/data/privacy-contact.mjs (frostyard-org#74). Do not remove this assertion to make a build pass.
 assert(!privacyText.includes("PLACEHOLDER"), "/privacy/problem-reports/ still has a PLACEHOLDER: set the controller and the contact in src/data/privacy-contact.mjs (frostyard-org#74).");
 
-console.log(`Checked ${files.length} built pages, ${docsRoutes.length} docs pages, 1 landing page release display, ${appReleaseGuides.length} app release guides, 2 Plan 0011 links, and their internal routes.`);
+console.log(`Checked ${files.length} built pages, ${docsRoutes.length} local docs pages, ${importedRoutes.length} manifest routes, 1 landing page release display, ${appReleaseGuides.length} app release guides, 2 Plan 0011 links, and their internal routes.`);

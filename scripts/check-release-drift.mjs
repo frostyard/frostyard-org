@@ -2,33 +2,46 @@
 //
 // A page names the release it follows in its `follows` frontmatter
 // ({ repo, tag }). This script asks the GitHub API for each repository's
-// latest published release and prints 1 line per page: the page, its tag, the
+// latest published release for products without a manifest selection.
+// Pass --assembled-dir to compare Updex using the accepted build's manifest.
+// Prints 1 line per page: the page, its tag, the
 // latest tag, and OK, BEHIND or AHEAD. It needs the network, so CI does not run
 // it; `npm test` checks without the network that `follows` matches the page.
 // Exit codes: 0 all OK, 1 a page is behind or ahead, 2 an error or no
 // tracked page.
 import { readFile } from "node:fs/promises";
-import { resolve, relative } from "node:path";
+import { resolve, relative, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { readFollows, driftStatus, formatReport, parseLatestRelease, releaseFetchError, releaseHttpError } from "./lib/release-drift.mjs";
 import { markdownFiles } from "./lib/site-files.mjs";
+import { readReleasedProduct, UPDEX } from "./lib/released-product.mjs";
+import { readUpdexPins, updexLagRows } from "./lib/updex-pins.mjs";
 
 const TIMEOUT_SECONDS = 15;
 
 async function main() {
+  const args = process.argv.slice(2);
+  if (args.length && (args.length !== 2 || args[0] !== "--assembled-dir")) {
+    throw new Error("Usage: check-release-drift.mjs [--assembled-dir PATH]");
+  }
   const root = process.cwd();
+  const manifest = args.length && await readReleasedProduct(pathToFileURL(resolve(args[1]) + sep));
+  const selected = manifest?.repo === UPDEX ? manifest.release.tag : null;
+  const pinRows = selected ? updexLagRows(await readUpdexPins(root), selected) : [];
+
   const tracked = [];
   for (const section of ["apps", "tools", "sysexts"]) {
     for (const path of await markdownFiles(resolve(root, "src/content/docs/docs", section))) {
       const page = relative(root, path);
       try {
         const follows = readFollows(await readFile(path, "utf8"));
-        if (follows) tracked.push({ page, follows });
+        if (follows && !(selected && follows.repo === UPDEX)) tracked.push({ page, follows });
       } catch (error) {
         throw new Error(`${page}: ${error.message}`);
       }
     }
   }
-  if (!tracked.length) throw new Error("No app, tool or sysext page carries follows frontmatter: nothing to check");
+  if (!tracked.length && !pinRows.length) throw new Error("No app, tool or sysext page carries follows frontmatter: nothing to check");
   const releases = new Map();
   for (const { follows: { repo } } of tracked) {
     if (releases.has(repo)) continue;
@@ -48,9 +61,15 @@ async function main() {
     const latest = releases.get(follows.repo);
     return { page, follows: follows.tag, latest, status: driftStatus(follows, latest) };
   });
-  const failing = rows.filter(row => row.status !== "OK").length;
-  console.log(formatReport(rows));
-  console.log(`Checked ${rows.length} pages against ${releases.size} repositories: ${failing} not OK.`);
+  const failing = [...rows, ...pinRows].filter(row => row.status !== "OK").length;
+  if (rows.length) console.log(formatReport(rows));
+  if (pinRows.length) {
+    console.log("Route  Verified  Selected  Owner  Status");
+    for (const { route, verified, selected, owner, status } of pinRows) {
+      console.log(`${route}  ${verified}  ${selected}  ${owner}  ${status}`);
+    }
+  }
+  console.log(`Checked ${rows.length + pinRows.length} pages against ${releases.size + Number(Boolean(selected))} repositories: ${failing} not OK.`);
   process.exitCode = failing ? 1 : 0;
 }
 
