@@ -21,7 +21,7 @@ const assembled = args.length ? await readReleasedProduct(buildRoot) : null;
 const selectedUpdex = assembled?.repo === UPDEX ? assembled : null;
 const importedRoutes = assembled?.routes.map(route => route.slice(0, -1)) ?? [];
 const activeUpdexRoute = selectedUpdex ? importedRoutes[0] : updexGuide;
-const pins = await readUpdexPins(fileURLToPath(sourceRoot));
+const pins = await readUpdexPins(fileURLToPath(buildRoot));
 
 // Astro 7 with the Cloudflare adapter writes the static site to dist/client.
 const dist = new URL("dist/client/", buildRoot);
@@ -66,7 +66,7 @@ async function readRoute(pathname) {
 
 // Read an app guide's follows metadata and assert that it names the guide's own repository at the expected tag.
 async function readGuideFollows(app, tag) {
-  const source = await readFile(new URL(`../src/content/docs/docs/apps/${app}.md`, import.meta.url), "utf8");
+  const source = await readFile(new URL(`src/content/docs/docs/apps/${app}.md`, buildRoot), "utf8");
   const follows = readFollows(source);
   assert(follows?.repo === `frostyard/${app}` && follows.tag === tag, `/docs/apps/${app} follows metadata must name frostyard/${app} at ${tag}.`);
   return follows;
@@ -242,7 +242,7 @@ const tools = await readRoute("/tools");
 assert(tools.includes("sudo updex features enable &lt;feature&gt; --now"), "Tools must show the Updex enable command.");
 assertCurrentUpdexRelease("/tools", tools, selectedUpdex);
 if (selectedUpdex) {
-  assert(tools.includes(`<p>${escapeHtml(selectedUpdex.description)}</p>`),
+  assert([...tools.matchAll(/<p(?:\s[^>]*)?>([^<]*)<\/p>/g)].some(([, text]) => text === escapeHtml(selectedUpdex.description)),
     "/tools must show the selected Updex guide's description.");
 }
 
@@ -299,7 +299,7 @@ assert(!sitePrivacyText.includes("not Frostmail, at sign-in"), "/privacy must no
 assert(sitePrivacyText.includes("No Frostmail release includes a Frostyard Google client yet."), "/privacy must not imply that a Frostyard Google client ships today: users of Frostmail v0.7.0 sign in with their own client.");
 assert(sitePrivacyText.includes("On Linux, only your user can read it (mode 0600).") && !sitePrivacyText.includes("readable only by your user"), "/privacy must limit the 0600 promise of secrets.json to Linux (Windows checks no mode).");
 assert(sitePrivacy.includes('<link rel="canonical" href="https://frostyard.org/privacy">'), "/privacy must name https://frostyard.org/privacy as its canonical URL.");
-const frostmailFollows = readFollows(await readFile(new URL("../src/content/docs/docs/apps/frostmail.md", import.meta.url), "utf8"));
+const frostmailFollows = readFollows(await readFile(new URL("src/content/docs/docs/apps/frostmail.md", buildRoot), "utf8"));
 assert(frostmailFollows, "/frostmail release check requires follows metadata in src/content/docs/docs/apps/frostmail.md.");
 const frostmailHome = await readRoute("/frostmail");
 assertReleaseSentence(frostmailHome, frostmailFollows, escapeHtml);
@@ -761,7 +761,7 @@ assert(updexText.includes("updex-update.timer"), "/docs/tools/updex must name th
 assert(updexText.includes("--no-refresh"), "/docs/tools/updex must explain the daemon's --no-refresh command.");
 assert(updexText.includes("AllowUnsigned"), "/docs/tools/updex must explain AllowUnsigned.");
 assert(updexText.includes("/etc/updex/catalogs.d/"), "/docs/tools/updex must name the catalog directory.");
-const updexFollows = readFollows(await readFile(new URL("../src/content/docs/docs/tools/updex.md", import.meta.url), "utf8"));
+const updexFollows = readFollows(await readFile(new URL("src/content/docs/docs/tools/updex.md", buildRoot), "utf8"));
 assert(updexFollows?.repo === UPDEX, `${updexGuide} must declare Updex follows metadata.`);
 const guideTag = selectedUpdex?.release.tag ?? updexFollows.tag;
 const guideReleaseUrl = `https://github.com/${UPDEX}/releases/tag/${guideTag}`;
@@ -827,6 +827,9 @@ assert(commandPositions.every((position, index) => !index || position > commandP
   `${activeUpdexRoute} install section must show download, checksum, attestation, install and version commands in order.`);
 const versionShown = installText.match(/should show (\d+\.\d+\.\d+)/)?.[1];
 assert(versionShown === guideTag.slice(1), `${activeUpdexRoute} install section must say that updex --version shows ${guideTag.slice(1)}.`);
+const mentionedVersions = [...installText.matchAll(/\b\d+\.\d+\.\d+\b/g)].map(([value]) => value);
+assert(mentionedVersions.every(version => version === versionShown),
+  `${activeUpdexRoute} install section must show only the selected package version ${versionShown}.`);
 assertCites(activeUpdexRoute, updex, "https://github.com/frostyard/updex/blob/7aea0816be5745d285945eca03ed872661cc2b88", [
   "README.md",
   "docs/specs/cli-reference.md",
@@ -1265,7 +1268,7 @@ const firn = await readRoute(firnPath);
 const firnText = textOf(firn);
 const { bodyHtml: firnBody, sourcesHtml: firnSources } = splitReleasePage(firnPath, firn);
 const firnBodyText = textOf(firnBody);
-const firnFollows = readFollows(await readFile(new URL("../src/content/docs/docs/tools/firn.md", import.meta.url), "utf8"));
+const firnFollows = readFollows(await readFile(new URL("src/content/docs/docs/tools/firn.md", buildRoot), "utf8"));
 assert(firnFollows?.repo === "frostyard/firn" && firnFollows.tag === firnTag, `${firnPath} follows metadata must name frostyard/firn at ${firnTag}.`);
 // The guide sentence is checked before Sources so a Historical sources entry for v0.13.0 cannot satisfy it.
 assert(firnBodyText.includes(`This guide follows Firn ${firnTag}.`), `${firnPath} must render "This guide follows Firn ${firnTag}." before Sources.`);
@@ -1352,7 +1355,7 @@ assert(clixUpgrade.includes('href="https://pkg.go.dev/github.com/frostyard/clix@
 assert(clixSources.includes('href="https://github.com/frostyard/clix/releases/tag/v0.5.2"'), "/docs/tools/clix Sources must link exactly the v0.5.2 release.");
 assertCites("/docs/tools/clix Sources", clixSources, "https://github.com/frostyard/clix/blob/c93d1adaa7ea7d3fc1821a576305b7df68cbd3e0", ["go.mod", "README.md"], "the v0.5.2 peeled commit ");
 
-const catalog = JSON.parse(await readFile(new URL("../src/data/extensions.json", import.meta.url), "utf8"));
+const catalog = JSON.parse(await readFile(new URL("src/data/extensions.json", buildRoot), "utf8"));
 const catalogDate = catalog.updatedAt.slice(0, 10);
 // The catalog entry of a guide page; the page must have one.
 function catalogEntry(page) {
@@ -1369,7 +1372,7 @@ function assertSnapshot(route, html, entry) {
   assert(html.includes(catalogDate), `${route} must render the catalog snapshot date.`);
 }
 
-const catalogComponent = await readFile(new URL("../src/components/ExtensionSnapshot.astro", import.meta.url), "utf8");
+const catalogComponent = await readFile(new URL("src/components/ExtensionSnapshot.astro", buildRoot), "utf8");
 assert(!catalogComponent.includes("set:html"), "ExtensionSnapshot must not render catalog values as raw HTML.");
 assert(catalogComponent.includes("{entry.label}") && catalogComponent.includes("{entry.version}"), "ExtensionSnapshot must render catalog values as escaped expressions.");
 
@@ -1387,7 +1390,7 @@ for (const href of ["/docs/sysexts/dev/", "/docs/sysexts/docker/", "/docs/sysext
 assert(catalogPage.includes("sudo updex features enable"), "/docs/sysexts must use the current Updex enable syntax.");
 assert(catalogPage.includes('href="/docs/sysexts/manage/"'), "/docs/sysexts must link the lifecycle guide instead of repeating its steps.");
 assert(!catalogPage.includes("--force"), "/docs/sysexts must not keep a second removal instruction set.");
-const catalogList = await readFile(new URL("../src/components/ExtensionCatalog.astro", import.meta.url), "utf8");
+const catalogList = await readFile(new URL("src/components/ExtensionCatalog.astro", buildRoot), "utf8");
 assert(!catalogList.includes("set:html"), "ExtensionCatalog must not render catalog values as raw HTML.");
 
 // Docker, Incus, Tailscale (sysextPages) and Nix (commandPages) set EXTENSION_RELOAD_MANAGER=1.
@@ -1682,11 +1685,13 @@ for (const page of commandPages) {
 }
 
 // Check the editorial guides against their own pins, even when Updex advances.
-const sysextDirectory = new URL("../src/content/docs/docs/sysexts/", import.meta.url);
+const sysextDirectory = new URL("src/content/docs/docs/sysexts/", buildRoot);
 const sysextNames = (await readdir(sysextDirectory)).filter(name => /\.mdx?$/.test(name)).sort();
 for (const [route, pin] of pins) {
   if (route === "/docs") continue;
-  assertVerifiedUpdexPin(await readRoute(route), pin);
+  const html = await readRoute(route);
+  assertCurrentUpdexRelease(route, html, null);
+  assertVerifiedUpdexPin(html, pin);
 }
 // Manage cites the README for history. The MDX guides use the CLI reference.
 for (const name of sysextNames.filter(name => name.endsWith(".mdx"))) {
@@ -1932,8 +1937,8 @@ for (const route of refreshGuideNames.map((name) => `/docs/sysexts/${name}`).con
 // The problem report pages (frostyard-org#74). The schema copy is a byte copy of
 // a pinned frostyard/core file, so the page cannot describe a field the schema
 // does not have, and the privacy page cannot lose a field it does have.
-const schemaPin = JSON.parse(await readFile(new URL("../src/data/problem-report-schema-pin.json", import.meta.url), "utf8"));
-const schemaSource = await readFile(new URL("../public/schemas/problem-report/v1.json", import.meta.url));
+const schemaPin = JSON.parse(await readFile(new URL("src/data/problem-report-schema-pin.json", buildRoot), "utf8"));
+const schemaSource = await readFile(new URL("public/schemas/problem-report/v1.json", buildRoot));
 const schemaBuilt = await readFile(new URL("schemas/problem-report/v1.json", dist));
 assert(sha256(schemaSource) === schemaPin.sha256, `public/schemas/problem-report/v1.json must be the pinned bytes (sha256 ${schemaPin.sha256}): run npm run sync:problem-schema.`);
 assert(sha256(schemaBuilt) === schemaPin.sha256, "The built /schemas/problem-report/v1.json must be the pinned bytes.");
@@ -1997,7 +2002,7 @@ assert(privacy.includes('href="/schemas/problem-report/v1.json"'), "/privacy/pro
 
 const stats = await readRoute("/stats");
 if (textOf(stats).includes("No data yet")) assert(textOf(stats).includes("The first week can be a part week"), "/stats/ must say that the first week can be a part week.");
-const statsSnapshot = JSON.parse(await readFile(new URL("../src/data/problem-stats.json", import.meta.url), "utf8"));
+const statsSnapshot = JSON.parse(await readFile(new URL("src/data/problem-stats.json", buildRoot), "utf8"));
 const statsErrors = checkStatsPage(stats, statsSnapshot);
 assert(statsErrors.length === 0, `/stats/ does not match the snapshot: ${statsErrors.join(" ")}`);
 

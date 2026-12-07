@@ -26,17 +26,24 @@ function fixture(guide) {
     const asset = `${packagePrefix}_${version}_amd64.deb`;
     const release = { id, tag_name: tag, draft: false, prerelease, published_at: `2026-12-0${id}T12:00:00Z` };
     const url = `https://github.com/${product.repo}/releases/tag/${tag}`;
-    const markdown = guide
+    const [body, sources] = guide.split("\n## Sources\n");
+    const releaseLinks = [];
+    const pinnedSources = sources
+      .replace(/\/tree\/([0-9a-f]{40})/g, "/commit/$1")
+      .replace(/\[([^\]]+)\]\((https:\/\/github\.com\/frostyard\/updex\/(?:pull|releases)\/[^)]+)\)/g,
+        (link, title) => { releaseLinks.push(`- ${link}`); return title; });
+    const markdown = body
       .replace(/\nfollows:\n  repo: frostyard\/updex\n  tag: v2\.4\.1/, "")
       .replace("This guide follows Updex v2.4.1.", "")
       .replace(/## Install Updex on another system[\s\S]*?(?=## Catalogs)/, section => section
         .replace("https://github.com/frostyard/updex/releases/latest", url)
         .replaceAll("frostyard-updex_2.4.1_amd64.deb", asset)
         .replaceAll("v2.4.1", tag)
-        .replace("should show `2.4.1`", `should show \`${version}\``));
+        .replace("should show `2.4.1`", `should show \`${version}\``))
+      + `\n${releaseLinks.join("\n")}\n\n## Sources\n${pinnedSources}`;
     const files = new Map([
       ["index.md", Buffer.from(markdown)],
-      ["status.md", Buffer.from("---\ntitle: Updex status\ndescription: Read the guide for lifecycle commands.\n---\n\n[Read the Updex guide](./index.md).\n\n## Sources\n\n- [Guide source](./index.md)\n")],
+      ["status.md", Buffer.from("---\ntitle: Updex status\ndescription: Read the guide for lifecycle commands.\n---\n\n[Read the Updex guide](./index.md).\n\n## Sources\n\n- [Product README](../README.md)\n")],
     ]);
     records.push({ release, commit, asset, files });
     return { commit, asset };
@@ -49,7 +56,7 @@ function fixture(guide) {
     listAssets: async id => [records.find(item => item.release.id === id).asset, "checksums.txt"].map(name => ({ name, state: "uploaded" })),
     openCommit: async commit => ({
       readFiles: async () => records.find(item => item.commit === commit).files,
-      sourceIsFile: async path => path === "website/index.md",
+      sourceIsFile: async path => path === "README.md",
     }),
   };
   return { publish, client };
@@ -133,7 +140,7 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
     const result = gate(assembled);
     assert.equal(result.status, 1, result.stdout);
     assert.match(result.stderr, message);
-    t.diagnostic(result.stderr.match(/^Error: .+$/m)?.[0]);
+    t.diagnostic(result.stderr.match(/^(?:AssertionError \[ERR_ASSERTION\]|Error): .+$/m)?.[0] ?? result.stderr.trim());
   }
 
   const built = join(assembled, "dist/client");
@@ -142,10 +149,17 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
     /\/blob\/28f1b87e4102cb3654af51e268d60f49205203d6\/docs\/specs\/cli-reference\.md/g,
     `/blob/${next.commit}/docs/specs/cli-reference.md`,
   ), () => reject(/\/docs\/sysexts must cite the verified Updex CLI reference/));
-  await withChangedFile(join(built, "updex/index.html"), html => html.replace("attestation verify", "attestation removed"),
+  await withChangedFile(join(built, "updex/index.html"), html => html.replace(/<pre\b[\s\S]*?<\/pre>/g, block => block.replaceAll("attestation", "withdrawn")),
     () => reject(/\/updex install section must show exactly one `gh attestation verify` command/));
   await withChangedFile(join(built, "docs/index.html"), html => html.replace(">v2.4.2</a>", ">v2.4.1</a>"),
     () => reject(/\/docs current Updex release label must link v2\.4\.2 and immutable commit/));
+  await withChangedFile(join(built, "docs/index.html"), html => html.replace(`/tree/${next.commit}`, `/tree/${first.commit}`),
+    () => reject(/\/docs current Updex release label must link v2\.4\.2 and immutable commit/));
+  await withChangedFile(join(assembled, "src/content/docs/docs/sysexts/docker.mdx"),
+    text => text.replace(/\nfollows:\n  repo: frostyard\/updex\n  tag: v2\.4\.1/, ""),
+    () => reject(/\/docs\/sysexts\/docker must declare Updex follows metadata/));
+  await withChangedFile(join(assembled, "src/data/released-product.json"), text => text.replace(next.asset, first.asset),
+    () => reject(/\/updex install section must download the package and checksum assets published on v2\.4\.2/));
   await withChangedFile(join(assembled, "src/data/released-product.json"), text => text.replace('"tag":"v2.4.2"', '"tag":"dev"'),
     () => reject(/Malformed released product manifest/));
 

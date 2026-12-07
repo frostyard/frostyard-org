@@ -8,8 +8,9 @@ export const UPDEX = "frostyard/updex";
 // validated pages. Selection and snapshot validation belong to discovery.
 export async function readReleasedProduct(directory) {
   const file = new URL("src/data/released-product.json", directory);
-  const { repo, commit, release, routes, description } = JSON.parse(await readFile(file, "utf8"));
-  if (!repoPattern.test(repo) || !commitPattern.test(commit) ||
+  const { repo, commit, release, routes, description } = JSON.parse(await readFile(file, "utf8")) ?? {};
+  if (typeof repo !== "string" || !repoPattern.test(repo) ||
+      typeof commit !== "string" || !commitPattern.test(commit) || typeof release?.tag !== "string" ||
       !/^v?\d+\.\d+(?:\.\d+)?$/.test(release?.tag) ||
       release.url !== `https://github.com/${repo}/releases/tag/${release.tag}` ||
       !Array.isArray(release.assets) || !release.assets.every(name => typeof name === "string") ||

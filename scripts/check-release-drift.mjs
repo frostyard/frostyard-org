@@ -11,7 +11,7 @@
 // tracked page.
 import { readFile } from "node:fs/promises";
 import { resolve, relative, sep } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { readFollows, driftStatus, formatReport, parseLatestRelease, releaseFetchError, releaseHttpError } from "./lib/release-drift.mjs";
 import { markdownFiles } from "./lib/site-files.mjs";
 import { readReleasedProduct, UPDEX } from "./lib/released-product.mjs";
@@ -24,8 +24,9 @@ async function main() {
   if (args.length && (args.length !== 2 || args[0] !== "--assembled-dir")) {
     throw new Error("Usage: check-release-drift.mjs [--assembled-dir PATH]");
   }
-  const root = process.cwd();
-  const manifest = args.length && await readReleasedProduct(pathToFileURL(resolve(args[1]) + sep));
+  const build = args.length ? pathToFileURL(resolve(args[1]) + sep) : null;
+  const root = build ? fileURLToPath(build) : process.cwd();
+  const manifest = build && await readReleasedProduct(build);
   const selected = manifest?.repo === UPDEX ? manifest.release.tag : null;
   const pinRows = selected ? updexLagRows(await readUpdexPins(root), selected) : [];
 
