@@ -3,14 +3,14 @@ import { execFile } from "node:child_process";
 import { appendFile, cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { promisify } from "node:util";
 import { parse } from "yaml";
-import { compatibility } from "../../packages/product-pages/compatibility.mjs";
 import { producerCheck, producerInputs } from "../../packages/product-pages/producer-check.mjs";
 import { renderReleased } from "../../packages/product-pages/released-check.mjs";
 import { localReleaseStorage } from "../../packages/product-pages/release-snapshots.mjs";
-import { git, promotedRules, siteRoot, verifyRules } from "../../packages/product-pages/rules-identity.mjs";
+import { git, readRulesIdentity, siteRoot } from "../../packages/product-pages/rules-identity.mjs";
 
 const run = promisify(execFile);
 const cli = "packages/product-pages/cli.mjs";
@@ -18,6 +18,7 @@ const fixtureDirectory = "scripts/test/fixtures/product-page-check";
 const releaseDirectory = join(siteRoot, fixtureDirectory, "releases");
 const pins = JSON.parse(await readFile(join(releaseDirectory, "pins.json"), "utf8"));
 const storage = localReleaseStorage(releaseDirectory);
+const identity = await readRulesIdentity({ committed: true });
 const expectedDiagnostic = { path: "website/index.md", location: 6, rule: "prose" };
 const prefix = "/fixture-tool/";
 
@@ -30,6 +31,17 @@ async function temporary(t) {
   t.after(() => rm(path, { recursive: true, force: true }));
   return path;
 }
+
+async function siteCheckout(t) {
+  const checkout = join(await temporary(t), "site");
+  await git(siteRoot, ["clone", "--quiet", "--shared", siteRoot, checkout]);
+  await symlink(join(siteRoot, "node_modules"), join(checkout, "node_modules"), "dir");
+  return checkout;
+}
+
+const siteModule = (checkout, name) => import(pathToFileURL(join(checkout, "packages/product-pages", `${name}.mjs`)));
+const fixture = name => ({ fixture: name, candidateRoot: siteRoot, repo: "frostyard/frostyard-org",
+  commit: identity.siteRevision, prefix });
 
 async function record(cwd, subject) {
   await git(cwd, ["add", "."]);
@@ -125,7 +137,7 @@ test("workflow inputs subprocess rejects pull_request_target without writing out
 });
 
 test("workflow completion handles valid, banned and mismatched results", async t => {
-  const identity = await promotedRules(await head(siteRoot));
+  const { producerCheck } = await siteModule(await siteCheckout(t), "producer-check");
   const staged = await temporary(t);
   const goodInputs = await candidate(t, "good");
   await cp(join(siteRoot, "scripts/test/fixtures/product-pages/website/status.png"),
@@ -138,12 +150,7 @@ test("workflow completion handles valid, banned and mismatched results", async t
   const program = `
     import { completeProducerCheck } from "./${workflowPath}";
     const [result, fixture, output] = process.argv.slice(1);
-    try {
-      await completeProducerCheck(JSON.parse(result), { fixture, output });
-    } catch (error) {
-      console.error(error.message);
-      process.exitCode = 1;
-    }
+    await completeProducerCheck(JSON.parse(result), { fixture, output });
   `;
   async function finish(result, fixture = "") {
     const output = join(await temporary(t), "github-output");
@@ -156,6 +163,10 @@ test("workflow completion handles valid, banned and mismatched results", async t
   assert.equal(valid.code, 0);
   assert.equal(valid.output, `preview=${join(good.client, "**")}\n`);
   assert.match(valid.stdout, /^Product page files: 2$/m, "Report the validated file count");
+  const linked = await finish({ ...good, diagnostics: [{ ...banned.diagnostics[0], rule: "public-link",
+    fix: "Use an existing public destination." }] });
+  assert.equal(linked.code, 1, "Public-link diagnostics must fail even when a preview exists");
+  assert.equal(linked.output, "", "A failed public-link check must not expose preview output");
   const rejected = await finish(banned);
   assert.equal(rejected.code, 1, "Ordinary banned content must fail the workflow");
   assert.match(rejected.stderr, /^website\/index\.md:6: \[prose\] "robust"/m);
@@ -170,19 +181,20 @@ test("workflow completion handles valid, banned and mismatched results", async t
   assert.equal(mismatch.output, "");
 });
 
-test("rejects a tampered rules digest and an unpinned revision", async () => {
-  const identity = await promotedRules(await head(siteRoot));
+test("rejects a tampered rules digest and an unpinned revision", async t => {
+  const { promotedRules, verifyRules } = await siteModule(await siteCheckout(t), "rules-identity");
+  await promotedRules(identity.siteRevision);
   await assert.rejects(verifyRules({ ...identity, rulesDigest: "0".repeat(64) }), /Rules rulesDigest mismatch/);
   await assert.rejects(promotedRules("1".repeat(40)), /Rules siteRevision mismatch/);
 });
 
 test("local preview renders only tracked website bytes and cites the same commit", async t => {
-  const identity = await promotedRules(await head(siteRoot));
+  const checkout = await siteCheckout(t);
   const inputs = await candidate(t, "good");
   await writeFile(join(inputs.candidateRoot, "website/index.md"), "Uncommitted robust changes.");
   await writeFile(join(inputs.candidateRoot, "UNTRACKED.md"), "Untracked.");
   const staged = await temporary(t);
-  const { stdout, stderr } = await node([...cliArgs("preview", identity, inputs), "--output", staged]);
+  const { stdout, stderr } = await node([...cliArgs("preview", identity, inputs), "--output", staged], checkout);
   assert.equal(stderr, "");
   assert.match(stdout, /^Product page files: 1$/m);
   const [, client] = /^Static preview: (.+)$/m.exec(stdout);
@@ -191,20 +203,17 @@ test("local preview renders only tracked website bytes and cites the same commit
   assert.ok(html.includes(`https://github.com/${inputs.repo}/blob/${inputs.commit}/README.md`));
   assert.match(html, /href="\/privacy"/);
   assert.doesNotMatch(html, /Uncommitted robust changes/);
-  await assert.rejects(node(cliArgs("check", identity, { ...inputs, commit: "0".repeat(40) })),
+  await assert.rejects(node(cliArgs("check", identity, { ...inputs, commit: "0".repeat(40) }), checkout),
     error => error.code === 2 && /HEAD does not match/.test(error.stderr));
 
   await symlink("../README.md", join(inputs.candidateRoot, "website/alias.md"));
   const wrongType = await record(inputs.candidateRoot, "test: add forbidden product symlink");
-  await assert.rejects(node(cliArgs("check", identity, { ...inputs, commit: wrongType })),
+  await assert.rejects(node(cliArgs("check", identity, { ...inputs, commit: wrongType }), checkout),
     error => error.code === 1 && /website\/alias\.md:file: \[content-type\]/.test(error.stderr));
 });
 
 async function retainedCheckout(t) {
-  const scratch = await temporary(t);
-  const old = join(scratch, "retained");
-  await git(siteRoot, ["clone", "--quiet", "--shared", siteRoot, old]);
-  await symlink(join(siteRoot, "node_modules"), join(old, "node_modules"), "dir");
+  const old = await siteCheckout(t);
   const prosePath = join(old, "scripts/prose-rules.json");
   const prose = JSON.parse(await readFile(prosePath, "utf8"));
   const count = prose.rules.length;
@@ -222,11 +231,10 @@ async function retainedCheckout(t) {
 }
 
 test("producer and released content agree while compatibility holds and then promotes", async t => {
-  const site = await head(siteRoot);
-  const identity = await promotedRules(site);
+  const checkout = await siteCheckout(t);
+  const { compatibility } = await siteModule(checkout, "compatibility");
   const local = await candidate(t, "banned");
   const staged = await temporary(t);
-  const fixture = name => ({ fixture: name, candidateRoot: siteRoot, repo: "frostyard/frostyard-org", commit: site, prefix });
   const workflow = await producerCheck(identity, fixture("banned"), { render: true, stagingParent: staged });
   assert.equal(workflow.rulesDigest, identity.rulesDigest);
   assert.equal(workflow.diagnostics.length, 1);
@@ -234,7 +242,7 @@ test("producer and released content agree while compatibility holds and then pro
   assert.deepEqual({ path: diagnostic.path, location: diagnostic.location, rule: diagnostic.rule }, expectedDiagnostic);
 
   const { formatDiagnostic } = await import("../../packages/product-pages/rules.mjs");
-  await assert.rejects(node(cliArgs("check", identity, local)), error => error.code === 1 &&
+  await assert.rejects(node(cliArgs("check", identity, local), checkout), error => error.code === 1 &&
     error.stdout.includes(identity.rulesDigest) && error.stderr.trim() === formatDiagnostic(diagnostic));
 
   const product = pins.registrations[0];
@@ -244,28 +252,17 @@ test("producer and released content agree while compatibility holds and then pro
   assert.deepEqual(released.diagnostics, workflow.diagnostics);
 
   const { old, retained } = await retainedCheckout(t);
-  const replay = `
-    import { readFile } from "node:fs/promises";
-    import { join } from "node:path";
-    import { renderReleased } from "./packages/product-pages/released-check.mjs";
-    import { promotedRules } from "./packages/product-pages/rules-identity.mjs";
-    import { localReleaseStorage } from "./packages/product-pages/release-snapshots.mjs";
-    const [site, metadata, directory, stagingParent] = process.argv.slice(1);
-    const identity = await promotedRules(site);
-    const result = await renderReleased(identity, JSON.parse(metadata),
-      { storage: localReleaseStorage(directory), stagingParent });
-    console.log(await readFile(join(result.client, "fixture-tool/index.html"), "utf8"));
-  `;
-  const { stdout } = await node(["--input-type=module", "--eval", replay, retained.siteRevision,
-    JSON.stringify(provenance), releaseDirectory, staged], old);
-  assert.match(stdout, /the robust tool prints/);
+  const { promotedRules } = await siteModule(old, "rules-identity");
+  const { renderReleased: renderRetained } = await siteModule(old, "released-check");
+  const replay = await renderRetained(await promotedRules(retained.siteRevision), provenance, { storage, stagingParent: staged });
+  assert.match(await readFile(join(replay.client, "fixture-tool/index.html"), "utf8"), /the robust tool prints/);
 
   const fixtures = [{ inputs: fixture("good") }, { inputs: fixture("banned"), expectedDiagnostic }];
   const data = { retained, candidate: identity, registrations: pins.registrations, latest: pins.latest, fixtures };
   const requestFile = join(staged, "request.json");
   await writeFile(requestFile, JSON.stringify(data));
   const args = [cli, "compatibility", "--request", requestFile, "--snapshots", releaseDirectory, "--output", staged];
-  const result = await outcome(node(args));
+  const result = await outcome(node(args, checkout));
   assert.equal(result.stderr, "");
   const held = JSON.parse(result.stdout);
   assert.equal(held.compatible, false, "breaking prose must hold promotion");
@@ -296,12 +293,8 @@ test("producer and released content agree while compatibility holds and then pro
 });
 
 test("the CLI refuses modified rules and ignored runtime files", async t => {
-  const checkout = join(await temporary(t), "site");
-  await git(siteRoot, ["clone", "--quiet", "--shared", siteRoot, checkout]);
-  const identity = await promotedRules(await head(siteRoot));
-  const inputs = await candidate(t, "good");
-  const args = cliArgs("check", identity, inputs);
-  await symlink(join(siteRoot, "node_modules"), join(checkout, "node_modules"), "dir");
+  const checkout = await siteCheckout(t);
+  const args = cliArgs("check", identity, await candidate(t, "good"));
   const rulesPath = join(checkout, "scripts/prose-rules.json");
   const rules = await readFile(rulesPath);
   await appendFile(rulesPath, "\n");
@@ -318,10 +311,8 @@ test("the CLI refuses modified rules and ignored runtime files", async t => {
 });
 
 test("fixture failures hold promotion even when every product passes", async t => {
-  const site = await head(siteRoot);
-  const identity = await promotedRules(site);
+  const { compatibility } = await siteModule(await siteCheckout(t), "compatibility");
   const retained = { ...identity, rulesVersion: "0.9.0" };
-  const fixture = name => ({ fixture: name, candidateRoot: siteRoot, repo: "frostyard/frostyard-org", commit: site, prefix });
   const data = {
     retained, candidate: identity, registrations: pins.registrations,
     latest: { ...pins.latest, [pins.registrations[0].repo]: pins.updated },

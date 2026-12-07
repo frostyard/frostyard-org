@@ -384,6 +384,9 @@ test("reconciliation renders the committed site with dirty source and public tre
   assert.equal(first.status, "advanced", first.reason);
   assert.match(await pageAt(first), /dirty-caller-release/);
   await assert.rejects(access(join(first.preview.client, "release-update-tool.txt")), { code: "ENOENT" });
+  await appendFile(join(checkout, "scripts/prose-rules.json"), "\n");
+  await assert.rejects(caller.reconcileReleases(options), /Restore the pinned site checkout/,
+    "Reconciliation must reject modified canonical rules");
 });
 
 test("saved preview uses its committed routes and files with a dirty caller", async t => {
