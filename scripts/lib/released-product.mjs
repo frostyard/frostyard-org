@@ -17,7 +17,7 @@ export async function readReleasedProduct(directory) {
       !Array.isArray(routes) || !routes.length || new Set(routes).size !== routes.length ||
       !routes.every(route => typeof route === "string" && prefixPattern.test(route) && route.startsWith(routes[0])) ||
       typeof description !== "string" || !description.trim() ||
-      (repo === UPDEX && !/^v2\.\d+\.\d+$/.test(release.tag))) {
+      (repo === UPDEX && !/^v?2\.\d+\.\d+$/.test(release.tag))) {
     throw new Error(`Malformed released product manifest: ${file.pathname}`);
   }
   return { repo, commit, release, routes, description };

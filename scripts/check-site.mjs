@@ -21,7 +21,6 @@ const assembled = args.length ? await readReleasedProduct(buildRoot) : null;
 const selectedUpdex = assembled?.repo === UPDEX ? assembled : null;
 const importedRoutes = assembled?.routes.map(route => route.slice(0, -1)) ?? [];
 const activeUpdexRoute = selectedUpdex ? importedRoutes[0] : updexGuide;
-const pins = await readUpdexPins(fileURLToPath(buildRoot));
 
 // Astro 7 with the Cloudflare adapter writes the static site to dist/client.
 const dist = new URL("dist/client/", buildRoot);
@@ -163,6 +162,8 @@ try {
 if (files.length === 0) {
   throw new Error("check-site: no built HTML pages in dist/client. Run npm run build:check first.");
 }
+
+const pins = await readUpdexPins(fileURLToPath(buildRoot));
 
 await Promise.all(["install", "sundog"].map(route => access(routeFile(`/${route}`))));
 for (const route of importedRoutes) {
@@ -764,6 +765,7 @@ assert(updexText.includes("/etc/updex/catalogs.d/"), "/docs/tools/updex must nam
 const updexFollows = readFollows(await readFile(new URL("src/content/docs/docs/tools/updex.md", buildRoot), "utf8"));
 assert(updexFollows?.repo === UPDEX, `${updexGuide} must declare Updex follows metadata.`);
 const guideTag = selectedUpdex?.release.tag ?? updexFollows.tag;
+const guideVersion = guideTag.replace(/^v/, "");
 const guideReleaseUrl = `https://github.com/${UPDEX}/releases/tag/${guideTag}`;
 assertCurrentUpdexRelease(activeUpdexRoute, updex, selectedUpdex);
 if (!selectedUpdex) {
@@ -807,8 +809,8 @@ function sameTokens(actual, expected, message) {
 const commandOrder = ["gh release download", "sha256sum", "gh attestation verify", "sudo apt install", "updex --version"];
 const [download, checksum, attestation, installPackage, showVersion] = commandOrder.map(oneCommand);
 const packageName = download[download.indexOf("--pattern") + 1];
-assert(/^[A-Za-z0-9._+-]+_amd64\.deb$/.test(packageName), `${activeUpdexRoute} must download an exact amd64 package filename.`);
-const releaseAssets = selectedUpdex?.release.assets ?? [`frostyard-updex_${guideTag.slice(1)}_amd64.deb`, "checksums.txt"];
+assert(/^[A-Za-z0-9._+-]+[-_]amd64\.deb$/.test(packageName), `${activeUpdexRoute} must download an exact amd64 package filename.`);
+const releaseAssets = selectedUpdex?.release.assets ?? [`frostyard-updex_${guideVersion}_amd64.deb`, "checksums.txt"];
 assert(releaseAssets.includes(packageName) && releaseAssets.includes("checksums.txt"),
   `${activeUpdexRoute} install section must download the package and checksum assets published on ${guideTag}.`);
 assert(hasAnchorHref(installHtml, guideReleaseUrl), `${activeUpdexRoute} install section must link the ${guideTag} release.`);
@@ -826,7 +828,7 @@ const commandPositions = commandOrder.map(prefix => installCommands.findIndex(co
 assert(commandPositions.every((position, index) => !index || position > commandPositions[index - 1]),
   `${activeUpdexRoute} install section must show download, checksum, attestation, install and version commands in order.`);
 const versionShown = installText.match(/should show (\d+\.\d+\.\d+)/)?.[1];
-assert(versionShown === guideTag.slice(1), `${activeUpdexRoute} install section must say that updex --version shows ${guideTag.slice(1)}.`);
+assert(versionShown === guideVersion, `${activeUpdexRoute} install section must say that updex --version shows ${guideVersion}.`);
 const mentionedVersions = [...installText.matchAll(/\b\d+\.\d+\.\d+\b/g)].map(([value]) => value);
 assert(mentionedVersions.every(version => version === versionShown),
   `${activeUpdexRoute} install section must show only the selected package version ${versionShown}.`);

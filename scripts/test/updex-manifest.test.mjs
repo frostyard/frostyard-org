@@ -20,10 +20,10 @@ const localGuideUrl = new URL("src/content/docs/docs/tools/updex.md", site);
 
 function fixture(guide) {
   const records = [];
-  const publish = (tag, id, { prerelease = false, packagePrefix = "frostyard-updex" } = {}) => {
+  const publish = (tag, id, { prerelease = false, packageName } = {}) => {
     const commit = String(id).repeat(40);
     const version = tag.slice(1);
-    const asset = `${packagePrefix}_${version}_amd64.deb`;
+    const asset = packageName ?? `frostyard-updex_${version}_amd64.deb`;
     const release = { id, tag_name: tag, draft: false, prerelease, published_at: `2026-12-0${id}T12:00:00Z` };
     const url = `https://github.com/${product.repo}/releases/tag/${tag}`;
     const [body, sources] = guide.split("\n## Sources\n");
@@ -100,7 +100,7 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
   const landing = directory => readFile(join(directory, "dist/client/docs/index.html"), "utf8");
   assert.ok((await landing(initial)).includes(`/tree/${first.commit}`));
 
-  const next = publish("v2.4.2", 2, { packagePrefix: "updex-example" });
+  const next = publish("v2.4.2", 2, { packageName: "updex-example-2.4.2-amd64.deb" });
   const updated = await discover();
   assert.equal(updated.status, "advanced", updated.reason);
   const assembled = await assembleReleasedSite(updated, options);

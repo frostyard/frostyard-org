@@ -66,6 +66,6 @@ export function assertVerifiedUpdexPin(html, { route, verified, commit, sentence
 
 export function updexLagRows(pins, selected) {
   return [...pins.values()].map(({ route, verified, owner }) => ({
-    route, verified, selected, owner, status: driftStatus({ tag: verified }, selected),
+    route, verified, selected, owner, status: driftStatus({ tag: verified }, `v${selected.replace(/^v/, "")}`),
   }));
 }
