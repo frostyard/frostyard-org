@@ -1,29 +1,13 @@
-import { execFile } from "node:child_process";
-import { readFile, rm } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
+import { rm } from "node:fs/promises";
 import { prefixPattern, segment } from "./content.mjs";
 import { commitPattern, repoPattern } from "./github-releases.mjs";
-import { formatDiagnostic, preview, proseRules, rulesVersion, schema, template, validate, voiceGuide } from "./index.mjs";
+import { formatDiagnostic, validate } from "./index.mjs";
 import { digest, digestPattern, encodeSnapshot, json, readSnapshot } from "./release-snapshots.mjs";
+import { renderReleased } from "./released-check.mjs";
+import { git, promotedRules, readRulesIdentity, siteRoot } from "./rules-identity.mjs";
 
-const run = promisify(execFile);
-const site = new URL("../../", import.meta.url);
 const tagPattern = /^v?(0|[1-9]\d{0,15})\.(0|[1-9]\d{0,15})(?:\.(0|[1-9]\d{0,15}))?$/;
 const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
-const ruleFiles = [
-  schema, template, voiceGuide, proseRules,
-  ...["content", "index", "markdown", "preview", "preview-config", "prose", "rules", "validate"]
-    .map(name => new URL(`./${name}.mjs`, import.meta.url)),
-  new URL("./package.json", import.meta.url),
-  new URL("package-lock.json", site),
-];
-
-async function siteInputs() {
-  const { stdout } = await run("git", ["rev-parse", "HEAD"], { cwd: fileURLToPath(site) });
-  const fileDigests = await Promise.all(ruleFiles.map(async file => digest(await readFile(file))));
-  return { siteRevision: stdout.trim(), rulesVersion, rulesDigest: digest(json(fileDigests)) };
-}
 
 function registrations(allowlist) {
   const repos = new Set();
@@ -170,10 +154,9 @@ async function discardPreview(result, removePreview) {
 }
 
 async function renderAccepted(accepted, { storage, stagingParent, removePreview = removeDirectory }) {
-  const { siteRevision, release, sources, contentDigest } = accepted.provenance;
-  const files = await readSnapshot(storage, contentDigest);
-  const result = await preview(validationInput(accepted.provenance, files, path => sources.includes(path)), {
-    stagingParent, siteRevision, releaseLabel: `Release [${release.tag}](${release.url}).`,
+  const { siteRevision, rulesVersion, rulesDigest } = accepted.provenance;
+  const result = await renderReleased({ siteRevision, rulesVersion, rulesDigest }, accepted.provenance, {
+    storage, stagingParent,
   });
   try {
     checkResult(result);
@@ -186,7 +169,7 @@ async function renderAccepted(accepted, { storage, stagingParent, removePreview 
 
 export async function previewAccepted({ product, accepted, ...options }) {
   const provenance = checkedManifest(accepted, registrations([product])[0]);
-  const inputs = await siteInputs();
+  const inputs = await readRulesIdentity();
   if (provenance.rulesDigest !== inputs.rulesDigest || provenance.rulesVersion !== inputs.rulesVersion) {
     throw new Error("Load the recorded product page rules to replay this preview.");
   }
@@ -290,7 +273,8 @@ async function reconcileProduct(product, options, inputs) {
 
 export async function reconcileReleases(options) {
   const products = registrations(options.allowlist);
-  const inputs = await siteInputs();
+  const siteRevision = (await git(siteRoot, ["rev-parse", "HEAD"])).trim();
+  const inputs = await promotedRules(siteRevision);
   const results = [];
   for (const product of products) results.push(await reconcileProduct(product, options, inputs));
   return results;
