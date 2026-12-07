@@ -1,0 +1,7 @@
+---
+import { selectedUpdex } from "../data/released-product";
+
+const release = selectedUpdex?.release;
+const commit = selectedUpdex?.commit;
+---
+{release && <span data-updex-current>Current Updex release <a href={release.url}>{release.tag}</a> (<a href={`https://github.com/frostyard/updex/tree/${commit}`}>source commit <code>{commit}</code></a>).</span>}

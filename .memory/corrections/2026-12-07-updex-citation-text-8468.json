@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-07",
+  "scope": "Updex website checks",
+  "correction": "Match visible citation tags to the release or commit they identify while preserving historical citations and unversioned link text.",
+  "evidence": "P2-S2b review round 2, B7 at 2f37ea6b00acd199e0905bd971aaef6452a8b77c",
+  "promoted_to": ""
+}

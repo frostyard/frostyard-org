@@ -1,3 +1,5 @@
+import { textOf } from "./site-files.mjs";
+
 // Match the rendered Starlight Sources heading marker, not a link to it.
 export function splitReleasePage(route, html) {
   const parts = html.split(/<h2 id="sources"(?=[\s>])/);
@@ -48,4 +50,20 @@ export function repogenLinkProblems(html) {
     problems.push("Sources must cite the pinned Repogen README");
   }
   return problems.map(problem => `/docs ${problem}.`);
+}
+
+export function assertCurrentUpdexRelease(route, html, selected) {
+  const matches = [...textOf(html).matchAll(/\bCurrent Updex release\b/g)];
+  if (matches.length !== (selected ? 1 : 0)) {
+    throw new Error(`${route} must render ${selected ? "exactly one" : "no"} current Updex release label.`);
+  }
+  if (!selected) return;
+  const { release, commit } = selected;
+  const tag = escapeRegExp(release.tag);
+  const url = escapeRegExp(release.url);
+  const tree = `https://github.com/frostyard/updex/tree/${commit}`;
+  const label = new RegExp(`Current Updex release\\s+<a\\b[^>]*\\shref="${url}"[^>]*>${tag}</a>\\s+\\((?:source commit\\s+)?<a\\b[^>]*\\shref="${escapeRegExp(tree)}"[^>]*>(?:source commit\\s+)?(?:<code>)?${commit}(?:</code>)?</a>\\)\\.`);
+  if (!label.test(html)) {
+    throw new Error(`${route} current Updex release label must link ${release.tag} and immutable commit ${commit} from the build manifest.`);
+  }
 }

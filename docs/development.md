@@ -304,3 +304,20 @@ records with `channel`, `version`, and `evidenceDigest`. A missing record keeps
 the previous verified channel version. The fixture test uses separate APT
 index and shipped image evidence. This invocation does not verify live
 installation channels or publish content.
+
+
+### Check the full site with an accepted product release
+
+Pass an advanced reconciliation result to `assembleReleasedSite(result, { stagingParent })`
+from `packages/product-pages/site-assembly.mjs`. It builds the site with the
+validated preview content and the same release tag, commit, and assets. The
+ordinary build uses the local guides. The assembled build adds the product
+routes to the site checks.
+
+Run `node scripts/check-site.mjs --assembled-dir PATH` against the returned
+directory. Run `node scripts/check-release-drift.mjs --assembled-dir PATH` to
+compare the website's verified Updex pins with the selected manifest tag.
+The report names each route, its verified and selected tags, and the owner.
+Other products still use GitHub's latest release. To exercise both checks
+offline with fixture releases, run
+`mise exec -- node --test scripts/test/updex-manifest.test.mjs`.

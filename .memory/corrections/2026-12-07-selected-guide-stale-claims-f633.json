@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-07",
+  "scope": "Updex website checks",
+  "correction": "Run the existing rollback and timer claim checks on the selected guide and the editorial fallback.",
+  "evidence": "P2-S2b review round 2, B8 at 2f37ea6b00acd199e0905bd971aaef6452a8b77c",
+  "promoted_to": ""
+}

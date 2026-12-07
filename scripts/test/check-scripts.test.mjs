@@ -30,15 +30,23 @@ async function copyProseCheck(root) {
   return scriptsDir;
 }
 
-function copySiteCheck(root) {
-  return copyScripts(root, [
+async function copySiteCheck(root) {
+  const scriptsDir = await copyScripts(root, [
     "check-site.mjs",
     "lib/problem-page-checks.mjs",
     "lib/site-files.mjs",
     "lib/release-drift.mjs",
     "lib/release-page-checks.mjs",
     "lib/snow-desktop-checks.mjs",
+    "lib/released-product.mjs",
+    "lib/updex-pins.mjs",
   ]);
+  const directory = "packages/product-pages";
+  await mkdir(join(root, directory), { recursive: true });
+  for (const file of ["content.mjs", "github-releases.mjs"]) {
+    await copyFile(new URL(`../../${directory}/${file}`, import.meta.url), join(root, directory, file));
+  }
+  return scriptsDir;
 }
 
 function run(script, root) {

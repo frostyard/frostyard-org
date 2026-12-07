@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-07",
+  "scope": "Updex website checks",
+  "correction": "Check incorrect labels at each current release location and reject duplicate or unenrolled labels.",
+  "evidence": "P2-S2b review round 2, B1 at 2f37ea6b00acd199e0905bd971aaef6452a8b77c",
+  "promoted_to": ""
+}
