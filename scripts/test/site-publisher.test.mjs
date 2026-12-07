@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { parse } from "yaml";
-import { digest, json, localReleaseStorage } from "../../packages/product-pages/release-snapshots.mjs";
+import { publish } from "../publish-site.mjs";
+import { digest, json } from "../../packages/product-pages/release-snapshots.mjs";
 import { cloudflareDeployment, markerFor } from "../lib/site-cloudflare.mjs";
-import { publisherInputs } from "../lib/site-publisher-inputs.mjs";
+import { inputPaths, publisherInputs } from "../lib/site-publisher-inputs.mjs";
 import { publisherStorage, r2PublisherStorage, verifiedBytes } from "../lib/site-publisher-storage.mjs";
 import { omitRejectedProduct, promoteGeneration, readPublisherState, recordBuildRejection, sealGeneration } from "../lib/site-promotion.mjs";
 
@@ -48,12 +49,12 @@ function fakeDeployment() {
 }
 
 async function generation(storage, { weeks = [], now = stamp, fail = false, durable = true,
-  invalid = false, siteRevision = sha, products = [] } = {}) {
+  invalid = false, version = "1.2.3", siteRevision = sha, products = [] } = {}) {
   const request = async url => {
     if (fail) throw new Error("fixture service offline");
     if (url.endsWith("/stats")) return Response.json(invalid ? { ...rawStats(weeks), untrusted: 3 } : rawStats(weeks));
     if (url.endsWith("/index")) return new Response("docker\n");
-    if (url.endsWith("/docker/SHA256SUMS")) return new Response(`${"a".repeat(64)}  docker_1.2.3_amd64.raw\n`);
+    if (url.endsWith("/docker/SHA256SUMS")) return new Response(`${"a".repeat(64)}  docker_${version}_amd64.raw\n`);
     throw new Error(`Unexpected fixture URL ${url}`);
   };
   const refresh = await publisherInputs(root, { request, now, storage });
@@ -84,9 +85,11 @@ test("main push, hourly and weekly/manual stats all call the locked publisher; l
   assert.ok(weekly.jobs.rebuild.steps[0].run.includes('curl --fail-with-body -sS -X POST "$STATS_DEPLOY_HOOK_URL"'));
   assert.equal(weekly.jobs.rebuild.if, undefined);
   assert.deepEqual(weekly.permissions, {});
+  assert.deepEqual(weekly.jobs.reconcile.permissions, { contents: "read" }, "weekly caller grants contents read");
   assert.ok(Object.hasOwn(ci.on, "pull_request"));
   assert.deepEqual(ci.permissions, { contents: "read" });
   const job = publisher.jobs.publish;
+  assert.doesNotMatch(JSON.stringify(job.env ?? {}), /\brunner\./, "runner context is unavailable in job env");
   assert.deepEqual(job.concurrency, { group: "frostyard-org-site-promotion", "cancel-in-progress": false });
   assert.match(job.if, /refs\/heads\/main/);
   assert.equal(job.steps[0].with.ref, "refs/heads/main");
@@ -119,10 +122,16 @@ test("identical clocks do not advance content; stats alone advance; refresh fail
   assert.equal(changed.reference.generation, first.reference.generation + 1);
   assert.deepEqual(changed.manifest.catalog, first.manifest.catalog);
   assert.notEqual(changed.manifest.stats.digest, first.manifest.stats.digest);
+  const catalog = await generation(storage, { now: later, weeks: ["2026-W45"], version: "1.2.4" });
+  assert.equal(catalog.reference.generation, changed.reference.generation + 1);
+  assert.deepEqual(catalog.manifest.stats, changed.manifest.stats);
+  assert.equal(JSON.parse(await verifiedBytes(storage, catalog.manifest.catalog.digest)).extensions[0].version, "1.2.4");
+  const unchanged = await generation(storage, { now: new Date(+later + 10_000), weeks: ["2026-W45"], version: "1.2.4" });
+  assert.deepEqual(unchanged.reference, catalog.reference);
   const bytes = await verifiedBytes(storage, changed.manifest.stats.digest);
   for (const failure of [{ fail: true }, { invalid: true }]) {
-    const next = await generation(storage, { now: new Date(+later + 30_000), ...failure });
-    assert.deepEqual(next.reference, changed.reference);
+    const next = await generation(storage, { now: new Date(+later + 30_000), version: "1.2.4", ...failure });
+    assert.deepEqual(next.reference, catalog.reference);
     assert.deepEqual(await verifiedBytes(storage, next.manifest.stats.digest), bytes);
     assert.deepEqual(next.observations.find(item => item.name === "stats"), {
       name: "stats", outcome: "refresh failed, retained validated snapshot", ageMs: 30_000,
@@ -195,6 +204,68 @@ test("main moving during upload stops the traffic switch", async () => {
   assert.equal((await readPublisherState(storage)).inactive.digest, build.digest);
 });
 
+test("M02 desired generation changing during upload prevents a traffic switch", async () => {
+  const { storage } = memory();
+  const build = validated(await generation(storage));
+  const { calls, api } = fakeDeployment();
+  const write = storage.writeState;
+  let newer;
+  storage.writeState = async (key, state) => {
+    await write(key, state);
+    if (state.inactive && !newer) {
+      storage.writeState = write;
+      newer = await generation(storage, { weeks: ["2026-W45"] });
+    }
+  };
+  assert.equal(await promote(storage, api, build), "superseded");
+  assert.deepEqual(calls, ["active", ["upload", build.digest, build.buildDigest]]);
+  const state = await readPublisherState(storage);
+  assert.deepEqual(state.desired, newer.reference);
+  assert.equal(state.inactive.digest, build.digest);
+  assert.equal(state.pending, null);
+  assert.equal(state.live, null);
+});
+
+test("M07 and M08 foreign active version and changes between reads block traffic switching", async () => {
+  const { storage } = memory();
+  const first = validated(await generation(storage));
+  const { calls, api } = fakeDeployment();
+  await promote(storage, api, first);
+  const next = validated(await generation(storage, { weeks: ["2026-W45"] }));
+  const live = (await readPublisherState(storage)).live;
+  for (const during of [false, true]) {
+    calls.length = 0;
+    api.active = async () => {
+      calls.push("active");
+      return { id: live.deploymentId, versionId: during && calls.length === 1 ? live.versionId : uuid(99) };
+    };
+    await assert.rejects(promote(storage, api, next), during ? /Active deployment changed/ : /differs from the publisher/);
+    assert.deepEqual(calls, during ? ["active", ["upload", next.digest, next.buildDigest], "active"] : ["active"]);
+    const state = await readPublisherState(storage);
+    assert.deepEqual(state.live, live);
+    assert.equal(state.pending, null);
+    assert.equal(state.inactive.digest, during ? next.digest : first.digest);
+  }
+});
+
+test("M10 a promotion response at baseline or for another version keeps the intent", async () => {
+  for (const atBaseline of [true, false]) {
+    const { storage } = memory();
+    const build = validated(await generation(storage));
+    const { calls, api } = fakeDeployment();
+    api.promote = async versionId => {
+      calls.push("post");
+      return atBaseline ? { id: uuid(1), versionId } : { id: uuid(21), versionId: uuid(99) };
+    };
+    await assert.rejects(promote(storage, api, build), /Unexpected deployment response/);
+    assert.deepEqual(calls, ["active", ["upload", build.digest, build.buildDigest], "active", "post"]);
+    const state = await readPublisherState(storage);
+    assert.equal(state.pending.versionId, uuid(3));
+    assert.equal(state.pending.baseline, uuid(1));
+    assert.equal(state.live, null);
+  }
+});
+
 test("timeout after the switch records the active version on retry without uploading or switching again", async () => {
   const { storage } = memory();
   const build = validated(await generation(storage));
@@ -216,16 +287,23 @@ test("timeout after the switch records the active version on retry without uploa
   assert.equal(state.live.deploymentId, uuid(21));
 });
 
-test("an unresolved switch holds the writer, even after newer desired content is sealed", async () => {
+test("M09 an unresolved switch holds the writer, even after newer desired content is sealed", async () => {
   const { storage } = memory();
   const { calls, api } = fakeDeployment();
   const build = validated(await generation(storage));
   api.promote = async () => { throw Error("fixture timeout before response"); };
   await assert.rejects(promote(storage, api, build), /fixture timeout/);
   const newer = validated(await generation(storage, { weeks: ["2026-W45"] }));
-  calls.length = 0;
-  await assert.rejects(promote(storage, api, newer), /outcome is unresolved/);
-  assert.deepEqual(calls, ["active"]);
+  const pending = (await readPublisherState(storage)).pending;
+  for (const versionId of [uuid(2), pending.versionId]) {
+    calls.length = 0;
+    api.active = async () => { calls.push("active"); return { id: pending.baseline, versionId }; };
+    await assert.rejects(promote(storage, api, newer), /outcome is unresolved/);
+    assert.deepEqual(calls, ["active"]);
+    const state = await readPublisherState(storage);
+    assert.deepEqual(state.pending, pending);
+    assert.equal(state.live, null);
+  }
 });
 
 test("R2 adapter persists across instances, verifies writes, and fails closed on storage errors", async () => {
@@ -270,26 +348,122 @@ test("R2 adapter persists across instances, verifies writes, and fails closed on
   await assert.rejects(generation(reopened), /R2 get-object failed/);
 });
 
-test("unconfigured runs use fresh local state and never treat a prior run as authoritative", async t => {
+async function publisherFixture(t) {
   const directory = await mkdtemp(join(tmpdir(), "site-publisher-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const first = await generation(localReleaseStorage(join(directory, "run-1")), { durable: false });
-  const second = await generation(localReleaseStorage(join(directory, "run-2")), { durable: false, weeks: ["2026-W46"] });
-  assert.equal(first.reference.generation, 1);
-  assert.equal(second.reference.generation, 1);
-  assert.notEqual(first.reference.digest, second.reference.digest);
-  const script = await readFile(join(root, "scripts/publish-site.mjs"), "utf8");
-  assert.match(script, /writeFile\(sealPath, json\(\{ reference, manifest, observations, durable: Boolean\(durable\) \}\)\)/);
-  assert.match(script, /Nothing was recorded durably/);
+  const schema = "public/schemas/problem-report/v1.json";
+  for (const path of [schema, ...Object.values(inputPaths)]) {
+    await mkdir(join(directory, dirname(path)), { recursive: true });
+    await copyFile(join(root, path), join(directory, path));
+  }
+  const env = { RUNNER_TEMP: directory, GITHUB_OUTPUT: join(directory, "output"), GITHUB_STEP_SUMMARY: join(directory, "summary") };
+  const path = (...parts) => join(directory, "site-publisher", ...parts);
+  const { storage } = memory();
+  const fixture = { head: sha, main: sha, mutate: null, discoveries: 0, storageReads: 0 };
+  const step = name => publish(name, {
+    env, rootPath: directory, gitCommand: async (_, [command]) => command === "ls-remote" ? fixture.main : fixture.head,
+    rulesFor: async () => ({ siteRevision: sha, rulesDigest, rulesVersion: "1.0.0" }),
+    request: async () => { throw Error("fixture feed unavailable"); },
+    discover: async () => { fixture.discoveries++; return []; },
+    storageFor: () => ({ ...storage, readSnapshot: async hash => { fixture.storageReads++; return storage.readSnapshot(hash); } }),
+    run: async executable => {
+      if (executable === "npm") {
+        const client = join(directory, "dist/client");
+        await mkdir(client, { recursive: true });
+        await copyFile(join(directory, "public/site-generation.json"), join(client, "site-generation.json"));
+        if (fixture.mutate) await writeFile(join(directory, fixture.mutate), "{}");
+      }
+      return { stdout: "", stderr: "" };
+    },
+  });
+  return { directory, env, path, fixture, step };
+}
+
+test("M30 and M32 collect emits only the current run's manifest and truthful no-storage notice", async t => {
+  const { env, path, fixture, step } = await publisherFixture(t);
+  fixture.main = "3".repeat(40);
+  await assert.rejects(step("collect"), /Main moved before collection/);
+  assert.equal(fixture.discoveries, 0);
+  await assert.rejects(readFile(env.GITHUB_OUTPUT), { code: "ENOENT" });
+  fixture.main = sha;
+  await step("collect");
+  const artifact = path("sealed-generation.json");
+  await assert.doesNotReject(readFile(artifact), "manifest artifact must exist");
+  const seal = JSON.parse(await readFile(artifact));
+  assert.equal(seal.manifest.generation, 1);
+  assert.equal(seal.manifest.siteRevision, sha);
+  assert.equal(seal.durable, false);
+  await assert.doesNotReject(readFile(env.GITHUB_OUTPUT), "artifact output must exist");
+  assert.equal(await readFile(env.GITHUB_OUTPUT, "utf8"), `artifact=${artifact}\n`);
+  assert.match(await readFile(env.GITHUB_STEP_SUMMARY, "utf8"), /Nothing was recorded durably/);
+  assert.equal(fixture.storageReads, 0);
 });
 
-test("Cloudflare adapter uploads only an inactive version, switches 100 percent and verifies the public marker", async t => {
+test("M31, M33 and M34 build and promotion enforce the seal, checkout, bytes and marker", async t => {
+  const { env, path, fixture, step } = await publisherFixture(t);
+  Object.assign(env, {
+    PUBLISHER_R2_ACCOUNT_ID: "fake", PUBLISHER_R2_BUCKET: "fake", PUBLISHER_R2_ACCESS_KEY_ID: "fake",
+    PUBLISHER_R2_SECRET_ACCESS_KEY: "fake", SITE_PROMOTION_ENABLED: "true", SITE_DEPLOY_TOKEN: "fake",
+  });
+  await step("collect");
+  for (const [file, error] of [
+    [inputPaths.catalog, /Build modified a sealed input/],
+    ["dist/client/site-generation.json", /Build did not render the sealed generation marker/],
+  ]) {
+    fixture.mutate = file;
+    await assert.rejects(step("build"), error, file);
+    await assert.rejects(readFile(path("validated-build.json")), { code: "ENOENT" });
+  }
+  fixture.mutate = null;
+  await step("build");
+  const file = path("validated-build.json");
+  const build = JSON.parse(await readFile(file));
+  fixture.storageReads = 0;
+  for (const changed of [{ digest: rulesDigest }, { generation: 2 }, { buildDigest: rulesDigest }]) {
+    await writeFile(file, json({ ...build, ...changed }));
+    await assert.rejects(step("promote"), /Validated build does not match the sealed inputs/, JSON.stringify(changed));
+  }
+  await writeFile(file, json(build));
+  fixture.head = "3".repeat(40);
+  await assert.rejects(step("promote"), /Validated build does not match the sealed inputs/, "checkout");
+  fixture.head = sha;
+  await writeFile(path("dist/client/added"), "unexpected bytes");
+  await assert.rejects(step("promote"), /Validated build does not match the sealed inputs/, "output tree");
+  assert.equal(fixture.storageReads, 0);
+});
+
+test("first stats failure seals a truthful placeholder and holds promotion before any deployment call", async () => {
+  const { storage } = memory();
+  const { api, calls } = fakeDeployment();
+  const held = await generation(storage, { fail: true });
+  assert.deepEqual(held.observations.find(item => item.name === "stats"), {
+    name: "stats", outcome: "refresh failed, using stats placeholder", ageMs: undefined,
+  });
+  assert.equal(await promote(storage, api, validated(held)), "held: no validated statistics snapshot");
+  assert.deepEqual(calls, []);
+  const placeholder = JSON.parse(await verifiedBytes(storage, held.manifest.stats.digest));
+  for (const partial of [{ stats: rawStats() }, { fetchedAt: stamp.toISOString() }]) {
+    const bytes = json({ ...placeholder, ...partial });
+    await storage.putSnapshot(digest(bytes), bytes);
+    const incomplete = await sealGeneration({ storage, now: stamp, durable: true, collect: async () => ({
+      inputs: { ...held.manifest, stats: { ...held.manifest.stats, digest: digest(bytes) } }, observations: [],
+    }) });
+    assert.equal(await promote(storage, api, validated(incomplete)), "held: no validated statistics snapshot");
+    assert.deepEqual(calls, []);
+  }
+  assert.equal((await readPublisherState(storage)).inactive, null);
+  assert.equal(await promote(storage, api, validated(await generation(storage))), "promoted");
+});
+
+test("M23 and M25 Cloudflare adapter uploads only an inactive version, switches 100 percent and verifies the public marker", async t => {
   const directory = await mkdtemp(join(tmpdir(), "site-deployment-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const calls = [];
   const ref = { generation: 7, digest: rulesDigest };
   const active = { id: uuid(1), versions: [{ version_id: uuid(2), percentage: 100 }] };
+  let marker = markerFor(ref);
   const api = cloudflareDeployment({ account: "a".repeat(32), token: "fake", directory, config: "config.json", wrangler: "fake" }, {
+    sleep: async () => {},
     async run(command, args, { env }) {
       assert.equal(command, "fake");
       assert.deepEqual(args.slice(0, 2), ["versions", "upload"]);
@@ -299,7 +473,7 @@ test("Cloudflare adapter uploads only an inactive version, switches 100 percent 
     },
     async request(url, options) {
       calls.push([url, options.method]);
-      if (url.startsWith("https://frostyard.org/")) return Response.json(markerFor(ref));
+      if (url.startsWith("https://frostyard.org/")) return Response.json(marker);
       if (options.method === "GET") return Response.json({ success: true, result: { deployments: [active] } });
       assert.deepEqual(JSON.parse(options.body).versions, active.versions);
       return Response.json({ success: true, result: active });
@@ -311,4 +485,15 @@ test("Cloudflare adapter uploads only an inactive version, switches 100 percent 
   await api.verifyMarker({ ...ref, deploymentId: uuid(1) });
   assert.deepEqual(calls.map(([, method]) => method), ["GET", "POST", undefined]);
   assert.match(calls[2][0], /\/site-generation\.json\?deployment=/);
+  calls.length = 0;
+  active.versions[0].percentage = 50;
+  await assert.rejects(api.active(), /at 100 percent/);
+  assert.deepEqual(calls.map(([, method]) => method), ["GET"]);
+  for (const wrong of [{ manifestDigest: sha }, { generation: 8 }]) {
+    calls.length = 0;
+    marker = { ...markerFor(ref), ...wrong };
+    await assert.rejects(api.verifyMarker({ ...ref, deploymentId: uuid(1) }), /marker does not match/);
+    assert.equal(calls.length, 5);
+    assert.ok(calls.every(([url, method]) => url.startsWith("https://frostyard.org/") && method === undefined));
+  }
 });

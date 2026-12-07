@@ -11,6 +11,8 @@ export const inputPaths = {
   stats: "src/data/problem-stats.json",
 };
 
+export const hasFetchedStats = snapshot => Boolean(snapshot.fetchedAt && snapshot.stats != null);
+
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === "object") {
@@ -63,7 +65,7 @@ export async function publisherInputs(root, { request = fetch, now, storage }) {
     try {
       const incoming = await collector.fetch();
       const content = json(canonical(collector.content(incoming)));
-      if (!previousContent?.equals(content)) {
+      if ((name === "stats" && !hasFetchedStats(previous)) || !previousContent?.equals(content)) {
         snapshot = incoming;
         bytes = json(snapshot);
         outcome = "refreshed";
@@ -75,9 +77,11 @@ export async function publisherInputs(root, { request = fetch, now, storage }) {
     const hash = digest(bytes);
     await storage.putSnapshot(hash, bytes);
     const observedAt = snapshot[collector.timestamp];
+    const placeholder = name === "stats" && !hasFetchedStats(snapshot);
+    if (placeholder) outcome = "refresh failed, using stats placeholder";
     return {
       input: { source: snapshot.source, observedAt, digest: hash },
-      observation: { name, outcome, ageMs: observedAt === null ? null : Math.max(0, now - Date.parse(observedAt)) },
+      observation: { name, outcome, ageMs: placeholder ? undefined : Math.max(0, now - Date.parse(observedAt)) },
     };
   }
 

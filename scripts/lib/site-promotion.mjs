@@ -1,4 +1,5 @@
 import { digest, digestPattern, json } from "../../packages/product-pages/release-snapshots.mjs";
+import { hasFetchedStats } from "./site-publisher-inputs.mjs";
 import { verifiedBytes } from "./site-publisher-storage.mjs";
 
 const site = "frostyard.org";
@@ -95,6 +96,9 @@ export async function promoteGeneration({ storage, durable, enabled, credential,
   const manifest = await readManifest(storage, build);
   if (manifest.siteRevision !== await latestSite()) return "superseded";
   if (!digestPattern.test(build.buildDigest)) throw new Error("Invalid validated build digest");
+
+  const stats = JSON.parse(await verifiedBytes(storage, manifest.stats.digest));
+  if (!hasFetchedStats(stats)) return "held: no validated statistics snapshot";
 
   const api = deployment();
   const write = () => storage.writeState(site, state);

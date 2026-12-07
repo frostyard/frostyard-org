@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-07",
+  "scope": "site publisher",
+  "correction": "Exercise artifact output and sealed input, marker, checkout, and build checks through the publisher orchestration.",
+  "evidence": "Product-owned pages plan P2-S2a, review round 2 blocker B2 at 7dbca82.",
+  "promoted_to": ""
+}
