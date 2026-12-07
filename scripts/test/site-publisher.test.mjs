@@ -99,12 +99,10 @@ test("main push, hourly and weekly/manual stats all call the locked publisher; l
 test("all signals remain dormant without each promotion prerequisite", async () => {
   const { storage } = memory();
   const build = validated(await generation(storage));
-  const calls = [];
+  const { api, calls } = fakeDeployment();
   for (const source of ["push", "hourly", "weekly", "manual stats"]) {
     for (const missing of [{ enabled: "false" }, { credential: "" }, { durable: false }]) {
-      const status = await promote(storage, undefined, build, {
-        ...missing, deployment: () => calls.push(source),
-      });
+      const status = await promote(storage, api, build, missing);
       assert.equal(status, "dormant", source);
     }
   }
