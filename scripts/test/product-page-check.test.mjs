@@ -134,7 +134,7 @@ async function retainedCheckout(t) {
   await writeFile(prosePath, JSON.stringify(prose));
   const packagePath = join(old, "packages/product-pages/package.json");
   const metadata = JSON.parse(await readFile(packagePath, "utf8"));
-  await writeFile(packagePath, JSON.stringify({ ...metadata, version: "1.0.0" }));
+  await writeFile(packagePath, JSON.stringify({ ...metadata, version: "0.9.0" }));
   const { stdout } = await node([cli, "identity"], old);
   const { rulesDigest, rulesVersion } = JSON.parse(stdout);
   await writeFile(join(old, "packages/product-pages/promoted-rules.json"), JSON.stringify({ rulesDigest, rulesVersion }));
