@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-08",
+  "scope": "Extension Sources checks",
+  "correction": "Accept a catalog citation only at an exact 40-character lowercase commit; reject 7-, 39- and 41-character refs and refs with extra path segments, even beside a valid pin.",
+  "evidence": "frostyard-org#185, cross-review round 2 at 9b3ffc8f474b5288b8e1b65000d61049bedc71aa, B1",
+  "promoted_to": ""
+}

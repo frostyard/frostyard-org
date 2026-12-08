@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-08",
+  "scope": "Extension Sources checks",
+  "correction": "Assert the extension Sources route count at the real assembled-site CLI gate in scripts/test/updex-manifest.test.mjs, and prove offline that a commented-out, dead, missing or first-route-only call fails that gate. Keep no extra check-site mode and no source-text call-site gate.",
+  "evidence": "frostyard-org#185, round 2 review at c0d5f7899b01fa436108a4249153cbd5d237c3ec, B2",
+  "promoted_to": ""
+}

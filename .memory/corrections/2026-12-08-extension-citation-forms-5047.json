@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-08",
+  "scope": "Extension Sources checks",
+  "correction": "Parse citation hrefs with URL and reject moving alternate forms: raw, blame, raw.githubusercontent.com, api contents without a ref, http, www and owner/repo case variants; only an https github.com blob at a 40-lowercase-hex commit counts as evidence.",
+  "evidence": "frostyard-org#185, cross-review round 2 at 9b3ffc8f474b5288b8e1b65000d61049bedc71aa, B3",
+  "promoted_to": ""
+}
