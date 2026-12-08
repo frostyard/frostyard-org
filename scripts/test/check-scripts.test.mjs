@@ -40,6 +40,7 @@ async function copySiteCheck(root) {
     "lib/snow-desktop-checks.mjs",
     "lib/released-product.mjs",
     "lib/updex-pins.mjs",
+    "lib/extension-sources.mjs",
   ]);
   const directory = "packages/product-pages";
   await mkdir(join(root, directory), { recursive: true });

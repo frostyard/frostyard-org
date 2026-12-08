@@ -7,6 +7,7 @@ import { checkPrivacyPage, checkPublicBugReports, checkStatsPage } from "./lib/p
 import { htmlFiles, pageName, textOf } from "./lib/site-files.mjs";
 import { assertReleaseSentence, readFollows } from "./lib/release-drift.mjs";
 import { assertCurrentUpdexRelease, hasAnchorHref, repogenLinkProblems, sectionHtml, splitReleasePage } from "./lib/release-page-checks.mjs";
+import { extensionCatalogRoutes, extensionSourceProblems } from "./lib/extension-sources.mjs";
 import { readReleasedProduct, UPDEX } from "./lib/released-product.mjs";
 import { checkSnowDesktopControls } from "./lib/snow-desktop-checks.mjs";
 import { assertVerifiedUpdexPin, readUpdexPins, updexGuide } from "./lib/updex-pins.mjs";
@@ -1688,7 +1689,6 @@ for (const page of commandPages) {
   assert(html.includes(`https://github.com/frostyard/snosi/blob/${page.snosi}/docs/design/sysexts.md`), `${page.route} must cite the system extension model.`);
   assert(html.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/docs/specs/cli-reference.md"), `${page.route} must cite the Updex v2.4.1 CLI reference.`);
   assert(html.includes("https://github.com/frostyard/updex/blob/28f1b87e4102cb3654af51e268d60f49205203d6/updex/features.go"), `${page.route} must cite updex/features.go.`);
-  assert(html.includes("https://github.com/frostyard/frostyard-org/blob/main/src/data/extensions.json"), `${page.route} must cite the catalog snapshot.`);
   assert(text.includes("This guide follows Updex v2.4.1"), `${page.route} must state the Updex release it follows.`);
 
   for (const statement of page.statements) {
@@ -1713,6 +1713,14 @@ for (const [route, pin] of pins) {
   checkCurrentUpdex(route, html, null);
   checkVerifiedUpdex(html, pin);
 }
+// Every sysext page that cites the catalog snapshot must cite it at a full
+// commit in Sources, and /docs/sysexts must also pin the sync script.
+for (const route of extensionCatalogRoutes) {
+  const html = await readRoute(route);
+  const problems = extensionSourceProblems(route, html, { requiresSync: route === "/docs/sysexts" });
+  assert(problems.length === 0, problems.join(" "));
+}
+
 // Manage cites the README for history. The MDX guides use the CLI reference.
 for (const name of sysextNames.filter(name => name.endsWith(".mdx"))) {
   const route = name === "index.mdx" ? "/docs/sysexts" : `/docs/sysexts/${name.slice(0, -4)}`;
