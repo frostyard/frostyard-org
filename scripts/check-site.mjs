@@ -7,24 +7,27 @@ import { checkPrivacyPage, checkPublicBugReports, checkStatsPage } from "./lib/p
 import { htmlFiles, pageName, textOf } from "./lib/site-files.mjs";
 import { assertReleaseSentence, readFollows } from "./lib/release-drift.mjs";
 import { assertCurrentUpdexRelease, hasAnchorHref, repogenLinkProblems, sectionHtml, splitReleasePage } from "./lib/release-page-checks.mjs";
-import { extensionCatalogRoutes, extensionSourceProblems } from "./lib/extension-sources.mjs";
+import { checkExtensionSources } from "./lib/extension-sources.mjs";
 import { readReleasedProduct, UPDEX } from "./lib/released-product.mjs";
 import { checkSnowDesktopControls } from "./lib/snow-desktop-checks.mjs";
 import { assertVerifiedUpdexPin, readUpdexPins, updexGuide } from "./lib/updex-pins.mjs";
 
 const args = process.argv.slice(2);
-if (args.length && (args.length !== 2 || args[0] !== "--assembled-dir")) {
-  throw new Error("Usage: check-site.mjs [--assembled-dir PATH]");
+const modes = ["--assembled-dir", "--extension-sources-dir"];
+if (args.length && (args.length !== 2 || !modes.includes(args[0]))) {
+  throw new Error("Usage: check-site.mjs [--assembled-dir PATH | --extension-sources-dir PATH]");
 }
 const sourceRoot = new URL("../", import.meta.url);
 const buildRoot = args.length ? pathToFileURL(resolve(args[1]) + sep) : sourceRoot;
-const assembled = args.length ? await readReleasedProduct(buildRoot) : null;
+const sourcesOnly = args[0] === "--extension-sources-dir";
+const assembled = args.length && !sourcesOnly ? await readReleasedProduct(buildRoot) : null;
 const selectedUpdex = assembled?.repo === UPDEX ? assembled : null;
 const importedRoutes = assembled?.routes.map(route => route.slice(0, -1)) ?? [];
 const activeUpdexRoute = selectedUpdex ? importedRoutes[0] : updexGuide;
 
 // Astro 7 with the Cloudflare adapter writes the static site to dist/client.
-const dist = new URL("dist/client/", buildRoot);
+// --extension-sources-dir points straight at a directory of route pages.
+const dist = sourcesOnly ? buildRoot : new URL("dist/client/", buildRoot);
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -62,6 +65,13 @@ function routeFile(pathname) {
 
 async function readRoute(pathname) {
   return readFile(routeFile(pathname), "utf8");
+}
+
+// --extension-sources-dir runs only the extension Sources check, against a
+// directory of route pages, so that wiring is testable without a full build.
+if (sourcesOnly) {
+  await checkExtensionSources({ readRoute });
+  process.exit(0);
 }
 
 // Read an app guide's follows metadata and assert that it names the guide's own repository at the expected tag.
@@ -1713,13 +1723,9 @@ for (const [route, pin] of pins) {
   checkCurrentUpdex(route, html, null);
   checkVerifiedUpdex(html, pin);
 }
-// Every sysext page that cites the catalog snapshot must cite it at a full
-// commit in Sources, and /docs/sysexts must also pin the sync script.
-for (const route of extensionCatalogRoutes) {
-  const html = await readRoute(route);
-  const problems = extensionSourceProblems(route, html, { requiresSync: route === "/docs/sysexts" });
-  assert(problems.length === 0, problems.join(" "));
-}
+// Every sysext and /docs page that cites the catalog snapshot must cite it at
+// a full commit in Sources, and /docs/sysexts must also pin the sync script.
+await checkExtensionSources({ readRoute });
 
 // Manage cites the README for history. The MDX guides use the CLI reference.
 for (const name of sysextNames.filter(name => name.endsWith(".mdx"))) {

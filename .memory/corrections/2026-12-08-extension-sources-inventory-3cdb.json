@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-08",
+  "scope": "Extension Sources checks",
+  "correction": "Include /docs and every local docs page found recursively (MD and MDX) in the catalog citation inventory, and require each citation to sit in that page's Sources section.",
+  "evidence": "frostyard-org#185, cross-review round 2 at 9b3ffc8f474b5288b8e1b65000d61049bedc71aa, B2",
+  "promoted_to": ""
+}
