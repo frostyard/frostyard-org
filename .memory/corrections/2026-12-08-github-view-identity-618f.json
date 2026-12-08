@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-08",
+  "scope": "Extension Sources checks",
+  "correction": "Treat any github.com view of the exact catalog file as a citation without a view allowlist, including edit, commits and unknown views; only https github.com blob at a 40-lowercase-hex commit is canonical; normalize a trailing-dot host and a .git repository suffix so moving variants cannot hide.",
+  "evidence": "frostyard-org#185, round 2 review at c0d5f7899b01fa436108a4249153cbd5d237c3ec, B3",
+  "promoted_to": ""
+}

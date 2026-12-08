@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-08",
+  "scope": "Extension Sources checks",
+  "correction": "Prove the index sync guard with a valid snapshot pin and no sync link, so the missing-evidence diagnostic fails the requiresSync:false mutation. This supersedes the round 2 route-wiring record's claim that a disabled index sync guard was already caught; its moving sync link failed even when the guard was optional.",
+  "evidence": "frostyard-org#185, round 2 review at c0d5f7899b01fa436108a4249153cbd5d237c3ec, B1",
+  "promoted_to": ""
+}

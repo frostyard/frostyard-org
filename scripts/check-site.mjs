@@ -13,21 +13,18 @@ import { checkSnowDesktopControls } from "./lib/snow-desktop-checks.mjs";
 import { assertVerifiedUpdexPin, readUpdexPins, updexGuide } from "./lib/updex-pins.mjs";
 
 const args = process.argv.slice(2);
-const modes = ["--assembled-dir", "--extension-sources-dir"];
-if (args.length && (args.length !== 2 || !modes.includes(args[0]))) {
-  throw new Error("Usage: check-site.mjs [--assembled-dir PATH | --extension-sources-dir PATH]");
+if (args.length && (args.length !== 2 || args[0] !== "--assembled-dir")) {
+  throw new Error("Usage: check-site.mjs [--assembled-dir PATH]");
 }
 const sourceRoot = new URL("../", import.meta.url);
 const buildRoot = args.length ? pathToFileURL(resolve(args[1]) + sep) : sourceRoot;
-const sourcesOnly = args[0] === "--extension-sources-dir";
-const assembled = args.length && !sourcesOnly ? await readReleasedProduct(buildRoot) : null;
+const assembled = args.length ? await readReleasedProduct(buildRoot) : null;
 const selectedUpdex = assembled?.repo === UPDEX ? assembled : null;
 const importedRoutes = assembled?.routes.map(route => route.slice(0, -1)) ?? [];
 const activeUpdexRoute = selectedUpdex ? importedRoutes[0] : updexGuide;
 
 // Astro 7 with the Cloudflare adapter writes the static site to dist/client.
-// --extension-sources-dir points straight at a directory of route pages.
-const dist = sourcesOnly ? buildRoot : new URL("dist/client/", buildRoot);
+const dist = new URL("dist/client/", buildRoot);
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -65,13 +62,6 @@ function routeFile(pathname) {
 
 async function readRoute(pathname) {
   return readFile(routeFile(pathname), "utf8");
-}
-
-// --extension-sources-dir runs only the extension Sources check, against a
-// directory of route pages, so that wiring is testable without a full build.
-if (sourcesOnly) {
-  await checkExtensionSources({ readRoute });
-  process.exit(0);
 }
 
 // Read an app guide's follows metadata and assert that it names the guide's own repository at the expected tag.

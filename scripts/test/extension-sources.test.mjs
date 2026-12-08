@@ -16,14 +16,9 @@ const body = '<p>Run the command. <a href="/docs/sysexts/manage/">Manage extensi
 const sources = links => `${body}<h2 id="sources">Sources</h2><ul><li>${links}</li></ul>`;
 
 const snapshotMissing = `${route} Sources must cite the catalog snapshot src/data/extensions.json at an https github.com /blob/<40 lowercase hex>/ link.`;
-const syncMissing = `${route} Sources must cite the catalog sync script scripts/sync-extensions.mjs at an https github.com /blob/<40 lowercase hex>/ link.`;
 
-function snapshotRef(ref, form = "blob", host = "github.com") {
+function snapshotRef(ref, form = "blob") {
   return `${route} Sources must not cite the catalog snapshot src/data/extensions.json through the ref "${ref}" (${form}); cite an https github.com /blob/<40 lowercase hex>/ link.`;
-}
-
-function syncRef(ref, form = "blob") {
-  return `${route} Sources must not cite the catalog sync script scripts/sync-extensions.mjs through the ref "${ref}" (${form}); cite an https github.com /blob/<40 lowercase hex>/ link.`;
 }
 
 function href(url) {
@@ -115,6 +110,14 @@ test("an embedded canonical URL with a longer path is ignored", () => {
   assert.deepEqual(extensionSourceProblems(route, sources(href(longer))), [snapshotMissing]);
 });
 
+test("a non-catalog file tail is ignored under any github.com view", () => {
+  const links = [
+    `<a href="https://github.com/frostyard/frostyard-org/edit/main/src/data/extensions.json.bak">backup</a>`,
+    `<a href="https://github.com/frostyard/frostyard-org/edit/main/src/data/other.json">other</a>`,
+  ].join("");
+  assert.deepEqual(extensionSourceProblems(route, sources(links)), [snapshotMissing]);
+});
+
 test("alternate forms with a moving ref fail beside a valid pin", () => {
   const forms = [
     [`https://github.com/frostyard/frostyard-org/raw/main/src/data/extensions.json`, "main", "raw"],
@@ -124,6 +127,11 @@ test("alternate forms with a moving ref fail beside a valid pin", () => {
     [`https://www.github.com/frostyard/frostyard-org/blob/${sha}/src/data/extensions.json`, sha, "blob"],
     [`https://GitHub.com/FROSTYARD/FROSTYARD-ORG/blob/main/src/data/extensions.json`, "main", "blob"],
     [`https://api.github.com/repos/frostyard/frostyard-org/contents/src/data/extensions.json?ref=main`, "main", "api contents"],
+    [`https://github.com/frostyard/frostyard-org/edit/main/src/data/extensions.json`, "main", "edit"],
+    [`https://github.com/frostyard/frostyard-org/commits/main/src/data/extensions.json`, "main", "commits"],
+    [`https://github.com/frostyard/frostyard-org/foo/main/src/data/extensions.json`, "main", "foo"],
+    [`https://github.com./frostyard/frostyard-org/blob/main/src/data/extensions.json`, "main", "blob"],
+    [`https://github.com/frostyard/frostyard-org.git/blob/main/src/data/extensions.json`, "main", "blob"],
   ];
   for (const [url, ref, form] of forms) {
     assert.deepEqual(extensionSourceProblems(route, sources(`${pinned}${href(url)}`)), [snapshotRef(ref, form)], `${url} must fail`);
@@ -230,4 +238,11 @@ test("the runner enforces the sync pin on the index only", async () => {
   });
   const shorter = await checkExtensionSources({ routes: extensionCatalogRoutes.slice(0, 1), readRoute: name => pages.get(name), log: () => {} });
   assert.equal(shorter, 1);
+});
+
+test("the runner requires the sync pin on the index", async () => {
+  const pages = runnerPages({ "/docs/sysexts": pinned });
+  await assert.rejects(checkExtensionSources({ readRoute: name => pages.get(name), log: () => {} }), {
+    message: /^\/docs\/sysexts Sources must cite the catalog sync script scripts\/sync-extensions\.mjs at an https github\.com/,
+  });
 });

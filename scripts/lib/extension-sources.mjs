@@ -4,7 +4,6 @@ const catalogSnapshotPath = "src/data/extensions.json";
 const syncScriptPath = "scripts/sync-extensions.mjs";
 const siteOwner = "frostyard";
 const siteRepo = "frostyard-org";
-const githubForms = new Set(["blob", "tree", "raw", "blame"]);
 const commitPattern = /^[0-9a-f]{40}$/;
 const anchorPattern = /<a\b[^>]*\shref="([^"]*)"(?=[\s>])/g;
 
@@ -51,8 +50,13 @@ function decode(segment) {
   }
 }
 
+// A .git suffix names the same repository, so it must not hide a citation.
+function repoName(repo) {
+  return repo.toLowerCase().replace(/\.git$/, "");
+}
+
 function isSiteRepo(owner, repo) {
-  return owner.toLowerCase() === siteOwner && repo.toLowerCase() === siteRepo;
+  return owner.toLowerCase() === siteOwner && repoName(repo) === siteRepo;
 }
 
 // The path must end with the exact target; the ref is everything before it,
@@ -76,18 +80,27 @@ export function parseCitation(href, target) {
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
 
-  const host = url.hostname.toLowerCase();
+  const rawHost = url.hostname.toLowerCase();
+  const host = rawHost.replace(/\.$/, "");
   const bareHost = host.startsWith("www.") ? host.slice(4) : host;
   const segments = url.pathname.split("/").filter(Boolean).map(decode);
-  const canonical = (form, ref) => url.protocol === "https:" && host === "github.com" && form === "blob" && commitPattern.test(ref);
+  // Only an exact https github.com blob link at a full commit is evidence.
+  const canonical = (owner, repo, form, ref) => url.protocol === "https:"
+    && rawHost === "github.com"
+    && owner.toLowerCase() === siteOwner
+    && repo.toLowerCase() === siteRepo
+    && form === "blob"
+    && commitPattern.test(ref);
 
   if (bareHost === "github.com") {
     if (segments.length < 4) return null;
     const [owner, repo, form] = segments;
-    if (!isSiteRepo(owner, repo) || !githubForms.has(form)) return null;
+    if (!isSiteRepo(owner, repo)) return null;
+    // Any view name (blob, edit, commits, unknown) is a citation of the exact
+    // file; the view decides whether it is the canonical evidence.
     const ref = refBeforeTarget(segments.slice(3).join("/"), target);
     if (!ref) return null;
-    return { form, ref, canonical: canonical(form, ref) };
+    return { form, ref, canonical: canonical(owner, repo, form, ref) };
   }
 
   if (bareHost === "raw.githubusercontent.com") {

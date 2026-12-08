@@ -9,6 +9,7 @@ import { reconcileReleases } from "../../packages/product-pages/release-discover
 import { localReleaseStorage } from "../../packages/product-pages/release-snapshots.mjs";
 import { assembleReleasedSite } from "../../packages/product-pages/site-assembly.mjs";
 
+import { extensionCatalogRoutes } from "../lib/extension-sources.mjs";
 import { sectionHtml } from "../lib/release-page-checks.mjs";
 import { textOf } from "../lib/site-files.mjs";
 
@@ -110,6 +111,7 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
   const initial = await assembleReleasedSite(baseline, options);
   const initialGate = gate(initial);
   assert.equal(initialGate.status, 0, initialGate.stderr);
+  assert.match(initialGate.stdout, new RegExp(`^Checked ${extensionCatalogRoutes.length} extension Sources routes$`, "m"));
   const landing = directory => readFile(join(directory, "dist/client/docs/index.html"), "utf8");
   assert.ok((await landing(initial)).includes(`/tree/${first.commit}`));
 
