@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-09",
+  "scope": "Site rendered-anchor checks",
+  "correction": "Guard the shared rendered-anchor counter with committed 0, 1 and 2 count assertions, not the presence boolean: a presence-only count, `?? 1` or a capped count accepts a page with two exact anchors and leaves the exactly-one assertion untested.",
+  "evidence": "frostyard-org groom/share-rendered-anchor-matching, round 1 pushed head 9acef97783d959ddcc1ec83ec15be99b5b783bdb at base ea4b5fe0958b8ded42837f72149fe92e376c41ba; review round 2, B1",
+  "promoted_to": ""
+}

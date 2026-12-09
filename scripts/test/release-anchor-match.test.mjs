@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { hasAnchorHref } from "../lib/release-page-checks.mjs";
+import { countAnchorHref, hasAnchorHref } from "../lib/release-page-checks.mjs";
 
 // hasAnchorHref is a presence test for one rendered anchor, so these cases pin
 // which markup counts as that anchor: the href value stays a literal string,
@@ -44,10 +44,23 @@ test("the URL as plain text is not the anchor", () => {
   assert.equal(hasAnchorHref(`<p>See ${href} for kiosk mode.</p>`, href), false);
 });
 
-test("no exact anchor, one exact anchor and two exact anchors", () => {
+test("the boolean export reports presence for zero, one and two anchors", () => {
   assert.equal(hasAnchorHref(anchor("/docs/tools/firn/"), href), false);
   assert.equal(hasAnchorHref(anchor(href), href), true);
   assert.equal(hasAnchorHref(`${anchor(href)}${anchor(href)}`, href), true);
+});
+
+test("countAnchorHref counts no anchor for a decoy or plain text", () => {
+  assert.equal(countAnchorHref(anchor("/docs/tools/firn/"), href), 0);
+  assert.equal(countAnchorHref(`<p><a data-href="${href}">kiosk guide</a></p>`, href), 0);
+  assert.equal(countAnchorHref(`<p>See ${href} for kiosk mode.</p>`, href), 0);
+  assert.equal(countAnchorHref(`<p><a href="/docs/tools/firn/" data-href="${href}">kiosk guide</a></p>`, href), 0);
+});
+
+test("countAnchorHref counts one and two exact anchors", () => {
+  assert.equal(countAnchorHref(anchor(href), href), 1);
+  assert.equal(countAnchorHref(`${anchor(href)}<p><a data-href="${href}">decoy</a></p>`, href), 1);
+  assert.equal(countAnchorHref(`${anchor(href)}${anchor(href)}`, href), 2);
 });
 
 test("the match ends at the href value, not at a longer path", () => {
