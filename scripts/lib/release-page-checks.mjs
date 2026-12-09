@@ -27,10 +27,22 @@ export function sectionHtml(html, id) {
   return next < 0 ? rest : rest.slice(0, next);
 }
 
+// anchorHrefMatcher finds the rendered anchor with this standalone href. The
+// href is escaped, so regex characters stay literal, and its value ends at
+// whitespace or ">": a data-href decoy and the URL as text miss.
+function anchorHrefMatcher(href) {
+  return new RegExp(String.raw`<a\b[^>]*\shref="${escapeRegExp(href)}"(?=[\s>])`, "g");
+}
+
 // hasAnchorHref matches the rendered anchor with this standalone href, not a
 // data-href decoy or the URL as text.
 export function hasAnchorHref(html, href) {
-  return new RegExp(`<a\\b[^>]*\\shref="${escapeRegExp(href)}"(?=[\\s>])`).test(html);
+  return anchorHrefMatcher(href).test(html);
+}
+
+// countAnchorHref counts those anchors, for a caller that requires exactly one.
+export function countAnchorHref(html, href) {
+  return html.match(anchorHrefMatcher(href))?.length ?? 0;
 }
 
 // repogenLinkProblems checks the /docs Repogen links: the guide in its own
