@@ -45,6 +45,30 @@ export function countAnchorHref(html, href) {
   return html.match(anchorHrefMatcher(href))?.length ?? 0;
 }
 
+// The Firn guide cites its current release above the single Historical sources
+// heading and the v0.13.0 introduction, which added kiosk mode, below it. The
+// tag is exported so check-site reads the same pin for the guide sentence.
+export const firnGuide = {
+  repo: "https://github.com/frostyard/firn",
+  tag: "v0.13.1",
+  commit: "d0a7f07ea20596a1e69b1609a5078cc65907866a",
+  kioskTag: "v0.13.0",
+  kioskCommit: "92baf6ec4c72d68811575b685c82a62443c06803",
+  currentSources: [
+    "cmd/firn/install.go#L49-L148",
+    "cmd/firn/root.go#L81-L87",
+    "internal/recipe/validate.go#L15-L24",
+    "internal/recipe/validate.go#L97-L121",
+    "internal/tui/wizard_pages.go#L546-L570",
+  ],
+  historicalSources: [
+    "site/content/guides/graphical-installer.md#kiosk-mode",
+    "gui/cmd/firn-gui/main.go#L50",
+    "gui/internal/installer/app.go#L262-L297",
+    "gui/internal/installer/installpage.go#L216-L275",
+  ],
+};
+
 // assertOneAnchor is the production exactly-one gate for one rendered anchor:
 // it counts the anchors countAnchorHref accepts and, for any count other than
 // 1, throws with the label, the href and the count. check-site passes the
@@ -59,6 +83,36 @@ export function countAnchorHref(html, href) {
 export function assertOneAnchor(html, href, label) {
   const found = countAnchorHref(html, href);
   if (found !== 1) throw new Error(`${label} must carry exactly 1 anchor to ${href}; found ${found}.`);
+}
+
+// assertFirnSources is the production gate for the Firn guide's Sources
+// citations, including the exactly-one check on the historical kiosk-guide blob
+// link. It splits the rendered page at its single Sources heading, then at the
+// single Historical sources heading, so each exactly-one check is scoped to the
+// slice it is given: a citation above the Historical sources heading is not
+// counted for the historical one, and the current and historical halves may not
+// carry each other's release, commit or source citations.
+export function assertFirnSources(route, html) {
+  const { sourcesHtml } = splitReleasePage(route, html);
+  const parts = sourcesHtml.split(/<h3 id="historical-sources"(?=[\s>])/);
+  if (parts.length !== 2) throw new Error(`${route} Sources must render exactly 1 "historical-sources" heading; found ${parts.length - 1}.`);
+  const [current, historical] = parts;
+  assertOneAnchor(current, `${firnGuide.repo}/releases/tag/${firnGuide.tag}`, `${route} current Sources`);
+  assertOneAnchor(current, `${firnGuide.repo}/tree/${firnGuide.commit}`, `${route} current Sources`);
+  for (const source of firnGuide.currentSources) {
+    assertOneAnchor(current, `${firnGuide.repo}/blob/${firnGuide.commit}/${source}`, `${route} current Sources`);
+  }
+  if (current.includes(firnGuide.kioskCommit) || current.includes(`releases/tag/${firnGuide.kioskTag}`)) {
+    throw new Error(`${route} current Sources must not carry the v0.13.0 release, commit or kiosk citations.`);
+  }
+  assertOneAnchor(historical, `${firnGuide.repo}/releases/tag/${firnGuide.kioskTag}`, `${route} historical Sources`);
+  assertOneAnchor(historical, `${firnGuide.repo}/tree/${firnGuide.kioskCommit}`, `${route} historical Sources`);
+  for (const source of firnGuide.historicalSources) {
+    assertOneAnchor(historical, `${firnGuide.repo}/blob/${firnGuide.kioskCommit}/${source}`, `${route} historical Sources`);
+  }
+  if (historical.includes(firnGuide.commit) || historical.includes(`releases/tag/${firnGuide.tag}`)) {
+    throw new Error(`${route} historical Sources must not carry the v0.13.1 release, commit or source citations.`);
+  }
 }
 
 // repogenLinkProblems checks the /docs Repogen links: the guide in its own

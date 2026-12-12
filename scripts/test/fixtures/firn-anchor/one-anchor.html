@@ -1,12 +1,27 @@
+<!-- Trimmed copy of the rendered /docs/tools/firn page: the body prose and the
+     Sources section through the Historical sources list. The kiosk-guide blob
+     citation appears once, under the Historical sources heading, as it does in
+     the built dist/client page and in check-site's own assertion. -->
 <main id="_top">
 <article>
+<div class="sl-markdown-content">
 <h1 id="_top">Firn</h1>
 <p>Firn is the Frostyard installer. It installs a bootc image from one TOML file, the recipe. This guide follows Firn v0.13.1. The full documentation is on the <a href="https://frostyard.github.io/firn/">Firn documentation site</a>.</p>
 <p>On installer media that include <code>firn-gui</code> v0.13.0 or later, you can run <code>firn-gui --kiosk</code> for kiosk mode. Close and <code>Ctrl+Q</code> do nothing. Use <strong>Use the console installer</strong> to leave the window; the end screen also offers <strong>Power off</strong> and <strong>Restart</strong>. See <a href="https://frostyard.github.io/firn/guides/graphical-installer/#kiosk-mode">Kiosk mode</a> for the controls and their safety limits.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="sources">Sources</h2><a class="sl-anchor-link" href="#sources"><span class="sr-only">Section titled “Sources”</span></a></div>
-<p>Reviewed 2026-12-05 against Firn v0.13.1, commit <a href="https://github.com/frostyard/firn/tree/d0a7f07ea20596a1e69b1609a5078cc65907866a"><code>d0a7f07ea20596a1e69b1609a5078cc65907866a</code></a>, released 2026-11-30.</p>
+<p>Reviewed 2026-12-05 against Firn v0.13.1, commit
+<a href="https://github.com/frostyard/firn/tree/d0a7f07ea20596a1e69b1609a5078cc65907866a"><code dir="auto">d0a7f07ea20596a1e69b1609a5078cc65907866a</code></a>,
+released 2026-11-30.</p>
 <ul>
-<li><a href="https://github.com/frostyard/firn/releases/tag/v0.13.1">Firn v0.13.1 release</a>: kiosk mode in <a href="https://github.com/frostyard/firn/blob/92baf6ec4c72d68811575b685c82a62443c06803/site/content/guides/graphical-installer.md#kiosk-mode">site/content/guides/graphical-installer.md#kiosk-mode</a>.</li>
+<li><a href="https://github.com/frostyard/firn/releases/tag/v0.13.1">Firn v0.13.1 release</a>: <code dir="auto">--confirm</code>, <code dir="auto">--dry-run</code> (<code dir="auto">-n</code>) and <code dir="auto">--json-progress</code> in <a href="https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/cmd/firn/install.go#L49-L148"><code dir="auto">cmd/firn/install.go</code></a>, <code dir="auto">--secure-boot</code>, <code dir="auto">--tpm</code> and <code dir="auto">--uefi</code> with <code dir="auto">auto|on|off</code> in <a href="https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/cmd/firn/root.go#L81-L87"><code dir="auto">cmd/firn/root.go</code></a>, the version 1 cutoff instant in <a href="https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/internal/recipe/validate.go#L15-L24"><code dir="auto">internal/recipe/validate.go</code></a>, its 2 version 1 messages in <a href="https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/internal/recipe/validate.go#L97-L121">the same file</a>, and the exact typed disk path in <a href="https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/internal/tui/wizard_pages.go#L546-L570"><code dir="auto">internal/tui/wizard_pages.go</code></a>.</li>
 </ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="historical-sources">Historical sources</h3><a class="sl-anchor-link" href="#historical-sources"><span class="sr-only">Section titled “Historical sources”</span></a></div>
+<p>Reviewed 2026-11-18 against Firn v0.13.0, commit
+<a href="https://github.com/frostyard/firn/tree/92baf6ec4c72d68811575b685c82a62443c06803"><code dir="auto">92baf6ec4c72d68811575b685c82a62443c06803</code></a>,
+released 2026-11-18.</p>
+<ul>
+<li><a href="https://github.com/frostyard/firn/releases/tag/v0.13.0">Firn v0.13.0 release</a>: kiosk mode in <a href="https://github.com/frostyard/firn/blob/92baf6ec4c72d68811575b685c82a62443c06803/site/content/guides/graphical-installer.md#kiosk-mode"><code dir="auto">site/content/guides/graphical-installer.md</code></a>, the opt-in flag in <a href="https://github.com/frostyard/firn/blob/92baf6ec4c72d68811575b685c82a62443c06803/gui/cmd/firn-gui/main.go#L50"><code dir="auto">gui/cmd/firn-gui/main.go</code></a>, close and quit guards in <a href="https://github.com/frostyard/firn/blob/92baf6ec4c72d68811575b685c82a62443c06803/gui/internal/installer/app.go#L262-L297"><code dir="auto">gui/internal/installer/app.go</code></a>, and end-screen actions in <a href="https://github.com/frostyard/firn/blob/92baf6ec4c72d68811575b685c82a62443c06803/gui/internal/installer/installpage.go#L216-L275"><code dir="auto">gui/internal/installer/installpage.go</code></a>.</li>
+</ul>
+</div>
 </article>
 </main>
