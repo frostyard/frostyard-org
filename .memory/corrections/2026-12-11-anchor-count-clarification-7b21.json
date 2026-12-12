@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-11",
+  "scope": "Site rendered-anchor checks",
+  "correction": "Clarify the 2026-12-09 anchor count guard: a `?? 1` count accepts zero exact anchors, while the presence-only boolean and a capped count accept two; only the committed 0, 1 and 2 count assertions reject both. The original record stands unchanged.",
+  "evidence": "frostyard/frostyard-org#219; anchor-count mutations recorded in .memory/corrections/2026-12-09-anchor-count-guard-5c1e.json",
+  "promoted_to": ""
+}

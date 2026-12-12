@@ -45,6 +45,22 @@ export function countAnchorHref(html, href) {
   return html.match(anchorHrefMatcher(href))?.length ?? 0;
 }
 
+// assertOneAnchor is the production exactly-one gate for one rendered anchor:
+// it counts the anchors countAnchorHref accepts and, for any count other than
+// 1, throws with the label, the href and the count. check-site passes the
+// Sources slice it builds with sectionHtml(...), so the scope is the html
+// fragment given, not the page it came from.
+//
+// The boundaries are the matcher's, unchanged: the href value compares
+// case-sensitively, its tag name and attribute are the lowercase
+// <a ... href="..."> spelling, and the value ends at whitespace or ">". An
+// uppercase tag or attribute, a single-quoted or unquoted value, a data-href
+// decoy, the URL as plain text or a longer path is not an anchor.
+export function assertOneAnchor(html, href, label) {
+  const found = countAnchorHref(html, href);
+  if (found !== 1) throw new Error(`${label} must carry exactly 1 anchor to ${href}; found ${found}.`);
+}
+
 // repogenLinkProblems checks the /docs Repogen links: the guide in its own
 // Package repositories section, and the pinned README in Sources. It returns
 // one message for each failure, and nothing when both hold.

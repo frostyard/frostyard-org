@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkPrivacyPage, checkPublicBugReports, checkStatsPage } from "./lib/problem-page-checks.mjs";
 import { htmlFiles, pageName, textOf } from "./lib/site-files.mjs";
 import { assertReleaseSentence, readFollows } from "./lib/release-drift.mjs";
-import { assertCurrentUpdexRelease, countAnchorHref, hasAnchorHref, repogenLinkProblems, sectionHtml, splitReleasePage } from "./lib/release-page-checks.mjs";
+import { assertOneAnchor, assertCurrentUpdexRelease, hasAnchorHref, repogenLinkProblems, sectionHtml, splitReleasePage } from "./lib/release-page-checks.mjs";
 import { checkExtensionSources } from "./lib/extension-sources.mjs";
 import { readReleasedProduct, UPDEX } from "./lib/released-product.mjs";
 import { checkSnowDesktopControls } from "./lib/snow-desktop-checks.mjs";
@@ -87,12 +87,9 @@ function assertCites(route, html, blobBase, sources, label = "") {
   }
 }
 
-// Require exactly one standalone anchor for this href. A data-href attribute or
-// the URL as plain text does not match, and a second copy is a failure.
-function assertOneAnchor(html, href, label) {
-  const found = countAnchorHref(html, href);
-  assert(found === 1, `${label} must carry exactly 1 anchor to ${href}; found ${found}.`);
-}
+// assertOneAnchor, the exactly-one gate for a rendered standalone anchor,
+// lives in release-page-checks.mjs so the rendered Firn anchor fixture can run
+// the same production assertion instead of a copy of it.
 
 const docsRoutes = [
   "/docs",
