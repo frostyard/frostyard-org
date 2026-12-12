@@ -71,15 +71,18 @@ export const firnGuide = {
 
 // assertOneAnchor is the production exactly-one gate for one rendered anchor:
 // it counts the anchors countAnchorHref accepts and, for any count other than
-// 1, throws with the label, the href and the count. check-site passes the
-// Sources slice it builds with sectionHtml(...), so the scope is the html
-// fragment given, not the page it came from.
+// 1, throws with the label, the href and the count. Its scope is the html
+// fragment it is given, not the page it came from: assertFirnSources passes
+// the current and historical halves it splits out of the Sources slice, and
+// check-site hands that gate the whole rendered page.
 //
-// The boundaries are the matcher's, unchanged: the href value compares
-// case-sensitively, its tag name and attribute are the lowercase
-// <a ... href="..."> spelling, and the value ends at whitespace or ">". An
-// uppercase tag or attribute, a single-quoted or unquoted value, a data-href
-// decoy, the URL as plain text or a longer path is not an anchor.
+// The boundaries are the matcher's, unchanged: the attribute name is the
+// lowercase href, its double-quoted value compares case-sensitively, and the
+// value ends at whitespace or ">". The tag name is not the exact string "a":
+// the matcher requires <a followed by a word boundary, so <a-widget href="...">
+// is an anchor too, while <abbr ...> is not. An uppercase tag or attribute, a
+// single-quoted or unquoted value, a data-href decoy, the URL as plain text or
+// a longer path is not an anchor.
 export function assertOneAnchor(html, href, label) {
   const found = countAnchorHref(html, href);
   if (found !== 1) throw new Error(`${label} must carry exactly 1 anchor to ${href}; found ${found}.`);
@@ -91,7 +94,9 @@ export function assertOneAnchor(html, href, label) {
 // single Historical sources heading, so each exactly-one check is scoped to the
 // slice it is given: a citation above the Historical sources heading is not
 // counted for the historical one, and the current and historical halves may not
-// carry each other's release, commit or source citations.
+// carry each other's release, commit or source citations. The historical half
+// is a tail of the page input, so a later h2 does not end it: a citation after
+// a subsequent heading still counts toward the historical one.
 export function assertFirnSources(route, html) {
   const { sourcesHtml } = splitReleasePage(route, html);
   const parts = sourcesHtml.split(/<h3 id="historical-sources"(?=[\s>])/);
