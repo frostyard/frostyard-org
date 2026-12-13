@@ -70,6 +70,25 @@ field or enum value is a new version in a new file.
 - Do not commit secrets or private configuration; `.env*` and `.dev.vars*` are
   ignored except for documented example files.
 
+### Product page and release evidence
+
+- Cite a command flag at its registration and a cutoff at its definition.
+  Follow the cited file and line range at the release revision.
+- Run the real preview build with both the default temporary directory and an
+  explicit output parent outside the site checkout. In both cases, Astro must
+  resolve the site's trusted dependencies.
+- Count evaluated products, fixtures and checked files in compatibility
+  evidence. Check both empty enrollment and a held promotion.
+- Test the extension Sources check at the assembled-site CLI. Require the
+  checked route count and show that removing the call, running it only for the
+  first route, or disabling the index's sync requirement fails a test.
+  Exercise the missing sync link with a valid snapshot pin. Use the real CLI
+  without a separate mode or a source-text call-site check.
+- Check visible Updex citation text against its release or commit, retaining
+  historical citations and unversioned link text. Check verified pins and
+  current release labels before counting them. State expected counts for
+  both ordinary and assembled builds.
+
 ## Releases and dependencies
 
 - This repository is a website. It has no tags and no GitHub releases. The
