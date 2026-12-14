@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { githubReleases } from "../../packages/product-pages/github-releases.mjs";
 import { previewAccepted, reconcileReleases } from "../../packages/product-pages/release-discovery.mjs";
 import { encodeSnapshot, localReleaseStorage } from "../../packages/product-pages/release-snapshots.mjs";
+import { rulesVersion } from "../../packages/product-pages/rules.mjs";
 import { allowlist, fixtureGitHub, image } from "./fixtures/product-releases.mjs";
 
 const site = new URL("../../", import.meta.url);
@@ -56,7 +57,7 @@ test("release discovery serves the highest eligible version from the verified st
   assert.equal(provenance.commit, chosen.commit, "Peel annotated tags to the immutable commit");
   assert.equal(provenance.siteRevision, gitAtSite("rev-parse", "HEAD"));
   assert.match(provenance.rulesDigest, /^[0-9a-f]{64}$/);
-  assert.equal(provenance.rulesVersion, "1.0.0");
+  assert.equal(provenance.rulesVersion, rulesVersion);
   assert.deepEqual(provenance.sources, ["README.md"]);
   assert.deepEqual(provenance.release.assets, [chosen.packageName]);
   assert.deepEqual(provenance.channels, []);
