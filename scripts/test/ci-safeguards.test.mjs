@@ -20,7 +20,12 @@ const shaLength = 40;
 const sha = "a".repeat(shaLength);
 // Keep this list independent of the implementation so removing a guarded file fails a test.
 const snapshotPaths = ["src/data/extensions.json", "src/data/problem-stats.json"];
+const rulesPinPath = "packages/product-pages/promoted-rules.json";
 const snapshotBytes = '{"fixture":true}\n';
+const rulesPin = {
+  rulesVersion: "1.0.0",
+  rulesDigest: "0".repeat(64),
+};
 
 function temporaryRoot(t) {
   const root = mkdtempSync(join(tmpdir(), "ci-safeguards-"));
@@ -229,6 +234,7 @@ function snapshotFixture(t, omitted) {
   const root = temporaryRoot(t);
   git(root, "init", "--quiet");
   for (const path of snapshotPaths) if (path !== omitted) put(root, path, snapshotBytes);
+  put(root, rulesPinPath, `${JSON.stringify(rulesPin, null, 2)}\n`);
   put(root, ".memory/corrections/.gitkeep", "");
   git(root, "add", ".");
   git(root, "commit", "--quiet", "-m", "Initialize temporary test fixture");
@@ -280,7 +286,7 @@ for (const path of snapshotPaths) {
 function makeFixture(t, text = makefile) {
   const root = snapshotFixture(t);
   put(root, "Makefile", text);
-  for (const name of ["check-workflow-pins.mjs", "check-agent-governance.mjs", "check-snapshots.mjs", "check-corrections.mjs"]) {
+  for (const name of ["check-workflow-pins.mjs", "check-agent-governance.mjs", "check-snapshots.mjs", "check-corrections.mjs", "check-product-page-rules.mjs"]) {
     mkdirSync(join(root, "scripts"), { recursive: true });
     copyFileSync(join(repository, "scripts", name), join(root, "scripts", name));
   }
@@ -338,7 +344,21 @@ test("actual Makefile reaches the guards in order and compares corrections with 
   assertOrdered(result.stdout, [
     "fixture template gate", "fixture template tests", "check-workflow-pins: checked",
     "Agent governance: checked 1 policy", "fixture npm run ci completed", "check-snapshots: checked", "append-only vs HEAD",
+    "product-page-rules: checked pinned rules",
   ]);
+});
+
+test("make ci rejects a pinned rules digest change without a rules version bump", (t) => {
+  const root = makeFixture(t);
+  const path = join(root, rulesPinPath);
+  const bumpedDigest = { ...rulesPin, rulesDigest: "1".repeat(64) };
+  writeFileSync(path, `${JSON.stringify(bumpedDigest, null, 2)}\n`);
+  const rejected = runMake(root);
+  assert.notEqual(rejected.status, 0, "make ci must reject a digest change at the same rules version");
+  assert.match(output(rejected), /rulesDigest changed from .* while rulesVersion stayed 1\.0\.0/);
+  writeFileSync(path, `${JSON.stringify({ ...bumpedDigest, rulesVersion: "1.0.1" }, null, 2)}\n`);
+  const accepted = runMake(root);
+  assert.equal(accepted.status, 0, output(accepted));
 });
 
 test("make ci rejects mutable pins before npm work", (t) => {
