@@ -145,7 +145,6 @@ test("workflow completion handles valid, banned and mismatched results", async t
   goodInputs.commit = await record(goodInputs.candidateRoot, "test: add a tracked fixture image");
   const good = await producerCheck(identity, goodInputs, { render: true, stagingParent: staged });
   const banned = await producerCheck(identity, await candidate(t, "banned"));
-  const wrong = { ...banned, diagnostics: [{ ...banned.diagnostics[0], location: 7 }] };
 
   const program = `
     import { completeProducerCheck } from "./${workflowPath}";
@@ -175,10 +174,20 @@ test("workflow completion handles valid, banned and mismatched results", async t
   assert.equal(expected.code, 0);
   assert.match(expected.stdout, /rejected the banned fixture/);
   assert.equal(expected.output, "");
-  const mismatch = await finish(wrong, "banned");
-  assert.equal(mismatch.code, 1, "The banned fixture must fail on the exact expected diagnostic");
-  assert.match(mismatch.stderr, /must fail at website\/index\.md:6 with the expected prose diagnostic/);
-  assert.equal(mismatch.output, "");
+  const [diagnostic] = banned.diagnostics;
+  const mismatches = {
+    count: [diagnostic, diagnostic],
+    path: [{ ...diagnostic, path: "website/other.md" }],
+    location: [{ ...diagnostic, location: 7 }],
+    rule: [{ ...diagnostic, rule: "public-link" }],
+    message: [{ ...diagnostic, fix: "Use another word." }],
+  };
+  for (const [field, diagnostics] of Object.entries(mismatches)) {
+    const mismatch = await finish({ ...banned, diagnostics }, "banned");
+    assert.equal(mismatch.code, 1, `The banned fixture must reject an unexpected ${field}`);
+    assert.match(mismatch.stderr, /must fail at website\/index\.md:6 with the expected prose diagnostic/);
+    assert.equal(mismatch.output, "");
+  }
 });
 
 test("rejects a tampered rules digest and an unpinned revision", async t => {
@@ -290,6 +299,26 @@ test("producer and released content agree while compatibility holds and then pro
   assert.equal(permitted.compatible, true);
   assert.deepEqual(permitted.selected, identity);
   assert.ok(permitted.products.every(report => report.ok));
+});
+
+test("assembly accepts dirty site sources but requires a clean pinned rules checkout", async t => {
+  const checkout = await siteCheckout(t);
+  const { promotedRules } = await siteModule(checkout, "rules-identity");
+  const assemble = () => promotedRules(identity.siteRevision, { forAssembly: true });
+  await appendFile(join(checkout, "astro.config.mjs"), "\n");
+  assert.deepEqual(await assemble(), identity, "Use the committed site source during assembly");
+
+  const rulesPath = join(checkout, "scripts/prose-rules.json");
+  const rules = await readFile(rulesPath);
+  await appendFile(rulesPath, "\n");
+  await assert.rejects(assemble(), /Restore the pinned site checkout/, "Reject changes to the rules");
+  await writeFile(rulesPath, rules);
+
+  const ignored = "packages/product-pages/.env.fixture";
+  await writeFile(join(checkout, ignored), "example runtime bytes");
+  const { stdout } = await run("git", ["check-ignore", "--", ignored], { cwd: checkout });
+  assert.equal(stdout.trim(), ignored);
+  await assert.rejects(assemble(), /Restore the pinned site checkout/, "Reject ignored files in the rules directory");
 });
 
 test("the CLI refuses modified rules and ignored runtime files", async t => {

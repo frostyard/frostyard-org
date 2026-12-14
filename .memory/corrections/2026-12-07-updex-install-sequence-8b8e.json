@@ -3,5 +3,5 @@
   "scope": "Updex website checks",
   "correction": "Mutate install command order, the selected release link, and a stale version mention independently of required commands and assets.",
   "evidence": "P2-S2b review round 2, B3 at 2f37ea6b00acd199e0905bd971aaef6452a8b77c",
-  "promoted_to": ""
+  "promoted_to": "scripts/test/updex-manifest.test.mjs"
 }

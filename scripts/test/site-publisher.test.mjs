@@ -359,14 +359,18 @@ async function publisherFixture(t) {
   const env = { RUNNER_TEMP: directory, GITHUB_OUTPUT: join(directory, "output"), GITHUB_STEP_SUMMARY: join(directory, "summary") };
   const path = (...parts) => join(directory, "site-publisher", ...parts);
   const { storage } = memory();
-  const fixture = { head: sha, main: sha, mutate: null, discoveries: 0, storageReads: 0 };
+  const fixture = { head: sha, main: sha, mutate: null, discoveries: 0, storageReads: 0, commands: [], checkError: null };
   const step = name => publish(name, {
     env, rootPath: directory, gitCommand: async (_, [command]) => command === "ls-remote" ? fixture.main : fixture.head,
     rulesFor: async () => ({ siteRevision: sha, rulesDigest, rulesVersion: "1.0.0" }),
     request: async () => { throw Error("fixture feed unavailable"); },
     discover: async () => { fixture.discoveries++; return []; },
     storageFor: () => ({ ...storage, readSnapshot: async hash => { fixture.storageReads++; return storage.readSnapshot(hash); } }),
-    run: async executable => {
+    run: async (executable, args) => {
+      fixture.commands.push([executable, ...args]);
+      if (executable === "node" && args[0] === join(directory, "scripts/check-site.mjs") && fixture.checkError) {
+        throw fixture.checkError;
+      }
       if (executable === "npm") {
         const client = join(directory, "dist/client");
         await mkdir(client, { recursive: true });
@@ -397,6 +401,25 @@ test("M30 and M32 collect emits only the current run's manifest and truthful no-
   assert.equal(await readFile(env.GITHUB_OUTPUT, "utf8"), `artifact=${artifact}\n`);
   assert.match(await readFile(env.GITHUB_STEP_SUMMARY, "utf8"), /Nothing was recorded durably/);
   assert.equal(fixture.storageReads, 0);
+});
+
+test("publisher validates the rendered site before writing the build receipt", async t => {
+  const { directory, path, fixture, step } = await publisherFixture(t);
+  await step("collect");
+  await step("build");
+  assert.deepEqual(fixture.commands, [
+    ["npm", "run", "build:check"],
+    ["node", join(directory, "scripts/check-site.mjs")],
+  ]);
+  assert.ok(JSON.parse(await readFile(path("validated-build.json"))).buildDigest);
+});
+
+test("publisher propagates a site check failure and leaves no build receipt", async t => {
+  const { path, fixture, step } = await publisherFixture(t);
+  await step("collect");
+  fixture.checkError = new Error("fixture site check failed");
+  await assert.rejects(step("build"), fixture.checkError);
+  await assert.rejects(readFile(path("validated-build.json")), { code: "ENOENT" });
 });
 
 test("M31, M33 and M34 build and promotion enforce the seal, checkout, bytes and marker", async t => {
@@ -488,6 +511,11 @@ test("M23 and M25 Cloudflare adapter uploads only an inactive version, switches 
   calls.length = 0;
   active.versions[0].percentage = 50;
   await assert.rejects(api.active(), /at 100 percent/);
+  assert.deepEqual(calls.map(([, method]) => method), ["GET"]);
+  calls.length = 0;
+  active.versions[0].percentage = 100;
+  active.versions.push({ version_id: uuid(3), percentage: 0 });
+  await assert.rejects(api.active(), /single active Cloudflare Worker version/);
   assert.deepEqual(calls.map(([, method]) => method), ["GET"]);
   for (const wrong of [{ manifestDigest: sha }, { generation: 8 }]) {
     calls.length = 0;

@@ -3,5 +3,5 @@
   "scope": "site publisher",
   "correction": "Exercise stale, foreign, split, ambiguous, and marker failure paths against fake APIs and verify traffic calls and stored intent.",
   "evidence": "Product-owned pages plan P2-S2a, review round 2 blocker B3 at 7dbca82.",
-  "promoted_to": ""
+  "promoted_to": "scripts/test/site-publisher.test.mjs"
 }

@@ -238,6 +238,16 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
     /\/updex must not say that Updex has no rollback command/);
   await mutate("B8", guide, addClaim("The update timer is off by default."),
     /\/updex must not say that the update timer is off by default/);
+  const fallback = join(built, "docs/tools/updex/index.html");
+  await mutate("B8 fallback", fallback, addClaim("Updex has no rollback command."),
+    /\/docs\/tools\/updex must not say that Updex has no rollback command/);
+  await mutate("B8 fallback", fallback, addClaim("The update timer is off by default."),
+    /\/docs\/tools\/updex must not say that the update timer is off by default/);
+  await mutate("Extension Sources", catalog, html => {
+    const withoutSync = html.replace(/href="https:\/\/github\.com\/frostyard\/frostyard-org\/blob\/[0-9a-f]{40}\/scripts\/sync-extensions\.mjs"/g, 'href="/docs/sysexts/"');
+    assert.notEqual(withoutSync, html, "Fixture must contain the pinned sync citation");
+    return withoutSync;
+  }, /\/docs\/sysexts Sources must cite the catalog sync script/);
 
   await withChangedFile(catalog, html => html.replace(
     /\/blob\/28f1b87e4102cb3654af51e268d60f49205203d6\/docs\/specs\/cli-reference\.md/g,
