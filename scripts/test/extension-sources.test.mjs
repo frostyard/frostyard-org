@@ -148,6 +148,7 @@ test("an api contents citation without a ref is a moving citation", () => {
 
 test("alternate forms with a full commit are still not the required evidence", () => {
   const forms = [
+    [`http://github.com/frostyard/frostyard-org/blob/${sha}/src/data/extensions.json`, "blob"],
     [`https://github.com/frostyard/frostyard-org/raw/${sha}/src/data/extensions.json`, "raw"],
     [`https://github.com/frostyard/frostyard-org/blame/${sha}/src/data/extensions.json`, "blame"],
     [`https://raw.githubusercontent.com/frostyard/frostyard-org/${sha}/src/data/extensions.json`, "raw"],

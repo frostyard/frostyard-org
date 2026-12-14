@@ -79,9 +79,9 @@ field or enum value is a new version in a new file.
   resolve the site's trusted dependencies.
 - Count evaluated products, fixtures and checked files in compatibility
   evidence. Check both empty enrollment and a held promotion.
-- Test the extension Sources check at the assembled-site CLI. Require the
-  checked route count and show that removing the call, running it only for the
-  first route, or disabling the index's sync requirement fails a test.
+- Test the extension Sources check offline at the assembled-site CLI. Require
+  the checked route count and show that a commented-out, dead, missing or
+  first-route-only call, or disabling the index's sync requirement, fails a test.
   Exercise the missing sync link with a valid snapshot pin. Use the real CLI
   without a separate mode or a source-text call-site check.
 - Check visible Updex citation text against its release or commit, retaining
