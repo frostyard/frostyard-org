@@ -207,7 +207,8 @@ copy to make the check pass.
 pull request, each push to `main`, and nightly at 02:23 UTC. All 3 events use
 the same unconditional `ci` job, read-only contents permission and no secrets.
 On a pull request, `BASE` is the PR base SHA. Push and scheduled runs leave
-`BASE` empty, so they omit only the optional corrections comparison.
+`BASE` empty, so both the optional corrections comparison and the product-page
+rules pin guard run only when `BASE` is set.
 
 The separate weekly `stats-rebuild.yml` workflow starts a statistics
 rebuild through a credentialed deployment hook. It is not the nightly

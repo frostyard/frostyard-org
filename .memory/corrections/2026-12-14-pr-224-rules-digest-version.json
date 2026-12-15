@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-14",
+  "scope": "Product-page rules pin",
+  "correction": "Bump the product-page rules version whenever the pinned rulesDigest changes, and guard the pin against BASE so a digest change at the same rulesVersion fails make ci.",
+  "evidence": "frostyard/frostyard-org#224, cross-review of head a1ec369",
+  "promoted_to": "scripts/check-product-page-rules.mjs"
+}

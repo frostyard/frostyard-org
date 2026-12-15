@@ -26,6 +26,7 @@ check-snapshots:
 ## check: the developer gate; the repository has no formatter, so it is verify
 check: verify
 
-## ci: verify, plus the append-only corrections check against BASE when BASE is set
+## ci: verify, plus the append-only corrections check and rules pin guard against BASE when BASE is set
 ci: verify
 	@if [ -n "$(BASE)" ]; then node scripts/check-corrections.mjs --base "$(BASE)"; fi
+	@if [ -n "$(BASE)" ]; then node scripts/check-product-page-rules.mjs --base "$(BASE)"; fi
