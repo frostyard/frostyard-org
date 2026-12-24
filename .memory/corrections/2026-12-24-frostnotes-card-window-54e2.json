@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-24",
+  "scope": "Frostnotes landing card",
+  "correction": "When changing a product card, check its existing feature claims against the app guide. Frostnotes syncs notes in the background and has no desktop window or app-grid entry.",
+  "evidence": "Delivery desk 034 review of 10b23b7e: the docs landing card called Frostnotes a desktop app while the Frostnotes guide said it has no desktop window or app-grid entry.",
+  "promoted_to": ""
+}
