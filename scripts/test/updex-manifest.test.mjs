@@ -25,8 +25,8 @@ const verifiedCommit = "28f1b87e4102cb3654af51e268d60f49205203d6";
 const expectedPins = ["/docs", "/docs/sysexts", ...[
   "1password", "1password-cli", "bitwarden", "chatgpt", "claude-desktop", "code-server",
   "coder", "debdev", "dev", "docker", "edge", "gitdesktop", "github-copilot", "himmelblau",
-  "incus", "k3s", "lemonade", "localsend", "lodge", "maild", "manage", "moonlight",
-  "nix", "notesd", "obsidian", "paseo", "podman", "porterd", "sunshine", "tailscale",
+  "incus", "k3s", "lemonade", "localsend", "manage", "moonlight",
+  "nix", "notesd", "obsidian", "paseo", "podman", "sunshine", "tailscale",
   "voxtype", "vscode",
 ].map(name => `/docs/sysexts/${name}`)].sort();
 
@@ -121,7 +121,7 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
   const assembled = await assembleReleasedSite(updated, options);
   const latestGate = gate(assembled);
   assert.equal(latestGate.status, 0, latestGate.stderr);
-  assert.match(latestGate.stdout, /^Checked 34 verified Updex pins and 3 current Updex label locations\.$/m);
+  assert.match(latestGate.stdout, /^Checked 31 verified Updex pins and 3 current Updex label locations\.$/m);
   t.diagnostic(`B6: ${latestGate.stdout.trim()}`);
   assert.match(await landing(assembled), new RegExp(`/tree/${next.commit}`));
 
@@ -150,12 +150,12 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
   const report = drift.stdout.split("Route  Verified  Selected  Owner  Status\n");
   assert.equal(report.length, 2, drift.stdout);
   const rows = report[1].trim().split("\n").slice(0, -1).sort();
-  assert.equal(expectedPins.length, 34);
+  assert.equal(expectedPins.length, 31);
   assert.deepEqual(rows, expectedPins.map(route => `${route}  v2.4.1  v2.4.2  frostyard/frostyard-org  BEHIND`));
   const ordinaryDrift = command("check-release-drift", null, ["--import", preload]);
   assert.equal(ordinaryDrift.status, 1, ordinaryDrift.stderr);
   assert.match(ordinaryDrift.stdout, /legacy release lookup https:\/\/api\.github\.com\/repos\/frostyard\/updex\/releases\/latest/);
-  t.diagnostic("B5: from outside the checkout, drift returned the exact 34 unique assembled pin rows. Ordinary drift used the Updex GitHub lookup.");
+  t.diagnostic("B5: from outside the checkout, drift returned the exact 31 unique assembled pin rows. Ordinary drift used the Updex GitHub lookup.");
 
   await withChangedFile(join(assembled, "src/content/docs/docs/tools/firn.md"),
     text => text.replace(/(repo: frostyard\/firn\n  tag: )v[0-9.]+/, "$1v88.0.0"), () => {
@@ -204,10 +204,12 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
   await mutate("B2", status, html => addClaim('<a href="/privacy">Privacy in the body</a>')(
     html.replace('href="/privacy"', 'href="/"')),
     /\/updex\/status must link \/privacy beside the Starlight footer/);
+  await mutate("Retired redirect", join(built, "_redirects"), text => text.replace("/docs/apps/frostread/ /retired/ 301", "/docs/apps/frostread/ /frostmail/ 301"),
+    /\/docs\/apps\/frostread\/ must redirect straight to \/retired\//);
   // Make the retired path resolvable to isolate the editorial link check.
   await mkdir(join(built, "docs/apps/frostread"));
   await mutate("B2", status, addClaim('<a href="/docs/apps/frostread/">Retired guide</a>'),
-    /\/updex\/status must not link the removed guide \/docs\/apps\/frostread\//);
+    /\/updex\/status\/index\.html must not link the removed guide \/docs\/apps\/frostread\//);
   await mutate("B2", status, addClaim("See T9876 for more."),
     /\/updex\/status must not name an internal planning ID/);
 

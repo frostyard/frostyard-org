@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-24",
+  "scope": "Frostmail privacy disclosures for shipped modes",
+  "correction": "Taking an install guide or product listing off the site does not end privacy disclosures for a mode that a shipped release still offers. Scope the local claims and retain version-scoped host storage, sharing, and deletion details.",
+  "evidence": "Delivery desk 034 review of 22b2f961: Frostmail v0.13.0 cmd/frostmail-wails/frontend/src/app/FirstRun.tsx and packaging/flatpak/frostmail.sh still offer Lodge mode; docs/specs/lodge-app.md documents storage and scoped agent access.",
+  "promoted_to": ""
+}

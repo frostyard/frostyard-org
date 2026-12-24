@@ -4,3 +4,19 @@
 # A 200 rule serves the target page without a redirect.
 /privacy /privacy/ 200
 /frostmail /frostmail/ 200
+
+# Retired app and server guides, including both forms of old bookmarks.
+/docs/apps/frostmarks /retired/ 301
+/docs/apps/frostmarks/ /retired/ 301
+/docs/apps/frostread /retired/ 301
+/docs/apps/frostread/ /retired/ 301
+/docs/apps/lodge /retired/ 301
+/docs/apps/lodge/ /retired/ 301
+/docs/apps/porter /retired/ 301
+/docs/apps/porter/ /retired/ 301
+/docs/sysexts/lodge /retired/ 301
+/docs/sysexts/lodge/ /retired/ 301
+/docs/sysexts/maild /retired/ 301
+/docs/sysexts/maild/ /retired/ 301
+/docs/sysexts/porterd /retired/ 301
+/docs/sysexts/porterd/ /retired/ 301

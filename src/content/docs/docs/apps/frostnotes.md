@@ -12,6 +12,8 @@ you host. You do not need a hub for local use.
 
 ## Status
 
+**Frostnotes is retiring.** This guide stays available for existing installs.
+
 Frostnotes is pre-release. The latest release is v0.9.0. The Linux Flatpak
 includes `notesd` and `notesctl`. It has no desktop window or app-grid entry.
 
@@ -81,9 +83,7 @@ has not been tested with a published lodge release. For how a hub works, see
 
 ## See also
 
-- [lodge](/docs/apps/lodge/)
 - [Frostmail](/docs/apps/frostmail/)
-- [Porter](/docs/apps/porter/)
 - [nsl](/docs/tools/nsl/)
 
 ## Sources

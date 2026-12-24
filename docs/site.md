@@ -38,6 +38,7 @@ redirect in `astro.config.mjs`.
 | `src/pages/snow.astro` | `/snow/` | The general-purpose GNOME desktop. |
 | `src/pages/snowfield.astro` | `/snowfield/` | The GNOME desktop for Microsoft Surface. |
 | `src/pages/sundog.astro` | `/sundog/` | The bootc-only KDE Plasma desktop. |
+| `src/pages/retired.astro` | `/retired/` | Notice for retired apps and server add-ons. |
 | `src/pages/floe.astro` | `/floe/` | The headless server image. |
 | `src/pages/install.astro` | `/install/` | The bootc-first Firn installation path. |
 | `src/pages/why-atomic.astro` | `/why-atomic/` | The atomic model and supported workload boundaries. |
@@ -62,16 +63,13 @@ redirect in `astro.config.mjs`.
 | `src/content/docs/docs/sysexts/debdev.mdx` | `/docs/sysexts/debdev/` | The Debian development extension. |
 | `src/content/docs/docs/sysexts/dev.mdx` | `/docs/sysexts/dev/` | The Dev tools extension. |
 | `src/content/docs/docs/sysexts/docker.mdx` | `/docs/sysexts/docker/` | The Docker CE extension. |
-| `src/content/docs/docs/sysexts/maild.mdx` | `/docs/sysexts/maild/` | The Frostmail maild extension. |
 | `src/content/docs/docs/sysexts/notesd.mdx` | `/docs/sysexts/notesd/` | The Frostnotes notesd extension. |
 | `src/content/docs/docs/sysexts/himmelblau.mdx` | `/docs/sysexts/himmelblau/` | The Himmelblau extension. |
 | `src/content/docs/docs/sysexts/incus.mdx` | `/docs/sysexts/incus/` | The Incus extension. |
 | `src/content/docs/docs/sysexts/k3s.mdx` | `/docs/sysexts/k3s/` | The k3s Kubernetes extension. |
 | `src/content/docs/docs/sysexts/lemonade.mdx` | `/docs/sysexts/lemonade/` | The Lemonade extension. |
-| `src/content/docs/docs/sysexts/lodge.mdx` | `/docs/sysexts/lodge/` | The lodge extension. |
 | `src/content/docs/docs/sysexts/nix.mdx` | `/docs/sysexts/nix/` | The Nix package manager extension. |
 | `src/content/docs/docs/sysexts/podman.mdx` | `/docs/sysexts/podman/` | The Podman + Distrobox extension. |
-| `src/content/docs/docs/sysexts/porterd.mdx` | `/docs/sysexts/porterd/` | The Porter porterd extension. |
 | `src/content/docs/docs/sysexts/sunshine.mdx` | `/docs/sysexts/sunshine/` | The Sunshine extension. |
 | `src/content/docs/docs/sysexts/tailscale.mdx` | `/docs/sysexts/tailscale/` | The Tailscale extension. |
 | `src/content/docs/docs/sysexts/1password.mdx` | `/docs/sysexts/1password/` | The 1Password desktop extension. |
@@ -96,9 +94,6 @@ redirect in `astro.config.mjs`.
 | `src/content/docs/docs/tools/intuneme.md` | `/docs/tools/intuneme/` | intuneme: install, enrollment, daily use, upgrade, and removal. |
 | `src/content/docs/docs/apps/frostmail.md` | `/docs/apps/frostmail/` | Frostmail: where it runs, what works now, its limits, and deep links to its docs. |
 | `src/content/docs/docs/apps/frostnotes.md` | `/docs/apps/frostnotes/` | Frostnotes: where it runs, what is built, its limits, and deep links to its docs. |
-| `src/content/docs/docs/apps/lodge.md` | `/docs/apps/lodge/` | lodge: building it from source, installing it on a host, adding apps, agent tokens, and inference providers. |
-| `src/content/docs/docs/apps/porter.md` | `/docs/apps/porter/` | Porter: installing it on lodge's host, chat, routines, and what it can and cannot do. |
-| `src/content/docs/docs/apps/frostmarks.md` | `/docs/apps/frostmarks/` | frostmarks: install, update, and import browser bookmarks. |
 | `src/content/docs/docs/tools/clix.md` | `/docs/tools/clix/` | clix: add or upgrade the Go CLI scaffolding module. |
 | `src/content/docs/docs/tools/std.md` | `/docs/tools/std/` | std: add or upgrade the shared Go module. |
 

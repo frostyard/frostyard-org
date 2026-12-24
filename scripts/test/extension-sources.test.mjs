@@ -200,7 +200,7 @@ test("the route list covers every local docs page that cites the catalog in Sour
       }
     }
   }
-  assert.ok(cited >= 20, `expected the docs tree to cite the catalog, found ${cited}`);
+  assert.equal(cited, 19, "expected 18 catalog snapshot citations and one sync citation");
   assert.deepEqual([...new Set(snapshotRoutes.map(entry => entry.route))].sort(), [...extensionCatalogRoutes].sort());
   assert.deepEqual([...new Set(syncRoutes.map(entry => entry.route))], ["/docs/sysexts"]);
 });

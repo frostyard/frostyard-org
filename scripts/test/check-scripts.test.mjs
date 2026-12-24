@@ -33,6 +33,8 @@ async function copyProseCheck(root) {
 async function copySiteCheck(root) {
   const scriptsDir = await copyScripts(root, [
     "check-site.mjs",
+    "extension-versions.mjs",
+    "lib/extension-catalog.mjs",
     "lib/problem-page-checks.mjs",
     "lib/site-files.mjs",
     "lib/release-drift.mjs",

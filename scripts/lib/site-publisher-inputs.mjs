@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { digest, json } from "../../packages/product-pages/release-snapshots.mjs";
 import { validateStats } from "../../src/lib/problem-stats.mjs";
-import { indexUrl, publishedExtensions } from "./extension-catalog.mjs";
+import { indexUrl, publishedExtensions, withoutRetiredExtensions } from "./extension-catalog.mjs";
 import { source, publishedStats } from "../sync-problem-stats.mjs";
 import { verifiedBytes } from "./site-publisher-storage.mjs";
 
@@ -51,7 +51,11 @@ export async function publisherInputs(root, { request = fetch, now, storage }) {
   async function refresh(name, prior) {
     const collector = collectors[name];
     const fallback = prior ? await verifiedBytes(storage, prior.digest) : await readFile(join(root, inputPaths[name]));
-    const previous = JSON.parse(fallback);
+    const saved = JSON.parse(fallback);
+    // A saved catalog may predate the retirement. Project it to the current
+    // public list before using it, without changing its observation time.
+    const previous = name === "catalog" ? withoutRetiredExtensions(saved) : saved;
+    const filtered = previous !== saved;
     let previousContent;
     try {
       previousContent = json(canonical(collector.content(previous)));
@@ -59,9 +63,9 @@ export async function publisherInputs(root, { request = fetch, now, storage }) {
       // A site/schema change may invalidate the old bytes. Only a fresh valid
       // refresh can proceed in that case.
     }
-    let bytes = fallback;
+    let bytes = filtered ? json(previous) : fallback;
     let snapshot = previous;
-    let outcome = "unchanged";
+    let outcome = filtered ? "removed retired extensions from saved snapshot" : "unchanged";
     try {
       const incoming = await collector.fetch();
       const content = json(canonical(collector.content(incoming)));
