@@ -39,7 +39,7 @@ export async function readUpdexPins(root) {
     const sentence = landing ? `was verified against Updex ${verified}` : `This guide follows Updex ${verified}`;
     pins.set(route, { route, owner: "frostyard/frostyard-org", verified, commit, sentence });
   }
-  assert.equal(pins.size, 34, "The docs landing page and all 33 Updex extension guides must be tracked.");
+  assert.equal(pins.size, 31, "The docs landing page and all 30 Updex extension guides must be tracked.");
   for (const required of ["/docs/sysexts", "/docs/sysexts/manage"]) {
     assert(pins.has(required), `${required} must have a verified Updex pin.`);
   }

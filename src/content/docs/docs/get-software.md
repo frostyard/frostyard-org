@@ -47,11 +47,9 @@ update setting, which is off by default.
   On Sundog, the app store is Discover: Sundog turns off Bazaar's background
   service.
 - Frostyard's own Flatpak remote has 3 apps: [Igloo](/docs/tools/igloo/),
-  [Frostnotes](/docs/apps/frostnotes/), and [Frostmail](/docs/apps/frostmail/).
+  [Frostnotes (retiring)](/docs/apps/frostnotes/), and [Frostmail](/docs/apps/frostmail/).
   Add it as a user remote. Each page has the steps. Their runtimes come from
   Flathub.
-- Frostnotes and Frostmail work on their own, without lodge. You
-  opt into lodge for each app.
 - Some desktop apps are system extensions in the catalog instead, for example
   Visual Studio Code and 1Password. See the
   [catalog](/docs/sysexts/).

@@ -7,10 +7,9 @@ import { pathToFileURL } from "node:url";
 
 const repository = "https://repository.frostyard.org/ext/";
 
-// A published index as the live repository serves it: active extensions, the
-// retired readd, and the retired pilothouse, one name per line with stray
-// whitespace on some lines.
-const index = "1password\r\nnotesd\r\n readd \r\n docker\r\npilothouse\r\npodman\r\n";
+// The old index can still list retired components alongside active ones.
+const retired = ["frostmarks", "lodge", "maild", "pilothouse", "porterd", "readd"];
+const index = ["1password", "notesd", " docker", "podman", ...retired, ""].join("\r\n");
 const sums = {
   "1password": [
     "abc  1password_8.12.44+r1_amd64.raw.zst",
@@ -28,7 +27,7 @@ const sums = {
 
 // Run the real generator in a disposable copy, so the tracked snapshot is
 // never rewritten.
-async function generate(t, feed) {
+async function generate(t, feed, requested = []) {
   const root = await mkdtemp(join(tmpdir(), "sync-extensions-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const script = join(root, "scripts", "sync-extensions.mjs");
@@ -37,6 +36,7 @@ async function generate(t, feed) {
     await copyFile(new URL(`../${name}`, import.meta.url), join(root, "scripts", name));
   }
   t.mock.method(globalThis, "fetch", async (url) => {
+    requested.push(String(url));
     if (url === `${repository}index`) return new Response(feed);
     const name = String(url).slice(repository.length).replace(/\/SHA256SUMS$/, "");
     const body = sums[name];
@@ -46,12 +46,14 @@ async function generate(t, feed) {
   return JSON.parse(await readFile(join(root, "src", "data", "extensions.json"), "utf8"));
 }
 
-test("sync omits retired readd and pilothouse while retaining the active extensions", async (t) => {
-  const snapshot = await generate(t, index);
+test("sync omits retired components while retaining notesd and other active extensions", async (t) => {
+  const requested = [];
+  const snapshot = await generate(t, index, requested);
   const names = snapshot.extensions.map((entry) => entry.name);
   assert.deepEqual(names, ["1password", "notesd", "docker", "podman"]);
-  assert.ok(!names.includes("readd"), "sync must omit the retired readd extension.");
-  assert.ok(!names.includes("pilothouse"), "sync must omit the retired pilothouse extension.");
+  for (const name of retired) {
+    assert.ok(!requested.includes(`${repository}${name}/SHA256SUMS`), `sync must not fetch checksums for ${name}`);
+  }
   assert.deepEqual(snapshot.extensions, [
     { name: "1password", label: "1Password desktop", version: "8.12.48+r3" },
     { name: "notesd", label: "Frostnotes notesd", version: "0.4.0" },

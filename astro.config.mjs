@@ -38,16 +38,13 @@ export default defineConfig({
                 { label: "Debian development", slug: "docs/sysexts/debdev" },
                 { label: "Dev tools", slug: "docs/sysexts/dev" },
                 { label: "Docker", slug: "docs/sysexts/docker" },
-                { label: "Frostmail maild", slug: "docs/sysexts/maild" },
-                { label: "Frostnotes notesd", slug: "docs/sysexts/notesd" },
+                { label: "Frostnotes notesd (retiring)", slug: "docs/sysexts/notesd" },
                 { label: "Himmelblau", slug: "docs/sysexts/himmelblau" },
                 { label: "Incus", slug: "docs/sysexts/incus" },
                 { label: "K3s", slug: "docs/sysexts/k3s" },
                 { label: "Lemonade", slug: "docs/sysexts/lemonade" },
-                { label: "lodge", slug: "docs/sysexts/lodge" },
                 { label: "Nix", slug: "docs/sysexts/nix" },
                 { label: "Podman + Distrobox", slug: "docs/sysexts/podman" },
-                { label: "Porter porterd", slug: "docs/sysexts/porterd" },
                 { label: "Sunshine", slug: "docs/sysexts/sunshine" },
                 { label: "Tailscale", slug: "docs/sysexts/tailscale" },
               ],
@@ -76,11 +73,8 @@ export default defineConfig({
         {
           label: "Apps",
           items: [
-            { label: "frostmarks", slug: "docs/apps/frostmarks" },
             { label: "Frostmail", slug: "docs/apps/frostmail" },
-            { label: "Frostnotes", slug: "docs/apps/frostnotes" },
-            { label: "lodge", slug: "docs/apps/lodge" },
-            { label: "Porter", slug: "docs/apps/porter" },
+            { label: "Frostnotes (retiring)", slug: "docs/apps/frostnotes" },
           ],
         },
         {
@@ -107,8 +101,6 @@ export default defineConfig({
   ],
   redirects: {
     "/cayo": { status: 301, destination: "/floe" },
-    // frostread is retired: lodge's page says so, and the manage page has the removal steps.
-    "/docs/apps/frostread": { status: 301, destination: "/docs/apps/lodge/" },
     "/docs/sysexts/readd": { status: 301, destination: "/docs/sysexts/manage/" }
   }
 });

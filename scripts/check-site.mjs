@@ -7,6 +7,7 @@ import { checkPrivacyPage, checkPublicBugReports, checkStatsPage } from "./lib/p
 import { htmlFiles, pageName, textOf } from "./lib/site-files.mjs";
 import { assertReleaseSentence, readFollows } from "./lib/release-drift.mjs";
 import { assertCurrentUpdexRelease, countAnchorHref, hasAnchorHref, repogenLinkProblems, sectionHtml, splitReleasePage } from "./lib/release-page-checks.mjs";
+import { isRetiredExtension } from "./lib/extension-catalog.mjs";
 import { checkExtensionSources } from "./lib/extension-sources.mjs";
 import { readReleasedProduct, UPDEX } from "./lib/released-product.mjs";
 import { checkSnowDesktopControls } from "./lib/snow-desktop-checks.mjs";
@@ -94,6 +95,12 @@ function assertOneAnchor(html, href, label) {
   assert(found === 1, `${label} must carry exactly 1 anchor to ${href}; found ${found}.`);
 }
 
+const retiredRoutes = [
+  "/docs/apps/frostmarks", "/docs/apps/frostread", "/docs/apps/lodge", "/docs/apps/porter",
+  "/docs/sysexts/lodge", "/docs/sysexts/maild", "/docs/sysexts/porterd",
+];
+const removedGuidePaths = new Set([...retiredRoutes, "/docs/sysexts/readd"]);
+
 const docsRoutes = [
   "/docs",
   "/docs/images/snow",
@@ -127,22 +134,16 @@ const docsRoutes = [
   "/docs/sysexts/himmelblau",
   "/docs/sysexts/lemonade",
   "/docs/sysexts/localsend",
-  "/docs/sysexts/lodge",
-  "/docs/sysexts/maild",
   "/docs/sysexts/moonlight",
   "/docs/sysexts/notesd",
   "/docs/sysexts/obsidian",
   "/docs/sysexts/paseo",
   "/docs/sysexts/podman",
-  "/docs/sysexts/porterd",
   "/docs/sysexts/sunshine",
   "/docs/sysexts/voxtype",
   "/docs/tools/updex",
   "/docs/apps/frostmail",
   "/docs/apps/frostnotes",
-  "/docs/apps/lodge",
-  "/docs/apps/porter",
-  "/docs/apps/frostmarks",
   "/docs/tools/clix",
   "/docs/tools/std",
   "/docs/tools/nsl",
@@ -223,6 +224,7 @@ for (const file of files) {
         throw new Error(`${page} links to missing internal route ${href}.`);
       });
     }
+    assert(!removedGuidePaths.has(href.replace(/\/$/, "")), `${page} must not link the removed guide ${href}.`);
   }
 }
 
@@ -264,9 +266,24 @@ if (selectedUpdex) {
 const redirects = await readFile(new URL("_redirects", dist), "utf8");
 assert(/^\/cayo\s+\/floe\s+301$/m.test(redirects), "/cayo must remain a permanent redirect to /floe.");
 
-// frostread is retired (lodge#80, porter#51): its 2 guides are gone, their
-// routes send the reader on, and no docs page links them.
-assert(/^\/docs\/apps\/frostread\/?\s+\/docs\/apps\/lodge\/\s+301$/m.test(redirects), "/docs/apps/frostread must redirect permanently to /docs/apps/lodge/.");
+const redirectRules = redirects.split(/\r?\n/).map(line => line.trim().split(/\s+/));
+for (const route of retiredRoutes) {
+  await access(routeFile(route)).then(() => {
+    throw new Error(`${route} still has a built page.`);
+  }, error => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  for (const source of [route, `${route}/`]) {
+    const rules = redirectRules.filter(([from]) => from === source);
+    assert(rules.length === 1 && rules[0].slice(1).join(" ") === "/retired/ 301", `${source} must redirect straight to /retired/ with status 301.`);
+  }
+}
+const retiredPage = await readRoute("/retired");
+const retiredText = textOf(retiredPage);
+for (const name of ["Lodge", "Porter", "Frostmarks", "Frostread", "Frostmail server add-on"]) {
+  assert(retiredText.includes(name), `/retired/ must name ${name}.`);
+}
+assert(hasAnchorHref(retiredPage, "/frostmail/") && hasAnchorHref(retiredPage, "/docs/apps/frostnotes/"), "/retired/ must link the remaining Frostmail and Frostnotes guides.");
 assert(/^\/docs\/sysexts\/readd\/?\s+\/docs\/sysexts\/manage\/\s+301$/m.test(redirects), "/docs/sysexts/readd must redirect permanently to /docs/sysexts/manage/.");
 
 // Google's OAuth branding check for Frostmail fetches the home page and the
@@ -293,14 +310,12 @@ assert(sitePrivacy.includes('href="mailto:privacy@frostyard.org"'), "/privacy mu
 // Cross-review of frostyard-org#113: the delete steps must cover every
 // install and its keyring namespace, account removal must not promise to
 // remove everything, and the 0600 mode holds on Unix only.
-for (const step of ["Quit Frostmail, and keep it closed until you finish", "Then stop maild,", "flatpak kill org.frostyard.Frostmail", "systemctl --user disable --now maild.service", "mailctl shutdown", "maild -autostart off", "secret-tool clear application org.frostyard.Frostmail", "secret-tool clear application frostmail", "/var/lib/frostmail", "/var/cache/frostmail", "%LOCALAPPDATA%\\Frostmail\\Data"]) {
+for (const step of ["Quit Frostmail, and keep it closed until you finish", "Then stop maild,", "flatpak kill org.frostyard.Frostmail", "systemctl --user disable --now maild.service", "mailctl shutdown", "secret-tool clear application org.frostyard.Frostmail", "secret-tool clear application frostmail"]) {
   assert(sitePrivacyText.includes(step), `/privacy must give the delete step "${step}" (Frostmail v0.7.0 keeps data and secrets there).`);
 }
 assert(sitePrivacyText.includes("The message files in the data folder, the cache, and the names and organizations in the People list can stay."), "/privacy must say what an account removal leaves (Frostmail v0.7.0 DeleteAccount removes no blob and no people row).");
-// Owner review of frostyard-org#113: an agent token can change data with
-// ;write and send mail with ;send, and no Frostmail release ships a Frostyard
-// Google client yet (Frostmail v0.7.0 docs/specs/lodge-app.md, internal/oauth/oauth.go).
-assert(sitePrivacyText.includes("A token with the ;write scope also lets the agent flag and move messages, write drafts, create and complete tasks, and set Remind Me.") && sitePrivacyText.includes("A token with the ;send scope also lets it send a draft.") && sitePrivacyText.includes("Porter, the lodge assistant, gets a ;write token"), "/privacy must say what an agent token with ;write and ;send can do, and that Porter has ;write.");
+assert(sitePrivacyText.includes("Frostmail running locally on Linux"), "/privacy must scope its Frostmail policy to local Linux use.");
+assert(!/\b(?:Windows|lodge|Porter)\b|secrets\.dpapi|secrets\.sealed/i.test(sitePrivacyText), "/privacy must not advertise retired Frostmail platforms or server access.");
 // Extra cross-review of frostyard-org#113 at 912855f: the remote fetcher
 // follows redirects without the tracker check (Frostmail v0.7.0
 // internal/render/remote.go CheckRedirect), so the page must not promise that
@@ -312,7 +327,7 @@ assert(sitePrivacyText.includes("but it does not check the target of a redirect"
 assert(sitePrivacyText.includes("Google shows the app name of that project's OAuth consent screen") && sitePrivacyText.includes("It does not show the name of the OAuth client.") && sitePrivacyText.includes("the app name of your own OAuth consent screen") && !sitePrivacyText.includes("name of your own Google client"), "/privacy must say that Google shows the consent screen's app name, not the OAuth client's name.");
 assert(!sitePrivacyText.includes("not Frostmail, at sign-in"), "/privacy must not say that Google never shows Frostmail: Google shows the app name that the user set in their own project.");
 assert(sitePrivacyText.includes("No Frostmail release includes a Frostyard Google client yet."), "/privacy must not imply that a Frostyard Google client ships today: users of Frostmail v0.7.0 sign in with their own client.");
-assert(sitePrivacyText.includes("On Linux, only your user can read it (mode 0600).") && !sitePrivacyText.includes("readable only by your user"), "/privacy must limit the 0600 promise of secrets.json to Linux (Windows checks no mode).");
+assert(sitePrivacyText.includes("On Linux, only your user can read it (mode 0600).") && !sitePrivacyText.includes("readable only by your user"), "/privacy must limit the 0600 promise of secrets.json to Linux.");
 assert(sitePrivacy.includes('<link rel="canonical" href="https://frostyard.org/privacy">'), "/privacy must name https://frostyard.org/privacy as its canonical URL.");
 const frostmailFollows = readFollows(await readFile(new URL("src/content/docs/docs/apps/frostmail.md", buildRoot), "utf8"));
 assert(frostmailFollows, "/frostmail release check requires follows metadata in src/content/docs/docs/apps/frostmail.md.");
@@ -320,8 +335,8 @@ const frostmailHome = await readRoute("/frostmail");
 assertReleaseSentence(frostmailHome, frostmailFollows, escapeHtml);
 const frostmailHomeText = textOf(frostmailHome);
 assert(frostmailHomeText.includes("The Linux Flatpak opens the Frostmail desktop client in a Wails window by default."), "/frostmail/ must name the Wails client as the Linux Flatpak default.");
-assert(frostmailHomeText.includes("no Windows installer ships in this release, and the installer build is suspended."), "/frostmail/ must say that no Windows installer ships in this release and that the installer build is suspended.");
-assert(frostmailHomeText.includes("frostyard-maild .deb for lodge hosts, not the desktop app."), "/frostmail/ must distinguish the server .deb from the desktop Flatpak.");
+assert(frostmailHomeText.includes("a desktop mail client for Linux"), "/frostmail/ must identify Frostmail as a Linux desktop mail client.");
+assert(!/\bWindows\b|frostyard-maild|nsgo-build-windows/i.test(frostmailHome), "/frostmail/ must not list retired Windows or server builds.");
 assert(/<h1[^>]*>Frostmail<\/h1>/.test(frostmailHome), "/frostmail/ must name the app Frostmail in its heading, as the OAuth consent screen does.");
 assert((frostmailHome.match(/href="\/privacy"/g) ?? []).length >= 2, "/frostmail/ must link the privacy policy at /privacy in its body, not only in the footer.");
 assert(frostmailHome.includes('href="/docs/apps/frostmail/#install"'), "/frostmail/ must link the install steps.");
@@ -367,23 +382,17 @@ for (const route of checkedDocsRoutes) {
     "/docs/sysexts/himmelblau/",
     "/docs/sysexts/lemonade/",
     "/docs/sysexts/localsend/",
-    "/docs/sysexts/lodge/",
-    "/docs/sysexts/maild/",
     "/docs/sysexts/moonlight/",
     "/docs/sysexts/notesd/",
     "/docs/sysexts/obsidian/",
     "/docs/sysexts/paseo/",
     "/docs/sysexts/podman/",
-    "/docs/sysexts/porterd/",
     "/docs/sysexts/sunshine/",
     "/docs/sysexts/voxtype/",
     "/docs/tools/updex/",
     "/docs/tools/apt-repository/",
     "/docs/apps/frostmail/",
     "/docs/apps/frostnotes/",
-    "/docs/apps/lodge/",
-    "/docs/apps/porter/",
-    "/docs/apps/frostmarks/",
     "/docs/tools/clix/",
     "/docs/tools/std/",
     "/docs/tools/nsl/",
@@ -874,29 +883,11 @@ assert(updexText.includes("PENDING REBOOT:"), "/docs/tools/updex must explain th
 assert(updex.includes("https://github.com/frostyard/updex/pull/481"), "/docs/tools/updex must link Updex PR #481.");
 assert(updexText.includes("From v2.2.0"), "/docs/tools/updex must name the v2.2.0 feature-name behavior.");
 
-for (const route of ["/docs/apps/frostmail/", "/docs/apps/frostnotes/", "/docs/apps/lodge/", "/docs/apps/porter/"]) {
+for (const route of ["/docs/apps/frostmail/", "/docs/apps/frostnotes/"]) {
   assert(docsLanding.includes(`href="${route}"`), `/docs must link to ${route}.`);
 }
 
 const lightPages = [
-  {
-    route: "lodge",
-    repo: "lodge",
-    sha: "bd6fa7b391d08ce0de44d80a875e4a386e415985",
-    install: "install",
-    canonical: "packaging/README.md",
-    sentence: "lodge is pre-release",
-    links: ["/docs/apps/porter/", "/docs/apps/frostnotes/", "/docs/apps/frostmail/", "/docs/tools/nsl/"],
-  },
-  {
-    route: "porter",
-    repo: "porter",
-    sha: "1f7185ff82a8d06097f31d20ef0e910a75008aef",
-    install: "install",
-    canonical: "docs/design/overview.md#operational-notes",
-    sentence: "Porter is pre-release",
-    links: ["/docs/apps/lodge/", "/docs/apps/frostnotes/", "/docs/apps/frostmail/", "/docs/tools/nsl/"],
-  },
   {
     route: "frostmail",
     repo: "frostmail",
@@ -904,7 +895,7 @@ const lightPages = [
     install: "install",
     canonical: "docs/design/desktop.md#installing-for-one-user",
     sentence: "Frostmail is pre-release",
-    links: ["/docs/apps/lodge/", "/docs/apps/frostnotes/", "/docs/apps/porter/", "/docs/tools/nsl/"],
+    links: ["/docs/apps/frostnotes/", "/docs/tools/nsl/"],
   },
   {
     route: "frostnotes",
@@ -913,7 +904,7 @@ const lightPages = [
     install: "install",
     canonical: "docs/development.md",
     sentence: "Frostnotes is pre-release",
-    links: ["/docs/apps/lodge/", "/docs/apps/frostmail/", "/docs/apps/porter/", "/docs/tools/nsl/"],
+    links: ["/docs/apps/frostmail/", "/docs/tools/nsl/"],
   },
 ];
 const lightHtml = {};
@@ -932,68 +923,7 @@ for (const page of lightPages) {
   }
   assert(!html.includes("data-code="), `${path} must not carry copied command blocks.`);
 }
-assert(lightHtml.lodge.text.includes("approve again each grant made before v0.5.1") && lightHtml.lodge.text.includes("v0.2.1 is a patch release") && lightHtml.lodge.text.includes("reach a contrast of 4.5:1") && lightHtml.lodge.text.includes("each migrate the database"), "/docs/apps/lodge must keep the text contrast of v0.3.0, the migrations of v0.4.0 and v0.5.1, and the new approval of grants made before v0.5.1.");
-assert(lightHtml.lodge.html.includes("https://github.com/frostyard/lodge/blob/main/docs/specs/shell.md#badges"), "/docs/apps/lodge must link the Badges spec.");
-const mailPlanStatus = ' href="https://github.com/frostyard/frostmail/blob/28b886a9972ab85dceafceabda7a63ef3b3ebecb/docs/plans/0011-m8-mail-in-lodge.md#L12-L27"';
-assert(lightHtml.lodge.sourcesHtml.includes(mailPlanStatus), "/docs/apps/lodge Sources must link pinned Plan 0011 lines 12–27.");
-assert(lightHtml.frostmail.bodyHtml.includes(mailPlanStatus), "/docs/apps/frostmail must link pinned Plan 0011 lines 12–27 before Sources.");
-assert(!/\shref="https:\/\/github\.com\/frostyard\/frostmail\/(?:blob|tree)\/df106558209fad29c63983710a1a646557064dd4\/docs\/plans\/0011-m8-mail-in-lodge\.md(?:[?#][^"]*)?"/.test(lightHtml.lodge.html), "/docs/apps/lodge must not link the obsolete Plan 0011 commit.");
-const appReleaseGuides = [
-  ["porter", "v0.4.1", "frostyard-porterd"],
-  ["frostmarks", "v0.2.1", "frostyard-frostmarks"],
-];
-for (const [app, tag, packageName] of appReleaseGuides) {
-  const route = `/docs/apps/${app}`;
-  const repo = `frostyard/${app}`;
-  const { bodyHtml } = lightHtml[app] ?? splitReleasePage(route, await readRoute(route));
-  const bodyText = textOf(bodyHtml);
-  assert(bodyText.includes(`The latest release is ${tag}.`), `${route} must render "The latest release is ${tag}." before Sources.`);
-  await readGuideFollows(app, tag);
-
-  const release = `https://github.com/${repo}/releases/tag/${tag}`;
-  const asset = `${packageName}_${tag.slice(1)}_amd64.deb`;
-  const attestation = `gh attestation verify ${asset} --repo ${repo}`;
-  assert(bodyHtml.includes(` href="${release}"`), `${route} must link ${release} before Sources.`);
-  assert(hasCode(bodyHtml, asset), `${route} must name ${asset} before Sources.`);
-  for (const [, linkedTag] of bodyHtml.matchAll(new RegExp(String.raw`\shref="https?://github\.com/${repo}/releases/tag/(v?\d+\.\d+\.\d+[^"/?#]*)`, "gi"))) {
-    assert(linkedTag === tag, `${route} links release ${linkedTag} before Sources; use ${tag}.`);
-  }
-  for (const [filename] of bodyHtml.matchAll(new RegExp(String.raw`\b${packageName}_\d+\.\d+\.\d+_amd64\.deb\b`, "g"))) {
-    assert(filename === asset, `${route} names ${filename} before Sources; use ${asset}.`);
-  }
-
-  if (app === "porter") {
-    assert(hasCode(bodyHtml, "dpkg -i"), `${route} must give the inline dpkg -i command for lodge's host.`);
-    assert(hasCode(bodyHtml, attestation), `${route} must give the inline attestation command for ${asset}.`);
-    const updateHtml = bodyHtml.split('<h2 id="update-and-roll-back"')[1]?.split(/<h2\b/)[0] ?? "";
-    assertSections(route, updateHtml, ["before-you-update-to-v040"]);
-    const update = textOf(updateHtml);
-    assert(update.includes("from a release older than v0.4.0 to v0.4.0 or later.") && update.includes("Porter stopped reading feeds in v0.4.0.") && /remove (?:"|&quot;)read(?:"|&quot;) from the apps list in \/etc\/porter\/porter\.json/.test(update), `${route} must keep the Read removal steps for upgrades from before v0.4.0.`);
-    assert(update.includes("take a rollback archive before the new .deb goes in"), `${route} must keep the rollback archive warning for lodge's host.`);
-    continue;
-  }
-
-  const local = bodyHtml.split('<h2 id="install-or-update-the-local-commands"')[1]?.split(/<h2\b/)[0];
-  const lodge = bodyHtml.split('<h2 id="install-or-update-on-lodge"')[1]?.split(/<h2\b/)[0];
-  assert(local && lodge, `${route} must render separate local command and lodge install headings.`);
-  const goInstalls = (text) => [...text.matchAll(/\bgo install github\.com\/frostyard\/frostmarks\/cmd\/(frostmarksd|marksctl)@(\S+)/g)];
-  const localPins = goInstalls(textOf(local));
-  for (const command of ["frostmarksd", "marksctl"]) {
-    assert(localPins.some(([, name, pin]) => name === command && pin === tag), `${route} local install must pin go install for ${command} to ${tag}.`);
-  }
-  for (const [, command, pin] of goInstalls(bodyText)) {
-    assert(pin === tag, `${route} pins go install for ${command} to ${pin}; use ${tag}.`);
-  }
-  assert(lodge.includes(`data-code="${attestation}"`), `${route} lodge install must give the attestation command for ${asset}.`);
-  assert(lodge.includes(' href="https://frostyard.github.io/frostmarks/guides/lodge/"'), `${route} lodge install must link the canonical Run on lodge guide.`);
-  assert(textOf(lodge).includes(`${tag} filename in place of the example filename`), `${route} lodge install must tell readers to substitute the ${tag} filename.`);
-  for (const [, filenameTag] of bodyText.matchAll(/\b(v?\d+\.\d+\.\d+) filename\b/g)) {
-    assert(filenameTag === tag, `${route} tells readers to use the ${filenameTag} filename; use ${tag}.`);
-  }
-  assert(/v0\.2\.0 introduced marksctl import\s*\./.test(bodyText), `${route} must keep the v0.2.0 bookmark import history.`);
-}
-assert(lightHtml.porter.html.includes("https://github.com/frostyard/porter/blob/main/docs/specs/routines.md#run-now"), "/docs/apps/porter must link Run now.");
-for (const [route, tag] of [["frostnotes", "v0.9.0"], ["frostmail", "v0.13.0"], ["lodge", "v0.7.1"]]) {
+for (const [route, tag] of [["frostnotes", "v0.9.0"], ["frostmail", "v0.13.0"]]) {
   const follows = await readGuideFollows(route, tag);
   assert(lightHtml[route].bodyText.includes(`The latest release is ${follows.tag}.`), `/docs/apps/${route} must render its follows version as the latest release before Sources.`);
 }
@@ -1006,67 +936,32 @@ const notesStatus = textOf(lightHtml.frostnotes.bodyHtml.split('<h2 id="status"'
 assert(/The Linux Flatpak includes notesd and notesctl\s*\. It has no desktop window or app-grid entry\./.test(notesStatus), "/docs/apps/frostnotes Status must describe the headless Flatpak.");
 assert(["frostyard-notesd_0.9.0_amd64.deb", "systemd units", "React web app for Notes in lodge", "does not install a desktop editor"].every(part => notesStatus.includes(part)) && /contains notesd\s*, notesctl\s*,/.test(notesStatus), "/docs/apps/frostnotes Status must distinguish the v0.9.0 server .deb and its contents from the Flatpak.");
 const notesHubInstall = textOf(lightHtml.frostnotes.bodyHtml.split('<h3 id="install-the-hub-on-lodges-host"')[1]?.split('<h2 id="documentation"')[0] ?? "");
-const lodgeStatus = textOf(lightHtml.lodge.bodyHtml.split('<h2 id="status"')[1].split('<h2 id="remove-frostread"')[0]);
-for (const [section, text] of [["/docs/apps/frostnotes hub installation", notesHubInstall], ["/docs/apps/lodge Status", lodgeStatus]]) {
-  // The article-body guard below rejects wait advice in both articles, including
-  // the old "No published lodge release can load the Notes editor" sentence.
-  assert(/keep notesd below v0\.8\.0/.test(text), `${section} must tell readers on lodge v0.6.1 to keep notesd below v0.8.0.`);
-}
-assert(lodgeStatus.includes("lodge v0.7.0 was the first release that lets an app frame compile WebAssembly") && lodgeStatus.includes("does not load under lodge v0.6.1"), "/docs/apps/lodge Status must name v0.7.0 as the first release with the WebAssembly app-frame policy and keep the Frostnotes v0.8.0 failure on lodge v0.6.1.");
+assert(/keep notesd below v0\.8\.0/.test(notesHubInstall), "/docs/apps/frostnotes must tell readers on lodge v0.6.1 to keep notesd below v0.8.0.");
 assert(notesHubInstall.includes("lodge v0.6.1 blocks WebAssembly") && notesHubInstall.includes("lodge v0.7.0 added the permission"), "/docs/apps/frostnotes hub installation must say why the v0.8.0 editor fails on lodge v0.6.1 and which release added the policy.");
-assert(/v0\.6\.1 keeps a provider['’]s inference queue.*?query string.*?reserved app IDs.*?does not migrate the database\./s.test(lightHtml.lodge.bodyText), "/docs/apps/lodge must state the v0.6.1 queue, query, and app ID fixes and the absence of a new migration.");
 assert(notesHubInstall.includes("The v0.9.0 package returns to the React web app. An upgrade to v0.9.0 has not been tested with a published lodge release."), "/docs/apps/frostnotes must not present v0.9.0 as a verified lodge upgrade.");
 
-// The Lodge release-history policy paragraph links the Frostnotes runtime caveat
-// through the heading Frostnotes renders, and both reader sections keep the
-// v0.8.0 statement that no published lodge release has run the editor.
-const frostnotesHubId = "install-the-hub-on-lodges-host";
-const frostnotesHubHref = `/docs/apps/frostnotes/#${frostnotesHubId}`;
-const lodgeReleaseHistory = sectionHtml(lightHtml.lodge.bodyHtml, "release-changes");
-assertSections("/docs/apps/frostnotes", lightHtml.frostnotes.html, [frostnotesHubId]);
-assert(hasAnchorHref(lodgeReleaseHistory, frostnotesHubHref), `/docs/apps/lodge Release changes must link the Frostnotes runtime caveat at ${frostnotesHubHref}.`);
-for (const [section, text] of [["/docs/apps/frostnotes hub installation", notesHubInstall], ["/docs/apps/lodge Status", lodgeStatus]]) {
-  assert(text.includes("The v0.8.0 editor has not been run on a published lodge release"), `${section} must say that the v0.8.0 editor has no published-Lodge runtime verification.`);
-}
+assertSections("/docs/apps/frostnotes", lightHtml.frostnotes.html, ["install-the-hub-on-lodges-host"]);
+assert(notesHubInstall.includes("The v0.8.0 editor has not been run on a published lodge release"), "/docs/apps/frostnotes must keep the lack of published-Lodge runtime verification for v0.8.0.");
 assert(notesHubInstall.includes("Its packaged preview used a development gateway."), "/docs/apps/frostnotes hub installation must keep the v0.8.0 development-gateway caveat.");
 
-// The Lodge Status asset must be the Debian file of the guide's follows tag.
-// Other sections may cite older assets and the X.Y.Z example.
-const lodgeFollows = await readGuideFollows("lodge", "v0.7.1");
-const lodgeStatusAsset = `frostyard-lodge_${lodgeFollows.tag.slice(1)}_amd64.deb`;
-const lodgeStatusAssets = [...lodgeStatus.matchAll(/\bfrostyard-lodge_\d+\.\d+\.\d+_amd64\.deb\b/g)].map(([name]) => name);
-assert(lodgeStatusAssets.length === 1, `/docs/apps/lodge Status must name exactly 1 current Debian asset; found ${lodgeStatusAssets.length}.`);
-assert(lodgeStatusAssets[0] === lodgeStatusAsset, `/docs/apps/lodge Status names ${lodgeStatusAssets[0]}; use ${lodgeStatusAsset} from follows ${lodgeFollows.tag}.`);
-
-// Wait advice is obsolete wherever it lands in either article body, not only in
-// the two sections checked above. The v0.6.1 fallback and the untested-runtime
-// wording do not match these patterns.
+// Keep obsolete wait advice out of the whole Notes guide, not just the hub section.
 const obsoleteWaitAdvice = [
   /\bhold off until\b[^.]*\b(?:lodge|Notes editor)\b/i,
   /\bwait(?:s|ing)? (?:for|until)\b[^.]*\b(?:lodge|WebAssembly|Notes editor)\b/i,
   /\bno (?:published|released) lodge (?:release|build) (?:can|supports?|runs?)\b/i,
   /\buntil (?:a )?(?:newer |public |published |future )*lodge (?:release|build) (?:adds|supports|can run)\b/i,
 ];
-for (const [route, page] of [["/docs/apps/lodge", lightHtml.lodge], ["/docs/apps/frostnotes", lightHtml.frostnotes]]) {
-  for (const pattern of obsoleteWaitAdvice) {
-    const match = page.bodyText.match(pattern);
-    assert(!match, `${route} must not tell readers to wait for a lodge release (${JSON.stringify(match?.[0])}); lodge v0.7.0 and later permit WebAssembly in app frames.`);
-  }
+for (const pattern of obsoleteWaitAdvice) {
+  const match = lightHtml.frostnotes.bodyText.match(pattern);
+  assert(!match, `/docs/apps/frostnotes must not tell readers to wait for a lodge release (${JSON.stringify(match?.[0])}); lodge v0.7.0 and later permit WebAssembly in app frames.`);
 }
 assertSections("/docs/apps/frostnotes", lightHtml.frostnotes.html, ["limits"]);
 const notesLimits = textOf(lightHtml.frostnotes.bodyHtml.split('<h2 id="limits"')[1].split('<h2')[0]);
 assert(notesLimits.includes("Back up ~/.var/app/org.frostyard.Frostnotes/ before you install a newer Flatpak.") && notesLimits.includes("An older notesd refuses to open a database with a newer schema.") && notesLimits.includes("v0.6.0 cannot open the database after v0.7.0 has run."), "/docs/apps/frostnotes Limits must preserve backup and downgrade warnings.");
 assertCites("/docs/apps/frostnotes Sources", lightHtml.frostnotes.sourcesHtml, "https://github.com/frostyard/frostnotes/blob/83fb2a5ff5c3adf4e60048ab7a5ff7d0e49600b4", ["internal/store/migrations/0007_sync_pushes_refused.sql"]);
 assertCites("/docs/apps/frostnotes Sources", lightHtml.frostnotes.sourcesHtml, "https://github.com/frostyard/lodge/blob/6217d07b950f1a44517495711a56493fed766976", ["internal/gateway/headers.go#L65-L78"], "the lodge v0.6.1 peeled commit ");
-for (const route of ["lodge", "frostnotes"]) {
-  assert(lightHtml[route].text.includes("The system extension carries its own version"), `/docs/apps/${route} must state that the system extension carries its own version, independent of the release pin.`);
-}
-assert(lightHtml.lodge.text.includes("is retired since 2026-11-15") && lightHtml.lodge.text.includes("stay as notes in Frostnotes"), "/docs/apps/lodge must say that frostread is retired and that its saved articles stay as notes.");
-// readd is a system extension on a Frostyard image: Updex removes it, not apt (frostyard-org#127).
-assert(/On a Frostyard image, run\s+sudo updex features disable readd --now --force\s*, then reboot\./.test(lightHtml.lodge.text) && !/\bapt(-get)? (remove|purge)\b/.test(lightHtml.lodge.text), "/docs/apps/lodge must remove readd with Updex on a Frostyard image, never with apt.");
-// After the image update, base has no sysupdate.readd.d: Updex no longer knows
-// the feature, and only removing the files ends the merge (snosi#1314).
-assert(/feature (?:'|&#39;|&#x27;)readd(?:'|&#39;|&#x27;) not found/.test(lightHtml.lodge.text) && lightHtml.lodge.text.includes("sudo rm -f /var/lib/extensions/readd.raw /var/lib/extensions.d/readd.raw /var/lib/extensions.d/readd_*") && lightHtml.lodge.text.includes("/var/lib/frostread") && lightHtml.lodge.html.includes("https://github.com/frostyard/snosi/blob/main/docs/design/sysexts.md#readd-retired"), "/docs/apps/lodge must give the readd removal after the image update (feature not found, rm of the extension files), say what stays, and link snosi's readd (retired) section.");
+assert(lightHtml.frostnotes.text.includes("The system extension carries its own version"), "/docs/apps/frostnotes must state that the system extension carries its own version, independent of the release pin.");
+assert(lightHtml.frostnotes.bodyText.includes("Frostnotes is retiring."), "/docs/apps/frostnotes must show the retirement notice.");
 {
   // flatpak-index#20 drops the retired frostread from the Frostyard Flatpak remote.
   const getSoftware = await readRoute("/docs/get-software");
@@ -1074,35 +969,14 @@ assert(/feature (?:'|&#39;|&#x27;)readd(?:'|&#39;|&#x27;) not found/.test(lightH
   const bodyText = textOf(getSoftware.slice(0, sourcesAt));
   assert(sourcesAt !== -1 && /own Flatpak remote has 3 apps/.test(bodyText) && !/frostread/i.test(bodyText), "/docs/get-software must name the 3 apps of the Frostyard Flatpak remote and not frostread.");
 }
-assert(lightHtml.lodge.text.includes("On a Frostyard image, enable the lodge system extension") && lightHtml.lodge.text.includes("/usr is read-only on a Frostyard image."), "/docs/apps/lodge must state the lodge extension and the /usr limit.");
-assert(lightHtml.frostmail.html.includes('href="/docs/apps/lodge/"') && lightHtml.frostnotes.html.includes('href="/docs/apps/lodge/"'), "/docs/apps/frostmail and /docs/apps/frostnotes must link the lodge page.");
 assert(lightHtml.frostnotes.text.includes("The hub moved behind lodge on 2026-10-26"), "/docs/apps/frostnotes must say that the hub moved behind lodge.");
 assert(!lightHtml.frostnotes.text.includes("moving behind lodge"), "/docs/apps/frostnotes must not say that the hub is still moving behind lodge.");
-for (const [route, doc] of [
-  ["lodge", "lodge/blob/main/packaging/README.md"],
-  ["porter", "porter/blob/main/packaging/README.md"],
-]) {
-  for (const section of ["update", "roll-back"]) {
-    assert(lightHtml[route].html.includes(`https://github.com/frostyard/${doc}#${section}`), `/docs/apps/${route} must link the canonical ${section} section of ${doc}.`);
-  }
-}
-const extensionForApp = { lodge: "lodge", porter: "porterd" };
-for (const [route, extension] of Object.entries(extensionForApp)) {
-  const path = `/docs/apps/${route}`;
-  const page = lightHtml[route];
-  assert(page.html.includes('id="update-and-roll-back"'), `${path} must render the "update-and-roll-back" section.`);
-  assert(page.html.includes(`href="/docs/sysexts/${extension}/#update-roll-back-and-remove"`), `${path} must link /docs/sysexts/${extension}/#update-roll-back-and-remove.`);
-  assert(page.text.includes("not in the Frostyard APT repository"), `${path} must say that the release .deb is not in the Frostyard APT repository.`);
-}
-assert(lightHtml.porter.html.includes("https://github.com/frostyard/porter/blob/main/README.md#limits"), "/docs/apps/porter must link the canonical Limits section.");
-assert(!lightHtml.lodge.text.includes("proposed plan"), "/docs/apps/lodge must not call the accepted sysext plan proposed.");
 assert(lightHtml.frostmail.bodyText.includes("The Linux Flatpak starts the Frostmail desktop client in a Wails window by default."), "/docs/apps/frostmail must name the Wails client as the Linux Flatpak default.");
-assertSections("/docs/apps/frostmail", lightHtml.frostmail.html, ["server-package", "limits"]);
+assertSections("/docs/apps/frostmail", lightHtml.frostmail.html, ["limits"]);
 const mailLimits = textOf(lightHtml.frostmail.bodyHtml.split('<h2 id="limits"')[1].split('<h2')[0]);
 assert(mailLimits.includes("Back up ~/.var/app/org.frostyard.Frostmail/ before you install a newer Flatpak.") && mailLimits.includes("An older maild refuses to open a database with a newer schema."), "/docs/apps/frostmail Limits must advise a backup before upgrading the Flatpak and explain why.");
-assert(lightHtml.frostmail.bodyText.includes("frostyard-maild_0.13.0_amd64.deb") && lightHtml.frostmail.bodyText.includes("It does not install the desktop client."), "/docs/apps/frostmail must distinguish the v0.13.0 server .deb from the desktop Flatpak.");
-assert(lightHtml.frostmail.bodyText.includes("MyGo client was removed in v0.11.0") && lightHtml.frostmail.bodyText.includes("NSGo client’s web build for lodge"), "/docs/apps/frostmail must describe the removal of MyGo and the NSGo web build in the server package.");
-assert(lightHtml.frostmail.bodyText.includes("no Windows installer ships in v0.13.0, and the installer build is suspended") && lightHtml.frostmail.bodyText.includes("make nsgo-build-windows") && lightHtml.frostmail.bodyText.includes("It builds no installer"), "/docs/apps/frostmail must say that no Windows installer ships in v0.13.0, that the installer build is suspended, and that the supported Windows target builds the client executable and no installer.");
+assert(lightHtml.frostmail.bodyText.includes("MyGo client was removed in v0.11.0"), "/docs/apps/frostmail must describe the removal of MyGo.");
+assert(!/\bWindows\b|frostyard-maild|nsgo-build-windows|id="server-package"/i.test(lightHtml.frostmail.bodyHtml), "/docs/apps/frostmail must not list retired Windows or server builds.");
 assert(lightHtml.frostmail.bodyHtml.includes('href="https://github.com/frostyard/frostmail/releases"'), "/docs/apps/frostmail must link the canonical release history.");
 assert(!lightHtml.frostmail.text.includes("A real mail store moved"), "/docs/apps/frostmail must not report one deployment's move as a project status fact.");
 assert(lightHtml.frostmail.bodyHtml.includes('href="https://github.com/frostyard/flatpak-index/blob/main/README.md#install"'), "/docs/apps/frostmail must link the Frostyard Flatpak remote install steps.");
@@ -1376,6 +1250,8 @@ assert(clixSources.includes('href="https://github.com/frostyard/clix/releases/ta
 assertCites("/docs/tools/clix Sources", clixSources, "https://github.com/frostyard/clix/blob/c93d1adaa7ea7d3fc1821a576305b7df68cbd3e0", ["go.mod", "README.md"], "the v0.5.2 peeled commit ");
 
 const catalog = JSON.parse(await readFile(new URL("src/data/extensions.json", buildRoot), "utf8"));
+assert(catalog.extensions.some(({ name }) => name === "notesd"), "The catalog must keep notesd.");
+assert(!catalog.extensions.some(({ name }) => isRetiredExtension(name)), "The catalog must not list retired components.");
 const catalogDate = catalog.updatedAt.slice(0, 10);
 // The catalog entry of a guide page; the page must have one.
 function catalogEntry(page) {
@@ -1839,72 +1715,20 @@ if (selectedUpdex) {
   assert(!(await readRoute(updexGuide)).includes("data-pagefind-body"), `${updexGuide} fallback must not duplicate the selected Updex search entry.`);
 }
 
-for (const name of ["1password-cli", "1password", "bitwarden", "chatgpt", "claude-desktop", "code-server", "coder", "debdev", "edge", "gitdesktop", "github-copilot", "lemonade", "localsend", "lodge", "maild", "moonlight", "notesd", "obsidian", "paseo", "podman", "porterd", "sunshine", "voxtype"]) {
+for (const name of ["1password-cli", "1password", "bitwarden", "chatgpt", "claude-desktop", "code-server", "coder", "debdev", "edge", "gitdesktop", "github-copilot", "lemonade", "localsend", "moonlight", "notesd", "obsidian", "paseo", "podman", "sunshine", "voxtype"]) {
   const route = `/docs/sysexts/${name}`;
   const text = textOf(await readRoute(route));
   assert(!text.includes("has no rollback command") && !text.includes("planned `updex features rollback`") && !text.includes("planned updex features rollback"), `${route} must not say that Updex has no rollback command: Updex v2.1.3 ships it.`);
   assert(text.includes(`sudo updex features rollback ${name}`), `${route} must give the rollback command.`);
 }
 
-// The suite service guides use the current enable syntax and start their units at boot.
-for (const name of ["notesd", "maild", "lodge", "porterd"]) {
-  const route = `/docs/sysexts/${name}`;
-  const text = textOf(await readRoute(route));
-  assert(text.includes(`sudo updex features enable ${name} --now`), `${route} must use the current Updex enable syntax.`);
-  assert(text.includes("Upholds="), `${route} must explain the Upholds= drop-in that restarts the units.`);
-  assert(text.includes("sudo systemd-sysusers"), `${route} must give the sysusers command for a start without a reboot.`);
-  assert(!text.includes("RequisiteFeatures"), `${route} must not describe a RequisiteFeatures dependency.`);
-}
-
-// No lab run has enabled these two live yet. Remove this guard with the caveat when one does.
-for (const name of ["lodge", "porterd"]) {
-  const route = `/docs/sysexts/${name}`;
-  const text = textOf(await readRoute(route));
-  assert(text.includes(`The lab has not yet proven this for ${name}`), `${route} must say that the lab has not yet proven the live enable.`);
-}
-
-// maild 0.5.0 adds migration 0020: a rollback to 0.4.1 needs a restore.
-{
-  const maildText = textOf(await readRoute("/docs/sysexts/maild"));
-  assert(maildText.includes("maild 0.5.0 migrates the database of 0.4.1, so a rollback from 0.5.0 to 0.4.1 needs a restore."), "/docs/sysexts/maild must say that a rollback from 0.5.0 to 0.4.1 needs a restore.");
-}
-
-// The update sections of the suite guides that back lodge's apps.
-for (const [name, marker] of [
-  ["lodge", "the database is at version N, newer than this lodge's M"],
-  ["porterd", "open thread database:"],
-]) {
-  const route = `/docs/sysexts/${name}`;
-  const html = await readRoute(route);
-  const start = html.indexOf('id="update-roll-back-and-remove"');
-  const end = html.indexOf('id="what-ships"', start + 1);
-  assert(start !== -1, `${route} must render the "update-roll-back-and-remove" section.`);
-  assert(end !== -1, `${route} must render the "what-ships" section after it.`);
-  assert(end > start, `${route} must render "what-ships" after "update-roll-back-and-remove".`);
-  const section = html.slice(start, end);
-  const sectionText = textOf(section);
-  assert(sectionText.includes("Updex v2.1.3"), `${route} must name Updex v2.1.3 in the update section.`);
-  assert(sectionText.includes("systemctl mask --now"), `${route} must mask the units while the state is copied.`);
-  assert(sectionText.includes("keeps its old binary until it restarts"), `${route} must say that the running daemon keeps its old binary until it restarts.`);
-  assert(sectionText.includes(marker), `${route} must give the failure message "${marker}".`);
-  if (name === "lodge") assert(sectionText.includes("lodge 0.2.0 and 0.2.1 add no migration to 0.1.0"), `${route} must say that a rollback from 0.2.1 to 0.1.0 needs no restore.`);
-  if (name === "lodge") assert(sectionText.includes("provider keys and sign-ins") && sectionText.includes("lodgectl provider login"), `${route} must say that a restore loses provider keys and can need a new codex sign-in.`);
-  if (name === "porterd") assert(sectionText.includes("add routines.last_success:") && sectionText.includes("fill routines.last_success:"), `${route} must list every thread database error.`);
-  assert(sectionText.indexOf("older than v2.1.3") !== -1 && sectionText.indexOf("older than v2.1.3") < sectionText.indexOf("To run the new version now"), `${route} must give the older-Updex commands before the restart step.`);
-  const beforeRuns = html.indexOf('id="what-runs"');
-  assert(beforeRuns !== -1, `${route} must render the "what-runs" section.`);
-  const enableText = textOf(html.slice(0, beforeRuns));
-  assert(enableText.includes("activation did not finish"), `${route} must explain the "activation did not finish" message in the enable section.`);
-  assert(enableText.includes("can be missing: reboot"), `${route} must say that users and groups can be missing until a reboot.`);
-}
-
-// frostread is retired: no docs page links its removed guides.
-for (const route of checkedDocsRoutes) {
-  const html = await readRoute(route);
-  for (const href of ["/docs/apps/frostread/", "/docs/sysexts/readd/"]) {
-    assert(!html.includes(`href="${href}"`), `${route} must not link the removed guide ${href}.`);
-  }
-}
+// Keep the remaining notesd guide and its existing activation guidance.
+const notesd = textOf(await readRoute("/docs/sysexts/notesd"));
+assert(notesd.includes("Frostnotes is retiring."), "/docs/sysexts/notesd must show the retirement notice.");
+assert(notesd.includes("sudo updex features enable notesd --now"), "/docs/sysexts/notesd must use the current Updex enable syntax.");
+assert(notesd.includes("Upholds="), "/docs/sysexts/notesd must explain the Upholds= drop-in that restarts the units.");
+assert(notesd.includes("sudo systemd-sysusers"), "/docs/sysexts/notesd must give the sysusers command for a start without a reboot.");
+assert(!notesd.includes("RequisiteFeatures"), "/docs/sysexts/notesd must not describe a RequisiteFeatures dependency.");
 
 // A reader cannot open an internal planning ID (a T, 3 or 4 digits, and an
 // optional letter): Sources name a public record instead (frostyard-org#111).
@@ -1933,15 +1757,12 @@ const refreshGuideNames = [
   "k3s",
   "lemonade",
   "localsend",
-  "lodge",
-  "maild",
   "moonlight",
   "notesd",
   "nix",
   "obsidian",
   "paseo",
   "podman",
-  "porterd",
   "sunshine",
   "tailscale",
   "voxtype",
@@ -2041,4 +1862,4 @@ assert(currentUpdexLabels.size === expectedCurrentLocations.length && expectedCu
   `Checked current Updex labels at ${[...currentUpdexLabels].join(", ") || "no routes"}, expected ${expectedCurrentLocations.join(", ") || "no routes"}.`);
 console.log(`Checked ${checkedVerifiedPins.size} verified Updex pins and ${currentUpdexLabels.size} current Updex label locations.`);
 
-console.log(`Checked ${files.length} built pages, ${docsRoutes.length} local docs pages, ${importedRoutes.length} manifest routes, 1 landing page release display, ${appReleaseGuides.length} app release guides, 2 Plan 0011 links, and their internal routes.`);
+console.log(`Checked ${files.length} built pages, ${docsRoutes.length} local docs pages, ${importedRoutes.length} manifest routes, 1 landing page release display, ${lightPages.length} app release guides, ${retiredRoutes.length} retired routes, and their internal links.`);

@@ -93,16 +93,6 @@
       "version": "1.19.0+65"
     },
     {
-      "name": "lodge",
-      "label": "lodge",
-      "version": "0.7.0"
-    },
-    {
-      "name": "maild",
-      "label": "Frostmail maild",
-      "version": "0.11.0"
-    },
-    {
       "name": "moonlight",
       "label": "Moonlight",
       "version": "6.2.0-frostyard20261113191853"
@@ -136,11 +126,6 @@
       "name": "podman",
       "label": "Podman + Distrobox",
       "version": "5.8.10+ds1-1+r1"
-    },
-    {
-      "name": "porterd",
-      "label": "Porter porterd",
-      "version": "0.4.1"
     },
     {
       "name": "sunshine",

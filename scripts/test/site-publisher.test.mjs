@@ -139,6 +139,34 @@ test("identical clocks do not advance content; stats alone advance; refresh fail
   }
 });
 
+test("publisher drops retired extensions from a fresh index and an offline saved snapshot", async () => {
+  const { storage } = memory();
+  const retired = ["frostmarks", "lodge", "maild", "pilothouse", "porterd", "readd"];
+  const notes = { name: "notesd", label: "Frostnotes notesd", version: "0.4.0" };
+  const old = json({
+    source: "https://repository.frostyard.org/ext/index", updatedAt: stamp.toISOString(),
+    extensions: [notes, ...retired.map(name => ({ name, label: name, version: "1.0.0" }))],
+  });
+  const prior = { catalog: { digest: digest(old) } };
+  await storage.putSnapshot(prior.catalog.digest, old);
+  const later = new Date(+stamp + 60_000);
+  const requests = [];
+  const request = async url => {
+    requests.push(url);
+    if (url.endsWith("/index")) return new Response(["notesd", ...retired].join("\n"));
+    if (url.endsWith("/notesd/SHA256SUMS")) return new Response(`${"a".repeat(64)}  notesd_0.4.0_amd64.raw\n`);
+    throw new Error(`Unexpected fixture URL ${url}`);
+  };
+  for (const fetch of [request, async () => { throw new Error("offline"); }]) {
+    const refresh = await publisherInputs(root, { request: fetch, now: later, storage });
+    const { inputs: { catalog } } = await refresh(prior);
+    assert.notEqual(catalog.digest, prior.catalog.digest);
+    assert.equal(catalog.observedAt, stamp.toISOString());
+    assert.deepEqual(JSON.parse(await verifiedBytes(storage, catalog.digest)).extensions, [notes]);
+  }
+  assert.deepEqual(requests.filter(url => url.endsWith("/SHA256SUMS")), ["https://repository.frostyard.org/ext/notesd/SHA256SUMS"]);
+});
+
 test("product provenance and exact frozen bytes are bound to the manifest", async () => {
   const { objects, storage } = memory();
   const first = await generation(storage);

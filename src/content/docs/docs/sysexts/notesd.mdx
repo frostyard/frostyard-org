@@ -10,6 +10,8 @@ import ExtensionSnapshot from "../../../../components/ExtensionSnapshot.astro";
 
 The notesd extension adds `notesd`, the Frostnotes notes daemon, to a Frostyard bootc image. It runs as lodge's Notes app, with the app id `notes`. A server that runs the suite's services runs [Floe](/docs/images/floe/). On a desktop, install the [Frostnotes Flatpak](/docs/apps/frostnotes/) instead. Every image carries the extension's definition, switched off. The extension itself is not in the image: Updex turns it on and downloads it.
 
+**Frostnotes is retiring.** This guide stays available for existing installs.
+
 ## Before you start
 
 You need:
@@ -21,7 +23,7 @@ You need:
 
 notesd has no published test results on Frostyard images yet. Try it on a machine you can spare first.
 
-You reach Notes in a browser through [lodge](/docs/sysexts/lodge/). Enable lodge first. The notesd extension declares no dependency on lodge, so enabling notesd does not enable lodge.
+Browser access to Notes still needs Lodge. Keep Lodge enabled on an existing hub. The notesd extension declares no dependency on Lodge, so enabling notesd does not enable Lodge.
 
 This guide follows Updex v2.4.1. Run `updex --version` to see yours.
 
@@ -229,7 +231,6 @@ Each build checks the commands, the units, the sysusers file, the lodge app mani
 
 - [System extension catalog](/docs/sysexts/)
 - [Manage system extensions](/docs/sysexts/manage/)
-- [lodge](/docs/apps/lodge/)
 - [Frostnotes](/docs/apps/frostnotes/)
 - [The hub behind lodge](https://github.com/frostyard/frostnotes/blob/main/docs/design/hub.md): how the hub runs in lodge, and how devices move to it.
 - [Notes in lodge](https://github.com/frostyard/frostnotes/blob/main/docs/specs/lodge-app.md): the app contract with lodge.
