@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { appendFile, cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -295,10 +295,62 @@ test("producer and released content agree while compatibility holds and then pro
   assert.match(missing.products[1].error, /Missing snapshot or snapshot digest mismatch/);
   await assert.rejects(compatibility({ ...request, fixtures: [] }), /passing and failing compatibility fixtures/);
 
-  const permitted = await compatibility({ ...request, latest: { ...pins.latest, [product.repo]: pins.updated } });
+  const cleanStage = await temporary(t);
+  const permitted = await compatibility({ ...request, stagingParent: cleanStage,
+    latest: { ...pins.latest, [product.repo]: pins.updated } });
   assert.equal(permitted.compatible, true);
   assert.deepEqual(permitted.selected, identity);
-  assert.ok(permitted.products.every(report => report.ok));
+  assert.ok(permitted.products.every(report => report.ok && !("cleanupError" in report)));
+  assert.deepEqual(await readdir(cleanStage), [], "Successful cleanup removes both preview directories");
+});
+
+test("a preview cleanup failure keeps the complete compatibility JSON but holds promotion", async t => {
+  const checkout = await siteCheckout(t);
+  const staged = await temporary(t);
+  const [first, second] = pins.registrations;
+  const retained = { ...identity, rulesVersion: "0.9.0" };
+  const data = {
+    retained, candidate: identity, registrations: pins.registrations,
+    latest: { ...pins.latest, [first.repo]: pins.updated },
+    fixtures: [{ inputs: fixture("good") }, { inputs: fixture("banned"), expectedDiagnostic }],
+  };
+  const request = join(await temporary(t), "request.json");
+  await writeFile(request, JSON.stringify(data));
+
+  // Fail only the first removal of a completed preview, not the renderer's own cleanup.
+  const denied = "EACCES: fixture denied preview removal";
+  const preload = `
+    import { syncBuiltinESMExports } from "node:module";
+    import fs from "node:fs/promises";
+    import { basename, dirname } from "node:path";
+    const rm = fs.rm;
+    let failed = false;
+    fs.rm = async (path, options) => {
+      if (!failed && dirname(path) === ${JSON.stringify(staged)} && basename(path).startsWith("product-pages-")) {
+        failed = true;
+        throw Object.assign(new Error(${JSON.stringify(denied)}), { code: "EACCES" });
+      }
+      return rm(path, options);
+    };
+    syncBuiltinESMExports();
+  `;
+  const result = await outcome(node([`--import=data:text/javascript,${encodeURIComponent(preload)}`,
+    cli, "compatibility", "--request", request, "--snapshots", releaseDirectory, "--output", staged], checkout));
+  assert.equal(result.code, 1, result.stderr || "Failed cleanup alone must hold promotion");
+  assert.equal(result.stderr, "");
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.compatible, false);
+  assert.deepEqual(report.selected, retained);
+  assert.equal(report.productCount, 2);
+  assert.equal(report.fixtureCount, 2);
+  assert.deepEqual(report.products, [
+    { repo: first.repo, commit: pins.updated.commit, contentDigest: pins.updated.contentDigest,
+      diagnostics: [], ok: false, cleanupError: denied },
+    { repo: second.repo, commit: pins.latest[second.repo].commit, contentDigest: pins.latest[second.repo].contentDigest,
+      diagnostics: [], ok: true },
+  ]);
+  assert.deepEqual(report.fixtures.map(({ fixture, ok }) => [fixture, ok]), [["good", true], ["banned", true]]);
+  assert.equal((await readdir(staged)).length, 1, "Only the failed cleanup leaves a preview directory");
 });
 
 test("assembly accepts dirty site sources but requires a clean pinned rules checkout", async t => {

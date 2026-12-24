@@ -3,7 +3,7 @@ import { checkInputs } from "./check-inputs.mjs";
 import { assertRulesIdentity, verifyRules } from "./rules-identity.mjs";
 
 async function checkRelease(candidate, { product, latest }, options) {
-  let result;
+  let result, report;
   try {
     if (!latest) throw new Error("Pin the latest published snapshot for this enrolled product.");
     checkInputs({ ...product, commit: latest.commit });
@@ -14,13 +14,19 @@ async function checkRelease(candidate, { product, latest }, options) {
     }
     const { renderReleased } = await import("./released-check.mjs");
     result = await renderReleased(candidate, { ...latest, product }, options);
-    return { repo: product.repo, commit: latest.commit, contentDigest: latest.contentDigest,
+    report = { repo: product.repo, commit: latest.commit, contentDigest: latest.contentDigest,
       diagnostics: result.diagnostics, ok: !result.diagnostics.length };
   } catch (error) {
-    return { repo: product.repo, ok: false, error: error.message };
-  } finally {
-    if (result?.directory) await rm(result.directory, { recursive: true, force: true });
+    report = { repo: product.repo, ok: false, error: error.message };
   }
+  if (result?.directory) {
+    try {
+      await rm(result.directory, { recursive: true, force: true });
+    } catch (error) {
+      return { ...report, ok: false, cleanupError: error.message };
+    }
+  }
+  return report;
 }
 
 export async function compatibility({ retained, candidate: expected, registrations, latest, fixtures, ...options }) {
