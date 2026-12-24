@@ -314,8 +314,22 @@ for (const step of ["Quit Frostmail, and keep it closed until you finish", "Then
   assert(sitePrivacyText.includes(step), `/privacy must give the delete step "${step}" (Frostmail v0.7.0 keeps data and secrets there).`);
 }
 assert(sitePrivacyText.includes("The message files in the data folder, the cache, and the names and organizations in the People list can stay."), "/privacy must say what an account removal leaves (Frostmail v0.7.0 DeleteAccount removes no blob and no people row).");
-assert(sitePrivacyText.includes("Frostmail running locally on Linux"), "/privacy must scope its Frostmail policy to local Linux use.");
-assert(!/\b(?:Windows|lodge|Porter)\b|secrets\.dpapi|secrets\.sealed/i.test(sitePrivacyText), "/privacy must not advertise retired Frostmail platforms or server access.");
+assert(!/\bWindows\b|secrets\.dpapi|%LOCALAPPDATA%/i.test(sitePrivacyText), "/privacy must not advertise a retired Windows build.");
+assert(sitePrivacyText.includes("In local mode, Frostmail's daemon, maild, connects from your computer to your mail provider.") &&
+  sitePrivacyText.includes("If you use Lodge mode, it connects from your Lodge host instead."), "/privacy must distinguish local and Lodge connections to the mail provider.");
+const lodgePrivacy = textOf(sitePrivacy.match(/<h3 id="frostmail-lodge"[^>]*>([\s\S]*?)(?=<h[23]\b)/)?.[1] ?? "").replace(/ ([.,])/g, "$1");
+for (const fact of [
+  "applies only to releases that still offer Lodge mode, including v0.13.0",
+  "keeps mail, contacts, calendars, and tasks in /var/lib/frostmail and its cache in /var/cache/frostmail",
+  "encrypts refresh tokens, passwords, and your Google client secret in /var/lib/frostmail/secrets.sealed using a systemd credential",
+  "An agent you authorize through Lodge can read mail, contacts, calendars, and tasks for the accounts in its token's scope.",
+  "A ;write token also allows flags, moves, drafts, creating and completing tasks, and Remind Me.",
+  "Sending a draft requires ;send. Porter's documented token has ;write but not ;send.",
+  "If you configure Porter to use an external model through Lodge, its requests can include data it reads from Frostmail. That model provider handles those requests under its own terms.",
+  "sudo systemctl mask --now frostmail.socket frostmail.service there so neither unit can restart. Check that both units are stopped. Then delete /var/lib/frostmail, including the sealed secrets file, and /var/cache/frostmail.",
+]) {
+  assert(lodgePrivacy.includes(fact), `/privacy Lodge disclosure must include "${fact}".`);
+}
 // Extra cross-review of frostyard-org#113 at 912855f: the remote fetcher
 // follows redirects without the tracker check (Frostmail v0.7.0
 // internal/render/remote.go CheckRedirect), so the page must not promise that
@@ -334,6 +348,7 @@ assert(frostmailFollows, "/frostmail release check requires follows metadata in 
 const frostmailHome = await readRoute("/frostmail");
 assertReleaseSentence(frostmailHome, frostmailFollows, escapeHtml);
 const frostmailHomeText = textOf(frostmailHome);
+assert(frostmailHomeText.includes("In local mode, Frostmail connects from your computer to Google."), "/frostmail/ must limit the direct-to-Google statement to local mode.");
 assert(frostmailHomeText.includes("The Linux Flatpak opens the Frostmail desktop client in a Wails window by default."), "/frostmail/ must name the Wails client as the Linux Flatpak default.");
 assert(frostmailHomeText.includes("a desktop mail client for Linux"), "/frostmail/ must identify Frostmail as a Linux desktop mail client.");
 assert(!/\bWindows\b|frostyard-maild|nsgo-build-windows/i.test(frostmailHome), "/frostmail/ must not list retired Windows or server builds.");

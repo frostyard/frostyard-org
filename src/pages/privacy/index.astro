@@ -2,9 +2,9 @@
 import Document from "../../layouts/Document.astro";
 import { contact, controller } from "../../data/privacy-contact.mjs";
 
-// The facts about Frostmail come from frostyard/frostmail at its release
-// v0.7.0. Pin every link to that commit, so the page cites the text it states.
+// Pin the local-mode references and the releases checked for the Lodge disclosure.
 const fm = "https://github.com/frostyard/frostmail/blob/7db1e7b322695bc3d41662ddf0001c3ad05d1490";
+const fmLodge = "https://github.com/frostyard/frostmail/blob/96deba4c135561962a204653b0138ba0728d9ac4";
 const userDataPolicy = "https://developers.google.com/terms/api-services-user-data-policy";
 const limitedUse = "https://developers.google.com/terms/api-services-user-data-policy#limited-use";
 // The effective date of this policy. Change it with every change of a promise.
@@ -26,10 +26,13 @@ const sources: Array<[string, string, string]> = [
   ["Setup", `${fm}/internal/discover/run.go`, "the servers that account setup asks."],
   ["Unsubscribe", `${fm}/docs/adr/0027-unsubscribe-with-one-click.md`, "nothing is sent without your click."],
   ["Problem records", `${fm}/docs/adr/0049-record-problems-in-the-local-journal.md`, "problems go to the local journal only."],
+  ["Lodge mode in Frostmail v0.13.0", `${fmLodge}/docs/specs/lodge-app.md`, "host data, the secrets store, service units, and agent scopes."],
+  ["Porter v0.4.2", "https://github.com/frostyard/porter/blob/6f12804fabb8ef66f0b8d717334e63de9b6a599c/docs/design/overview.md#what-it-reaches", "the mail token and the limits on access."],
+  ["Lodge v0.7.1 inference", "https://github.com/frostyard/lodge/blob/28297995251ced9883c6c2fb6763d1506f516685/docs/specs/inference.md", "how requests go to the configured model provider."],
 ];
 ---
 <Document title="Privacy | Frostyard" description="The privacy policy of frostyard.org and of Frostmail: what Frostmail does with Google user data, where it keeps it, and how to remove it." eyebrow="Privacy" heading="Privacy policy" canonicalPath="/privacy">
-  <p class="lede">This policy covers the frostyard.org website and Frostmail running locally on Linux. It says what data each one handles, where the data goes, and how you remove it. Problem reports have <a href="/privacy/problem-reports/">their own privacy page</a>.</p>
+  <p class="lede">This policy covers the frostyard.org website and Frostmail on Linux. It says what data each one handles, where the data goes, and how you remove it. Problem reports have <a href="/privacy/problem-reports/">their own privacy page</a>.</p>
   <p><strong>Effective date:</strong> <time datetime={effectiveIso}>{effectiveText}</time>.</p>
 
   <h2 id="website">The frostyard.org website</h2>
@@ -40,7 +43,7 @@ const sources: Array<[string, string, string]> = [
   </ul>
 
   <h2 id="frostmail">Frostmail and Google user data</h2>
-  <p><a href="/frostmail/">Frostmail</a> is a mail client for Linux. It runs on your computer. Frostmail's daemon, <code>maild</code>, connects from your computer to your mail provider. Frostyard runs no server between Frostmail and Google, and Frostyard never receives your Google data.</p>
+  <p><a href="/frostmail/">Frostmail</a> is a mail client for Linux. In local mode, Frostmail's daemon, <code>maild</code>, connects from your computer to your mail provider. If you use <a href="#frostmail-lodge">Lodge mode</a>, it connects from your Lodge host instead. Frostyard runs no server between Frostmail and Google, and Frostyard never receives your Google data.</p>
 
   <h3 id="frostmail-access">What Frostmail accesses</h3>
   <p>When you add a Google account, Frostmail signs in with Google OAuth. It asks for the Gmail scope, and for the scope of each other service that you turn on. When you add a Gmail account, you choose Contacts, Calendars and Tasks. All 3 start checked.</p>
@@ -54,7 +57,7 @@ const sources: Array<[string, string, string]> = [
   <h3 id="frostmail-use">How Frostmail uses the data</h3>
   <p>Frostmail uses your Google data only to show it to you, to search it, and to do what you ask: send, file or delete a message, edit a contact or an event, answer an invitation, or complete a task. Frostmail does not use Google data for advertising. Frostyard does not sell it, and does not use it to train AI or machine-learning models.</p>
 
-  <h3 id="frostmail-storage">Where Frostmail keeps it</h3>
+  <h3 id="frostmail-storage">Where Frostmail keeps data in local mode</h3>
   <ul>
     <li><strong>Mail, contacts, calendars and tasks</strong> stay on your computer, in a SQLite database with a search index, and in message files beside it. The database is not encrypted. The folders are:
       <ul>
@@ -76,9 +79,14 @@ const sources: Array<[string, string, string]> = [
     <li><strong>Remote images.</strong> Remote content in a message stays blocked until you choose <em>Load Remote Content</em>. Then Frostmail fetches it from the hosts that the message names, with no cookies and no <code>Referer</code>, and follows up to 3 redirects to other hosts. Frostmail does not fetch an image URL that it recognizes as a tracker, but it does not check the target of a redirect.</li>
     <li><strong>Unsubscribe.</strong> Frostmail contacts a sender to unsubscribe only when you click.</li>
     <li><strong>Account setup.</strong> For a provider that Frostmail does not know, setup asks the domain's own autoconfig server for its settings, with your address, and Thunderbird's ISPDB, with the domain only, and it looks up the domain's DNS SRV records. A <code>gmail.com</code> or <code>googlemail.com</code> address skips this step.</li>
-    <li><strong>Problem records.</strong> Frostmail writes its own errors to the systemd journal on your computer, and sends nothing. On a Frostyard image, ChairLift sends a problem report only after you turn reporting on. A report holds no mail or Google data. See <a href="/privacy/problem-reports/">Problem reports</a>.</li>
+    <li><strong>Problem records.</strong> In local mode, Frostmail writes its own errors to the systemd journal on your computer, and sends nothing. On a Frostyard image, ChairLift sends a problem report only after you turn reporting on. A report holds no mail or Google data. See <a href="/privacy/problem-reports/">Problem reports</a>.</li>
   </ul>
   <p>Frostmail has no analytics, no telemetry and no ads. Frostyard does not sell, rent or transfer your Google data to anyone.</p>
+
+  <h3 id="frostmail-lodge">Frostmail releases with Lodge mode</h3>
+  <p>This section applies only to releases that still offer Lodge mode, including v0.13.0. If you choose that mode, the <code>maild</code> on your Lodge host connects to your providers. It keeps mail, contacts, calendars, and tasks in <code>/var/lib/frostmail</code> and its cache in <code>/var/cache/frostmail</code>. The host package encrypts refresh tokens, passwords, and your Google client secret in <code>/var/lib/frostmail/secrets.sealed</code> using a systemd credential.</p>
+  <p>An agent you authorize through Lodge can read mail, contacts, calendars, and tasks for the accounts in its token's scope. A <code>;write</code> token also allows flags, moves, drafts, creating and completing tasks, and Remind Me. Sending a draft requires <code>;send</code>. Porter's documented token has <code>;write</code> but not <code>;send</code>. If you configure Porter to use an external model through Lodge, its requests can include data it reads from Frostmail. That model provider handles those requests under its own terms.</p>
+  <p>To delete Frostmail's data on the host, run <code>sudo systemctl mask --now frostmail.socket frostmail.service</code> there so neither unit can restart. Check that both units are stopped. Then delete <code>/var/lib/frostmail</code>, including the sealed secrets file, and <code>/var/cache/frostmail</code>. This does not delete copies held by your mail provider, agents, model provider, or backups.</p>
 
   <h3 id="limited-use">Limited Use</h3>
   <p>Frostmail's use and transfer to any other app of information received from Google APIs will adhere to the <a href={userDataPolicy}>Google API Services User Data Policy</a>, including the <a href={limitedUse}>Limited Use requirements</a>.</p>
@@ -86,7 +94,7 @@ const sources: Array<[string, string, string]> = [
   <h3 id="frostmail-remove">Revoke access and delete your data</h3>
   <ul>
     <li><strong>Revoke access.</strong> Open your Google Account, then <em>Security</em> &gt; <em>Your connections to third-party apps &amp; services</em> (<a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>). Select Frostmail, or the app name of your own OAuth consent screen, and remove its access. Frostmail then cannot reach your Google data.</li>
-    <li><strong>Remove an account.</strong> In Frostmail, choose <em>Settings</em> &gt; <em>Accounts</em> &gt; <em>Remove Account</em>, or run <code>mailctl account rm ID</code>. Frostmail deletes the account's messages, contacts, events and tasks from its database, and tries to delete its password and refresh token. The message files in the data folder, the cache, and the names and organizations in the People list can stay. To remove them, delete all local data as below. The mail on Google's servers does not change.</li>
+    <li><strong>Remove an account.</strong> In Frostmail, choose <em>Settings</em> &gt; <em>Accounts</em> &gt; <em>Remove Account</em>, or, in local mode, run <code>mailctl account rm ID</code>. Frostmail deletes the account's messages, contacts, events and tasks from its database, and tries to delete its password and refresh token. The message files in the data folder, the cache, and the names and organizations in the People list can stay. To remove them, delete all local data as below. The mail on Google's servers does not change.</li>
     <li><strong>Delete all local data.</strong> Quit Frostmail, and keep it closed until you finish: an open app starts <code>maild</code> again. Then stop <code>maild</code>, so that it does not write the files again:
       <ul>
         <li>The Flatpak: run <code>flatpak kill org.frostyard.Frostmail</code>, then <code>flatpak uninstall --delete-data org.frostyard.Frostmail</code>. Its keyring items stay; <code>secret-tool clear application org.frostyard.Frostmail</code> removes them.</li>
@@ -106,7 +114,7 @@ const sources: Array<[string, string, string]> = [
   <p>When this policy changes, the effective date changes with it. The history of this page is in <a href="https://github.com/frostyard/frostyard-org/commits/main/src/pages/privacy/index.astro">frostyard/frostyard-org</a>.</p>
 
   <h2 id="source">Source</h2>
-  <p>Frostmail is open source. These facts come from its release <a href="https://github.com/frostyard/frostmail/releases/tag/v0.7.0">v0.7.0</a>.</p>
+  <p>Frostmail is open source. The local-mode references are pinned to release <a href="https://github.com/frostyard/frostmail/releases/tag/v0.7.0">v0.7.0</a>.</p>
   <ul>{sources.map(([label, href, text]) => <li><a href={href}>{label}</a>: {text}</li>)}</ul>
 </Document>
 
