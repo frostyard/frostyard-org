@@ -26,8 +26,8 @@ not any resolved package.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the local Astro development server. |
-| `npm run build` | Build the static site in `dist/client/`. Refresh the generated data first, then validate the built Pagefind index. |
-| `npm run build:check` | Build the static site from the committed snapshots and validate the built Pagefind index, with no refresh step. |
+| `npm run build` | Build the static site in `dist/client/`. Refresh the generated data first, then run the Pagefind output checks below. |
+| `npm run build:check` | Build the static site from the committed snapshots without refreshing them, then run the same Pagefind output checks. |
 | `npm run check` | Run the Astro diagnostics. |
 | `npm run check:site` | Check the built site: routes, docs navigation, source links, and the existing route invariants. It reads `dist/client/`, so build first. |
 | `npm run check:prose` | Run the banned-phrase check over the pages in `src/content/docs/`. |
@@ -45,6 +45,8 @@ not any resolved package.
 | `npm run deploy` | Build the site, then run `wrangler deploy`. Agents never run it. Brian deploys by merging to `main`. |
 
 The rules for agents are in [AGENTS.md](../AGENTS.md).
+
+Both builds require `dist/client/pagefind/pagefind-entry.json` to parse as JSON and contain a nonempty version string, a nonempty English index hash, and a positive safe integer English page count. They also reject any zero-byte file under `dist/client/pagefind/`, including in subdirectories. They do not check for missing files other than the entry or verify the contents of the other files.
 
 ## Generated data
 

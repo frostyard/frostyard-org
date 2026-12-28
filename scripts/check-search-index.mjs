@@ -1,9 +1,13 @@
-import { readFile } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const path = "dist/client/pagefind/pagefind-entry.json";
+const root = fileURLToPath(new URL("../", import.meta.url));
+const directory = "dist/client/pagefind";
+const path = `${directory}/pagefind-entry.json`;
 try {
   // Pagefind can report success before its buffered writes reach disk.
-  const entry = JSON.parse(await readFile(new URL(`../${path}`, import.meta.url), "utf8"));
+  const entry = JSON.parse(await readFile(join(root, path), "utf8"));
   const english = entry?.languages?.en;
   if (typeof entry?.version !== "string" || !entry.version ||
       typeof english?.hash !== "string" || !english.hash ||
@@ -13,4 +17,19 @@ try {
 } catch (error) {
   console.error(`Invalid Pagefind entry (${path}): ${error.message}`);
   process.exitCode = 1;
+}
+
+if (!process.exitCode) {
+  try {
+    for (const file of await readdir(join(root, directory), { recursive: true, withFileTypes: true })) {
+      if (!file.isFile()) continue;
+      const filename = join(file.parentPath, file.name);
+      if ((await stat(filename)).size === 0) {
+        throw new Error(`empty file: ${relative(root, filename)}`);
+      }
+    }
+  } catch (error) {
+    console.error(`Invalid Pagefind output (${directory}): ${error.message}`);
+    process.exitCode = 1;
+  }
 }
