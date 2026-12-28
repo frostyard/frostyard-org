@@ -26,7 +26,7 @@ runs on 2026-10-24 and 2026-10-25. That is not a hardware test. See [Snow](/docs
 <CardGrid>
   <LinkCard title="Snow" href="/docs/images/snow/" description="The general-purpose GNOME desktop on a bootc/composefs image." />
   <LinkCard title="Floe" href="/docs/images/floe/" description="The headless server image for containers and services." />
-  <LinkCard title="Install a Frostyard image" href="/install" description="Download Firn, check the ISO, and pick a disk." />
+  <LinkCard title="Install a Frostyard image" href="/install" description="Choose an image and find the Firn download." />
   <LinkCard title="Firn" href="/docs/tools/firn/" description="Reinstall from a saved recipe, and move version 1 recipes to version 2 before 2026-12-30." />
   <LinkCard title="Get software" href="/docs/get-software/" description="Choose Flatpak, Homebrew, a system extension, or Distrobox." />
   <LinkCard title="Docker" href="/docs/sysexts/docker/" description="Add Docker Engine, containerd, Buildx, and Compose." />
@@ -62,16 +62,14 @@ Each image has its own guide:
 | Base | Shared image foundation, not an installer choice | [Base](/docs/images/base/) |
 
 Snowfield is untested on representative Surface hardware. The installer
-offers the four bootc products; Base is not one of them. The snosi
-[installation guide](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md)
-has the full table.
+offers the four bootc products; Base is not one of them.
 
 ## Install and first boot
 
 Install with Firn. It needs UEFI, erases the disk you pick, and asks you
-about each security choice. Start with
-[Install a Frostyard image](/install): it covers checking the ISO, the disk
-warning, first boot, and MOK enrollment.
+about each security choice. [Download and check Firn](/docs/images/install-update/#download-and-check-firn),
+then [write the ISO to a USB drive](/docs/images/install-update/#write-and-boot-the-installer).
+Follow the [Firn install and MOK steps](/docs/images/install-update/#install-with-firn) after you boot.
 
 On Snow, see ChairLift's [first-login setup](/docs/tools/chairlift/#first-login-setup)
 and [Snow desktop controls](/docs/images/snow/#desktop-controls).
@@ -119,7 +117,7 @@ generate a repository.
 
 - Website catalog snapshot: [`src/data/extensions.json`](https://github.com/frostyard/frostyard-org/blob/cb31aaf3bb5f31dd2969341ae0ace6325f3ca810/src/data/extensions.json), reviewed 2026-10-27.
 - snosi product and support status: [`README.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/README.md).
-- Installation and update flow: [`docs/installing.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md).
+- [Firn after booting from USB](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md#install-with-firn)
 - Secure-path limits: [`docs/bootc-secure-operations.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/bootc-secure-operations.md).
 - Legacy host migration: [`docs/nbc-to-bootc-migration.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/nbc-to-bootc-migration.md).
 - Extension definitions in the image, each with `Enabled=false`: snosi [`mkosi.images/base/mkosi.extra/usr/lib/`](https://github.com/frostyard/snosi/tree/b2858ca0222814c395cf8248db98f3e096d57dc9/mkosi.images/base/mkosi.extra/usr/lib).
