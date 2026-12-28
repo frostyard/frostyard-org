@@ -29,8 +29,8 @@ jobs:
           install_args: node
           cache: true
       - run: npm ci
-      # build:check is "astro build" with no prebuild step, so the gate builds
-      # from the committed catalog snapshot and does not fetch the live index.
+      # build:check builds from the committed snapshots without a refresh step,
+      # then validates the generated Pagefind entry.
       # `make ci` runs the template gate, `npm run ci`, and the corrections
       # check against the PR base.
       - run: make ci BASE="$BASE"
