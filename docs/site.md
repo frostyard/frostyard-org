@@ -46,7 +46,7 @@ redirect in `astro.config.mjs`.
 | `src/pages/stats.astro` | `/stats/` | The weekly problem report counts. |
 | `src/pages/frostmail.astro` | `/frostmail/` | Frostmail's home page for its Google OAuth consent screen: what the app does, where it runs, how to get it, and the privacy link. `public/_redirects` also serves it at `/frostmail`. |
 | `src/pages/privacy/index.astro` | `/privacy/` | The privacy policy of the site and of Frostmail's Google user data, with the Limited Use statement. `public/_redirects` also serves it at `/privacy`, the URL that Google's branding check fetches. |
-| `src/pages/privacy/problem-reports.astro` | `/privacy/problem-reports/` | The privacy page for opt-in problem reports: what a report holds, how long it is kept, what a public bug report holds, and your rights. |
+| `src/pages/privacy/problem-reports.astro` | `/privacy/problem-reports/` | The privacy page for opt-in problem reports: what a report holds, how long it is kept, who reads reports, and your rights. |
 | `src/content/docs/docs/index.mdx` | `/docs/` | The docs landing page: the image choices, install and first boot, the software layers, and the source policy. |
 | `src/content/docs/docs/get-software.md` | `/docs/get-software/` | How to choose Flatpak, Homebrew, a system extension, or Distrobox to add software to a Frostyard image. |
 | `src/content/docs/docs/images/install-update.md` | `/docs/images/install-update/` | The shared procedure for every image: install with Firn, how updates arrive, update by hand, roll back, and move from an nbc or A/B install. |
