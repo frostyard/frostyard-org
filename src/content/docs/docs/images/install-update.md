@@ -181,10 +181,6 @@ first boot:
 4. Enter the one-time MOK password you set in Firn.
 5. Choose **Reboot** and press Enter to start Frostyard.
 
-The snosi install guide ends with the password and says the machine reboots
-on its own. After successful enrollment, [shim’s MokManager](https://github.com/rhboot/shim/blob/5914984a1ffeab841f482c791426d7ca9935a5e6/MokManager.c#L2310-L2314)
-returns to the menu and offers **Reboot**.
-
 Without the enrollment, the boot stage that the MOK signs is not trusted
 while Secure Boot is on.
 
