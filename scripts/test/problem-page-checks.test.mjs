@@ -177,6 +177,16 @@ test("the statistics and deletion promises remain checked", () => {
   assert.match(errors[1], /Delete a report/);
 });
 
+test("publication wording distinguishes catalog selection and already-public issues", async () => {
+  const riskPaths = JSON.parse(await readFile(new URL("../../.github/risk-paths.json", import.meta.url), "utf8"));
+  const catalog = riskPaths.paths.find(({ glob }) => glob === "scripts/lib/extension-catalog.mjs");
+  const html = publicBugReportsHtml().replace('href="#public-bug-reports"', 'href="#public-statistics"');
+  assert.deepEqual([catalog?.why, ...checkPublicBugReports(html)], [
+    "publication: selects the published catalog used by Workers Builds",
+    'the "Delete a report" item must link #public-bug-reports, because an issue that is already public stays.',
+  ]);
+});
+
 test("a stats page that renders every count passes", () => {
   const latest = weekDocument();
   assert.deepEqual(checkStatsPage(statsHtml(latest), statsSnapshot(latest)), []);
