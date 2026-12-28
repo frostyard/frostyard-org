@@ -155,6 +155,7 @@ one installation at a time.
    the disk on its own. Without a TPM, pick a passphrase or recovery-key mode.
 5. Set the hostname, locale, timezone, and keyboard. Add SSH keys if you want
    them, create the first user, and choose system Flatpaks if you want them.
+   The core apps let you open PDFs, view photos, and play videos.
 6. Read the recipe Firn shows. Type the exact path of the target disk to
    confirm the erase. A wrong path stops the install before anything is
    written.
@@ -177,9 +178,10 @@ first boot:
 2. Choose **Enroll MOK**.
 3. Choose **Continue**, then **Yes**.
 4. Enter the one-time MOK password you set in Firn.
+5. Choose **Reboot** and press Enter to start Frostyard.
 
-The machine reboots and starts Frostyard. Without the enrollment, the boot
-stage that the MOK signs is not trusted while Secure Boot is on.
+Without the enrollment, the boot stage that the MOK signs is not trusted
+while Secure Boot is on.
 
 ## After installation
 
