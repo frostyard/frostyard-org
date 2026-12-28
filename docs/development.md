@@ -12,6 +12,10 @@ npm run dev
 
 `npm run dev` starts the local Astro server with live reload.
 
+To run `npm test` or the full gate locally, put PowerShell 7 (`pwsh`) on
+`PATH`. The Firn fixtures run the guide's PowerShell command against local
+files. The Ubuntu CI runner already includes `pwsh`.
+
 `npm ci` also installs the workflow guard's explicit `yaml` 2.9.1
 devDependency. That exact version was already in `package-lock.json`.
 Making it explicit changed only the root dependency metadata in the lock,

@@ -70,6 +70,15 @@ field or enum value is a new version in a new file.
 - Do not commit secrets or private configuration; `.env*` and `.dev.vars*` are
   ignored except for documented example files.
 
+### Firn media entry points
+
+- Keep the Windows and Linux ISO check and USB write steps in the install,
+  update, and rollback guide. Link there from `/install`; do not repeat steps
+  or copyable commands on that page.
+- Make links inside installation instructions recognizable without hover.
+  Use underlined text for inline links and button styling for standalone
+  actions.
+
 ### Product page and release evidence
 
 - Cite a command flag at its registration and a cutoff at its definition.

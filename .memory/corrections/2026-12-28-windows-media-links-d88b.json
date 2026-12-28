@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-28",
+  "scope": "Windows Firn media instructions",
+  "correction": "Link to the maintained Firn media guide instead of duplicating Windows instructions on the install page. Make inline links in installation instructions visibly distinct without hover and run the guide's PowerShell command in CI.",
+  "evidence": "Delivery desk review of 9224f773: the install page carried an unchecked PowerShell block and Etcher instructions, and the inline links looked like plain text.",
+  "promoted_to": ""
+}

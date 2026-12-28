@@ -38,28 +38,9 @@ const artifacts = [
     <div>
       <p class="eyebrow"><i></i> Published artifacts</p>
       <h2 id="verify-installer">Download once.<br />Verify before writing.</h2>
-      <p>The stable URL resolves to the current versioned installer. Follow the steps to <a href={`${guide}#download-and-check-firn`}>check the signing key and ISO</a>, then <a href={`${guide}#write-and-boot-the-installer`}>write the verified ISO to a USB drive</a>.</p>
+      <p>The stable URL resolves to the current versioned installer. Follow the steps to <a href={`${guide}#download-and-check-firn`}>check the signing key and ISO</a>, then <a href={`${guide}#write-and-boot-the-installer`}>write the verified ISO to a USB drive</a>. On Windows, follow the <a href={`${guide}#prepare-the-usb-drive-from-windows`}>Windows USB preparation steps</a>.</p>
     </div>
     <div class="artifact-links">{artifacts.map(([label, href]) => <a href={href}>{label}<span>↗</span></a>)}</div>
-  </section>
-
-  <section class="verification" aria-labelledby="windows">
-    <div><h2 id="windows">From Windows</h2></div>
-    <ol class="windows-steps">
-      <li>Download the ISO and open SHA256SUMS from the links above.</li>
-      <li>
-        Open PowerShell in the folder with the ISO. Replace the example filename with the one you downloaded:
-        <pre><code>{String.raw`(Get-FileHash -LiteralPath '.\snosi-installer.iso' -Algorithm SHA256).Hash`}</code></pre>
-        Compare the result with the first value on the installer ISO line in SHA256SUMS. Letter case does not matter. If the line is missing or the values differ, stop and download both files again.
-        This compares checksums. It does not check the signature.
-      </li>
-      <li>
-        Insert a USB drive you can erase. In <a href="https://etcher.io/#download-etcher">balenaEtcher for Windows</a>, choose <strong>Flash from file</strong> and open the ISO.
-        Choose <strong>Select target</strong>. Check the drive name and size so you pick the right USB drive.
-        Choose <strong>Flash!</strong> to erase and write that drive. Wait for Etcher to finish before removing it.
-      </li>
-      <li>Follow <a href={`${guide}#write-and-boot-the-installer`}>step 3 in the guide</a> to boot from the USB drive.</li>
-    </ol>
   </section>
 
   <section class="quality">
@@ -86,9 +67,7 @@ const artifacts = [
   .product-grid a:hover{border-color:var(--line-strong)}
   .product-grid strong{font-size:1.3rem;letter-spacing:-.04em}
   .product-grid span{color:var(--text-muted);font-size:var(--text-caption-size)}
-  .windows-steps{color:var(--text-muted);margin:0;padding-left:1.5rem}
-  .windows-steps li+li{margin-top:.8rem}
-  .windows-steps pre{white-space:pre-wrap;overflow-wrap:anywhere}
+  .verification p a{text-decoration:underline}
   .artifact-links{display:grid}
   .artifact-links a{border-top:1px solid var(--line);color:var(--link);display:flex;font-size:var(--text-body-size);justify-content:space-between;padding:1rem 0}
   .artifact-links a:last-child{border-bottom:1px solid var(--line)}
