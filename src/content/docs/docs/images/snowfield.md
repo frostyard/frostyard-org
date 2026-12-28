@@ -31,27 +31,19 @@ install cannot convert to the secure layout in place.
 Firn is the installer. It needs UEFI and erases the disk you pick. It works
 with or without Secure Boot, TPM 2.0, and disk encryption, and asks you about
 each one. Use a disk of at least 30 GiB, and more if you plan to keep
-Flatpaks, containers, and several updates. The installer runs from RAM and
-needs at least 4.5 GiB of memory.
+Flatpaks, containers, and several updates.
 
-1. Download the installer and its checksums:
-   - [Installer ISO](https://repository.frostyard.org/isos/native/v1/snosi-installer-latest-x86-64.iso)
-   - [SHA256SUMS](https://repository.frostyard.org/isos/native/v1/SHA256SUMS)
-   - [SHA256SUMS.gpg](https://repository.frostyard.org/isos/native/v1/SHA256SUMS.gpg)
-2. [Check the signing key and ISO](/docs/images/install-update/#download-and-check-firn),
+1. [Download and check Firn](/docs/images/install-update/#download-and-check-firn),
    then [write the ISO to a USB stick](/docs/images/install-update/#write-and-boot-the-installer).
    Check the drive details before you confirm the write.
-3. Boot the stick. In Firn, pick the bootc Snowfield product, review the
+2. Boot the stick. In Firn, pick the bootc Snowfield product, review the
    recipe Firn builds, and confirm the exact target disk.
-4. If Firn shows a recovery key, store it somewhere other than this disk
+3. If Firn shows a recovery key, store it somewhere other than this disk
    before you continue.
-5. If Secure Boot is on, enroll the MOK when asked. Without it, the
+4. If Secure Boot is on, enroll the MOK when asked. Without it, the
    MOK-signed boot stage is not trusted while Secure Boot is enforced.
    Snowfield needs no other key: the linux-surface kernel boots inside the
    Frostyard-signed image.
-
-The `native` in the ISO address is an old folder name. It does not mean an
-A/B install.
 
 ## First boot
 
@@ -294,7 +286,7 @@ Reviewed 2026-10-27 against snosi commit
 - [`shared/composition/core-flatpaks.finalize`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/composition/core-flatpaks.finalize)
 - [`mkosi.images/base/mkosi.extra/usr/libexec/bootc-update-stage`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/mkosi.images/base/mkosi.extra/usr/libexec/bootc-update-stage)
 - [`mkosi.images/base/mkosi.extra/usr/lib/systemd/system/bootc-update-stage.timer`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/mkosi.images/base/mkosi.extra/usr/lib/systemd/system/bootc-update-stage.timer)
-- [`docs/installing.md`: Firn walkthrough](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md#install-with-firn) (steps after booting the USB drive)
+- [Firn after booting from USB](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md#install-with-firn)
 - [`docs/bootc-secure-operations.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/bootc-secure-operations.md)
 - [`docs/nbc-to-bootc-migration.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/nbc-to-bootc-migration.md)
 - [`docs/design/overview.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/design/overview.md)

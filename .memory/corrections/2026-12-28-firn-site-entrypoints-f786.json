@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-28",
+  "scope": "Firn media instructions throughout the site",
+  "correction": "Use one maintained guide for verifying and writing the Firn ISO. Check the rendered links on every page, and exercise a keyring with more than one primary key in the verification fixtures.",
+  "evidence": "Delivery desk review of 06abdae: the install and docs landing pages still linked older instructions, and first-fingerprint-only matching still passed the verification fixture.",
+  "promoted_to": ""
+}

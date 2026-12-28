@@ -186,6 +186,12 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
     return html.replace(section, () => change(section));
   };
 
+  const oldFirn = "https://github.com/frostyard/snosi/blob/main/docs/installing.md";
+  const firnError = /\/updex\/status\/index\.html must use \/docs\/images\/install-update\/ for Firn media steps/;
+  await mutate("Firn media links", status, addClaim(`<a href="${oldFirn}">Verify and write the Firn ISO</a>`), firnError);
+  await mutate("Firn media citations", status, html => html.replace(/(<h2 id="sources"[^>]*>[\s\S]*?<\/h2>)/,
+    `$1<p><a href="${oldFirn}#install-with-firn">Check the Firn checksum</a></p>`), firnError);
+
   await mutate("B1", join(built, "tools/index.html"), html => html.replace(">v2.4.2</a>", ">v2.4.1</a>"),
     /\/tools current Updex release label must link v2\.4\.2 and immutable commit/);
   await mutate("B1", guide, html => html.replace(`/tree/${next.commit}`, `/tree/${first.commit}`),

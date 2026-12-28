@@ -95,6 +95,36 @@ function assertOneAnchor(html, href, label) {
   assert(found === 1, `${label} must carry exactly 1 anchor to ${href}; found ${found}.`);
 }
 
+const firnMediaGuide = "/docs/images/install-update/";
+
+function assertFirnMediaGuideLinks(page, html) {
+  for (const fragment of ["download-and-check-firn", "write-and-boot-the-installer"]) {
+    assert(hasAnchorHref(html, `${firnMediaGuide}#${fragment}`), `${page} must link ${firnMediaGuide}#${fragment}.`);
+  }
+}
+
+// Scan the complete rendered page, including Sources and shared navigation.
+// A Snosi guide link is a citation for post-boot steps, never a media guide.
+function assertNoOldFirnMediaLinks(page, html) {
+  const sources = html.search(/<h2 id="sources"(?=[\s>])/);
+  for (const anchor of html.matchAll(/<a(?=[\s>])([^>]*)>([\s\S]*?)<\/a\s*>/gi)) {
+    const href = anchor[1].match(/\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    if (!href) continue;
+    let url, path;
+    try {
+      url = new URL(href[1] ?? href[2] ?? href[3], "https://frostyard.org/");
+      path = decodeURIComponent(url.pathname);
+    } catch {
+      continue;
+    }
+    if (!/^(?:github\.com|raw\.githubusercontent\.com)$/.test(url.hostname) ||
+        !/^\/frostyard\/snosi\/.*\/docs\/installing\.md\/?$/i.test(path)) continue;
+    assert(url.hostname === "github.com" && url.hash === "#install-with-firn" &&
+      sources >= 0 && anchor.index > sources && textOf(anchor[2]) === "Firn after booting from USB",
+    `${page} must use ${firnMediaGuide} for Firn media steps; link Snosi's installing.md only as a post-boot citation in Sources.`);
+  }
+}
+
 const retiredRoutes = [
   "/docs/apps/frostmarks", "/docs/apps/frostread", "/docs/apps/lodge", "/docs/apps/porter",
   "/docs/sysexts/lodge", "/docs/sysexts/maild", "/docs/sysexts/porterd",
@@ -199,6 +229,7 @@ try {
 for (const file of files) {
   const html = await readFile(file, "utf8");
   const page = pageName(dist, file);
+  assertNoOldFirnMediaLinks(page, html);
   assert(!/^\/authoring-fixture(?:\/|$)/.test(page), "Ordinary site output must exclude the product pages fixture.");
   assert((html.match(/<h1(?:\s|>)/g) || []).length === 1, `${page} must contain exactly one h1.`);
   assert(!html.includes("frostyard/millhouse"), `${page} still links to Millhouse.`);
@@ -245,11 +276,11 @@ assert(home.includes('href="/docs/"'), "Shared navigation must link to the docum
 assert(!home.includes("live catalog"), "Home must describe the catalog as a checked snapshot.");
 
 const install = await readRoute("/install");
+assertFirnMediaGuideLinks("/install", install);
 for (const href of [
   "https://repository.frostyard.org/isos/native/v1/snosi-installer-latest-x86-64.iso",
   "https://repository.frostyard.org/isos/native/v1/SHA256SUMS",
   "https://repository.frostyard.org/isos/native/v1/SHA256SUMS.gpg",
-  "https://github.com/frostyard/snosi/blob/main/docs/installing.md",
   "https://frostyard.github.io/lab/",
 ]) {
   assert(install.includes(`href="${href}"`), `/install must link to ${href}.`);
@@ -429,6 +460,7 @@ for (const route of checkedDocsRoutes) {
 }
 
 const docsLanding = await readRoute("/docs");
+assertFirnMediaGuideLinks("/docs", docsLanding);
 assert(/href="\/docs\/apps\/frostmail\/"[^>]*><span[^>]*>Frostmail<\/span><\/a><span[^>]*>[^<]*Pre-release:/.test(docsLanding), "/docs must mark the Frostmail card as pre-release.");
 for (const text of [
   "Support boundary",
@@ -1879,4 +1911,5 @@ assert(currentUpdexLabels.size === expectedCurrentLocations.length && expectedCu
   `Checked current Updex labels at ${[...currentUpdexLabels].join(", ") || "no routes"}, expected ${expectedCurrentLocations.join(", ") || "no routes"}.`);
 console.log(`Checked ${checkedVerifiedPins.size} verified Updex pins and ${currentUpdexLabels.size} current Updex label locations.`);
 
+console.log(`Checked Firn installer links on ${files.length} built pages.`);
 console.log(`Checked ${files.length} built pages, ${docsRoutes.length} local docs pages, ${importedRoutes.length} manifest routes, 1 landing page release display, ${lightPages.length} app release guides, ${retiredRoutes.length} retired routes, and their internal links.`);

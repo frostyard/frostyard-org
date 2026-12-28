@@ -29,8 +29,8 @@ ships. [Base](/docs/images/base/) is the shared foundation, not a choice. The
 
 Firn needs UEFI and erases the disk you pick. Use a target disk of at least
 30 GiB, and a larger one if you can: applications, containers, Flatpaks,
-homes, and updates all use disk space. The installer runs from RAM and needs
-at least 4.5 GiB of memory. Back up what you need, and read the backup from
+homes, and updates all use disk space. The installer runs from RAM. Allow
+at least 6 GiB of memory. Back up what you need, and read the backup from
 another machine before you boot the installer.
 
 Download and check the ISO in one block. The `native` in the URL is an old
@@ -429,12 +429,14 @@ Podman services, and the merged extensions.
 
 ## Sources
 
+Current memory guidance: [live installer requirements](https://github.com/frostyard/snosi/blob/34295c570e3ae2b43b24e62a713613b8bf165c0f/shared/firn-installer/README.md#boot-menu-graphical-or-console).
+
 Reviewed 2026-10-27 against snosi commit
 [`b2858ca0222814c395cf8248db98f3e096d57dc9`](https://github.com/frostyard/snosi/tree/b2858ca0222814c395cf8248db98f3e096d57dc9)
 (tag `2026-10-26.7`).
 
 - [`README.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/README.md)
-- [`docs/installing.md`: Firn walkthrough](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md#install-with-firn) (steps after booting the USB drive)
+- [Firn after booting from USB](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md#install-with-firn)
 - [`docs/nbc-to-bootc-migration.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/nbc-to-bootc-migration.md)
 - [`docs/2026-07-03-bootc-migration-record.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/2026-07-03-bootc-migration-record.md)
 - [`docs/bootc-secure-operations.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/bootc-secure-operations.md)

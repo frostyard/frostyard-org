@@ -1,5 +1,6 @@
 ---
 import Site from "../layouts/Site.astro";
+const guide = "/docs/images/install-update/";
 const products = [
   ["Snow", "GNOME desktop", "/snow"],
   ["Snowfield", "GNOME for Microsoft Surface", "/snowfield"],
@@ -12,12 +13,12 @@ const artifacts = [
   ["Open SHA256SUMS.gpg", "https://repository.frostyard.org/isos/native/v1/SHA256SUMS.gpg"],
 ];
 ---
-<Site title="Install | Frostyard" description="Choose a Frostyard bootc image and install it with Firn." active="install" footerLabel="Read the complete guide →" footerHref="https://github.com/frostyard/snosi/blob/main/docs/installing.md">
+<Site title="Install | Frostyard" description="Choose a Frostyard bootc image and install it with Firn." active="install" footerLabel="Read the complete guide →" footerHref={guide}>
   <header class="hero">
     <p class="eyebrow"><i></i> Firn installer · bootc images</p>
     <h1>Choose the image.<br /><em>Verify the path.</em></h1>
-    <p class="lede">Firn is the supported installer for published Frostyard images. For a new system, choose one of the four bootc products and use the complete Snosi guide for media verification, disk selection, and recovery details.</p>
-    <div class="hero-actions"><a class="button primary" href={artifacts[0][1]}>Download Firn <span>↓</span></a><a class="button ghost" href="https://github.com/frostyard/snosi/blob/main/docs/installing.md">Read the guide <span>↗</span></a></div>
+    <p class="lede">Firn is the supported installer for published Frostyard images. For a new system, choose one of the four bootc products and use the install guide to check the ISO, write it to a USB drive, and pick the disk to install onto.</p>
+    <div class="hero-actions"><a class="button primary" href={artifacts[0][1]}>Download Firn <span>↓</span></a><a class="button ghost" href={`${guide}#download-and-check-firn`}>Download and check steps <span>↗</span></a></div>
   </header>
 
   <section class="prerequisites" aria-labelledby="before-installing">
@@ -37,7 +38,7 @@ const artifacts = [
     <div>
       <p class="eyebrow"><i></i> Published artifacts</p>
       <h2 id="verify-installer">Download once.<br />Verify before writing.</h2>
-      <p>The stable URL resolves to the current versioned installer. Verify the signed checksum index and the ISO exactly as described in the complete installation guide.</p>
+      <p>The stable URL resolves to the current versioned installer. Follow the steps to <a href={`${guide}#download-and-check-firn`}>check the signing key and ISO</a>, then <a href={`${guide}#write-and-boot-the-installer`}>write the verified ISO to a USB drive</a>.</p>
     </div>
     <div class="artifact-links">{artifacts.map(([label, href]) => <a href={href}>{label}<span>↗</span></a>)}</div>
   </section>

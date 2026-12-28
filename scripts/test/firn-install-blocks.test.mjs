@@ -31,7 +31,10 @@ gpg() {
   if [[ $FIRN_CASE == wrong-fingerprint ]]; then
     fingerprint=0000000000000000000000000000000000000000
   fi
-  printf 'pub:::::::::\nfpr:::::::::%s:\n' "$fingerprint"
+  printf 'pub:::::::::\nfpr:::::::::%s:\nsub:::::::::\nfpr:::::::::1111111111111111111111111111111111111111:\n' "$fingerprint"
+  if [[ $FIRN_CASE == extra-primary-key ]]; then
+    printf 'pub:::::::::\nfpr:::::::::2222222222222222222222222222222222222222:\n'
+  fi
 }
 gpgv() {
   printf 'signature checked\n'
@@ -90,7 +93,7 @@ function run(block, scenario, confirmed = "") {
   }
 }
 
-for (const scenario of ["good", "bad-download", "wrong-fingerprint", "bad-signature", "wrong-checksum"]) {
+for (const scenario of ["good", "bad-download", "wrong-fingerprint", "extra-primary-key", "bad-signature", "wrong-checksum"]) {
   test(`Firn verification: ${scenario}`, () => {
     const block = blocksIn("Download and check Firn").join("\n");
     const { status, out } = run(block, scenario);
@@ -100,7 +103,7 @@ for (const scenario of ["good", "bad-download", "wrong-fingerprint", "bad-signat
     } else {
       assert.doesNotMatch(out, /snosi-installer\.iso: OK/, out);
       assert.notEqual(status, 0, out);
-      if (["wrong-fingerprint", "bad-download"].includes(scenario)) {
+      if (["wrong-fingerprint", "extra-primary-key", "bad-download"].includes(scenario)) {
         assert.doesNotMatch(out, /signature checked/, out);
       }
     }
@@ -125,11 +128,10 @@ for (const [scenario, reply] of [
   });
 }
 
-for (const image of ["snow", "snowfield", "sundog", "floe"]) {
-  test(`${image} sends readers to the maintained verification and write steps`, () => {
-    const page = readFileSync(new URL(`${image}.md`, images), "utf8").split("\n## Sources\n")[0];
-    assert.match(page, /\]\(\/docs\/images\/install-update\/#download-and-check-firn\)/);
-    assert.match(page, /\]\(\/docs\/images\/install-update\/#write-and-boot-the-installer\)/);
-    assert.doesNotMatch(page, /github\.com\/frostyard\/snosi\/blob\/[^/]+\/docs\/installing\.md/);
-  });
-}
+
+test("Firn write block defaults to a placeholder, not a disk", () => {
+  const block = blocksIn("Write and boot the installer").find(code => code.includes("sudo dd"));
+  assert.ok(block, "missing write block");
+  const defaults = [...block.matchAll(/^[ 	]*DISK=(\S+)/gm)].map(([, value]) => value);
+  assert.deepEqual(defaults, ["/dev/REPLACE-ME"]);
+});
