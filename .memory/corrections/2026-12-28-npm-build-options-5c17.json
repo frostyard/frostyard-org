@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-28",
+  "scope": "build",
+  "correction": "Keep Astro as the only command in npm build scripts that take forwarded arguments. Run output validation in a postbuild hook and stage its script with the assembled site.",
+  "evidence": "Cross-review of frostyard/frostyard-org 7975df46: npm forwarded the publisher config flag to the last command in the chain, and the staged site lacked the index check.",
+  "promoted_to": ""
+}

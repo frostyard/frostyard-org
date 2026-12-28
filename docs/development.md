@@ -26,8 +26,8 @@ not any resolved package.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the local Astro development server. |
-| `npm run build` | Build the static site in `dist/client/`. It runs `prebuild`, so the generated data files are refreshed first. |
-| `npm run build:check` | Build the static site from the committed snapshots, with no refresh step. |
+| `npm run build` | Build the static site in `dist/client/`. Refresh the generated data first, then validate the built Pagefind index. |
+| `npm run build:check` | Build the static site from the committed snapshots and validate the built Pagefind index, with no refresh step. |
 | `npm run check` | Run the Astro diagnostics. |
 | `npm run check:site` | Check the built site: routes, docs navigation, source links, and the existing route invariants. It reads `dist/client/`, so build first. |
 | `npm run check:prose` | Run the banned-phrase check over the pages in `src/content/docs/`. |

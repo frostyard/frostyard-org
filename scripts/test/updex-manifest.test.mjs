@@ -108,12 +108,22 @@ test("accepted Updex releases drive the full offline site gate and pinned depend
   const first = publish("v2.4.1", 1);
   const baseline = await discover();
   assert.equal(baseline.status, "advanced", baseline.reason);
-  const initial = await assembleReleasedSite(baseline, options);
-  const initialGate = gate(initial);
-  assert.equal(initialGate.status, 0, initialGate.stderr);
-  assert.match(initialGate.stdout, new RegExp(`^Checked ${extensionCatalogRoutes.length} extension Sources routes$`, "m"));
   const landing = directory => readFile(join(directory, "dist/client/docs/index.html"), "utf8");
-  assert.ok((await landing(initial)).includes(`/tree/${first.commit}`));
+  await assembleReleasedSite(baseline, { ...options, build: async stage => {
+    // Exercise the assembled publisher's npm command, including its config
+    // argument and the check script copied into the staged checkout.
+    const result = spawnSync("npm", ["run", "build:check", "--", "--config", "preview-config.mjs"], {
+      cwd: stage, encoding: "utf8", env: { ...process.env, CI: "true", ASTRO_TELEMETRY_DISABLED: "1" },
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.match(result.stdout, /^> astro build --config preview-config\.mjs$/m);
+    assert.match(result.stdout, /^> node scripts\/check-search-index\.mjs$/m);
+    const initialGate = gate(stage);
+    assert.equal(initialGate.status, 0, initialGate.stderr);
+    assert.match(initialGate.stdout, new RegExp(`^Checked ${extensionCatalogRoutes.length} extension Sources routes$`, "m"));
+    assert.ok((await landing(stage)).includes(`/tree/${first.commit}`));
+  } });
 
   const next = publish("v2.4.2", 2, { packageName: "updex-example-2.4.2-amd64.deb" });
   const updated = await discover();

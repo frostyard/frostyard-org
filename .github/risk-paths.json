@@ -143,6 +143,11 @@
       "why": "publication: the build scripts (prebuild fetches) that Workers Builds runs"
     },
     {
+      "glob": "scripts/check-search-index.mjs",
+      "level": "L1",
+      "why": "publication: blocks deployment when a build leaves an invalid Pagefind index"
+    },
+    {
       "glob": "package-lock.json",
       "level": "L1",
       "why": "publication: the locked dependencies of the deployed build"

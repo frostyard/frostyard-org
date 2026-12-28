@@ -61,6 +61,9 @@ export async function assembleReleasedSite({ accepted, preview }, { stagingParen
       repo, commit, release, description, routes,
     }), { flag: "wx" });
     if (build) {
+      // The publisher runs npm in this stage, unlike the direct Astro preview.
+      await cp(fileURLToPath(new URL("../../scripts/check-search-index.mjs", import.meta.url)),
+        join(stage, "scripts/check-search-index.mjs"));
       await build(stage);
       return directory;
     }

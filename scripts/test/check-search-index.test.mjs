@@ -19,6 +19,10 @@ for (const [name, entry] of [
     await mkdir(join(root, "node_modules/.bin"), { recursive: true });
     await copyFile(new URL("../../package.json", import.meta.url), join(root, "package.json"));
     await copyFile(new URL("../check-search-index.mjs", import.meta.url), join(root, "scripts/check-search-index.mjs"));
+    // Skip the snapshot refresh without disabling npm lifecycle hooks.
+    for (const script of ["sync-extensions", "sync-problem-stats"]) {
+      await writeFile(join(root, `scripts/${script}.mjs`), "");
+    }
     // Model Astro exiting 0 after leaving this artifact, without a site build or network access.
     await writeFile(join(root, "node_modules/.bin/astro"), `#!${process.execPath}
 const { mkdirSync, writeFileSync } = require("node:fs");
@@ -28,7 +32,7 @@ if (entry !== undefined) {
   writeFileSync("dist/client/pagefind/pagefind-entry.json", entry);
 }
 `, { mode: 0o755 });
-    const { status, stderr, error } = spawnSync("npm", ["--ignore-scripts", "run", "build"], {
+    const { status, stderr, error } = spawnSync("npm", ["run", "build"], {
       cwd: root, encoding: "utf8", timeout: 15_000,
     });
     assert.ifError(error);
