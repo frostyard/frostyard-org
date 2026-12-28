@@ -61,11 +61,6 @@ function partFrom(html, id, end) {
   return stop === -1 ? rest : rest.slice(0, stop);
 }
 
-// The contents of every <code> element.
-function codeNames(html) {
-  return new Set([...html.matchAll(/<code\b[^>]*>([\s\S]*?)<\/code>/g)].map((match) => textOf(match[1])));
-}
-
 /**
  * @param {string} html the built /privacy/problem-reports/ page
  * @param {Record<string, any>} schema the built schema copy
@@ -131,7 +126,7 @@ export function checkPublicBugReports(html) {
   const items = [...rights.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((match) => match[1]);
   const deletion = items.find((item) => textOf(item).includes("Delete a report"));
   if (deletion === undefined) errors.push('the your rights part has no "Delete a report" item.');
-  else if (!deletion.includes('href="#public-bug-reports"')) errors.push('the "Delete a report" item must link #public-bug-reports, because a public bug report stays.');
+  else if (!deletion.includes('href="#public-bug-reports"')) errors.push('the "Delete a report" item must link #public-bug-reports, because an issue that is already public stays.');
 
   return errors;
 }

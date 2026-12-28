@@ -20,7 +20,7 @@
     {
       "glob": "scripts/lib/extension-catalog.mjs",
       "level": "L1",
-      "why": "publication: selects and validates the published catalog used by Workers Builds"
+      "why": "publication: selects the published catalog used by Workers Builds"
     },
     {
       "glob": "packages/product-pages/site-assembly.mjs",
