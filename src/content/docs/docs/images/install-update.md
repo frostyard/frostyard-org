@@ -154,8 +154,9 @@ one installation at a time.
    enrollment, as far as Firn offers them for your hardware. A TPM can open
    the disk on its own. Without a TPM, pick a passphrase or recovery-key mode.
 5. Set the hostname, locale, timezone, and keyboard. Add SSH keys if you want
-   them, create the first user, and choose system Flatpaks if you want them.
-   The core apps let you open PDFs, view photos, and play videos.
+   them and create the first user. On Snow, Snowfield, and Sundog, Firn offers
+   an optional **core app set** of system Flatpaks for tasks like opening PDFs,
+   viewing photos, and playing videos. Floe has no core app set.
 6. Read the recipe Firn shows. Type the exact path of the target disk to
    confirm the erase. A wrong path stops the install before anything is
    written.
@@ -179,6 +180,10 @@ first boot:
 3. Choose **Continue**, then **Yes**.
 4. Enter the one-time MOK password you set in Firn.
 5. Choose **Reboot** and press Enter to start Frostyard.
+
+The snosi install guide ends with the password and says the machine reboots
+on its own. After successful enrollment, [shim’s MokManager](https://github.com/rhboot/shim/blob/5914984a1ffeab841f482c791426d7ca9935a5e6/MokManager.c#L2310-L2314)
+returns to the menu and offers **Reboot**.
 
 Without the enrollment, the boot stage that the MOK signs is not trusted
 while Secure Boot is on.
@@ -439,6 +444,9 @@ Reviewed 2026-10-27 against snosi commit
 
 - [`README.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/README.md)
 - [Firn after booting from USB](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md#install-with-firn)
+- [Snow and Snowfield core app set (`flatpaks/snow.json`)](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/flatpaks/snow.json)
+- [Sundog core app set (`flatpaks/sundog.json`)](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/flatpaks/sundog.json)
+- [Core app sets by image (`flatpaks/core-flatpaks.py`)](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/flatpaks/core-flatpaks.py#L50-L58)
 - [`docs/nbc-to-bootc-migration.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/nbc-to-bootc-migration.md)
 - [`docs/2026-07-03-bootc-migration-record.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/2026-07-03-bootc-migration-record.md)
 - [`docs/bootc-secure-operations.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/bootc-secure-operations.md)
@@ -455,3 +463,8 @@ Reviewed 2026-10-27 against snosi commit
 - [snosi `docs/design/sysexts.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/design/sysexts.md)
 - [Updex ADR-0016](https://github.com/frostyard/updex/blob/ce3900e5f2eded725ddc5afd8b532992e573200e/docs/adr/0016-automatic-sysext-updates-apply-at-next-boot.md)
 - [Murbella's review: extensions after `bootc rollback` (frostyard-org#27)](https://github.com/frostyard/frostyard-org/pull/27#pullrequestreview-5630385504)
+
+Also checked:
+
+- [Firn’s core app set prompt](https://github.com/frostyard/firn/blob/0a848058ce59dd72e5d2cd56aa9ae965e7a85010/internal/tui/wizard_pages.go#L479-L494)
+- [shim’s MokManager reboot menu (`MokManager.c`)](https://github.com/rhboot/shim/blob/5914984a1ffeab841f482c791426d7ca9935a5e6/MokManager.c#L2310-L2314)
