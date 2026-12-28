@@ -175,13 +175,18 @@ console (`ttyS0`), so you can install a headless machine over serial. Run only
 one installation at a time.
 
 The installer downloads the system image. Plug in an Ethernet cable with
-internet access, or connect to Wi-Fi before you continue. From the live
-installer on the local display:
+internet access, or connect to Wi-Fi before you continue.
+
+If you need Wi-Fi and are using the live installer on the local display:
 
 1. Press **Ctrl+Alt+F2** to open a text console. Log in as `root`.
 2. Run `nmtui`. Choose **Activate a connection**, select your Wi-Fi network,
    and enter its password if prompted.
 3. Once connected, quit `nmtui` and run `chvt 1` to return to the installer.
+
+To set up networking from a serial shell, use `nmcli`.
+
+Once you are connected, install with Firn:
 
 1. Pick the image you chose.
 2. Pick the target disk. Firn lists each disk by path, model, serial, size,

@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-28",
+  "scope": "src/content/docs/docs/images/install-update.md",
+  "correction": "Separate optional Wi-Fi steps from the main install list with a paragraph. Check the rendered list boundaries so a cable user can skip the Wi-Fi steps.",
+  "evidence": "Delivery desk cross-review of 590aa2ec055e1d48c813b50e8c088d07427d34bd: Astro rendered the Wi-Fi and install steps together as one ten-item list.",
+  "promoted_to": ""
+}
