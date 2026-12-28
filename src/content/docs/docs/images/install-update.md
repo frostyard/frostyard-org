@@ -174,29 +174,40 @@ Firn runs on the local display. The terminal wizard also runs on the serial
 console (`ttyS0`), so you can install a headless machine over serial. Run only
 one installation at a time.
 
+The installer downloads the system image. Plug in an Ethernet cable with
+internet access, or connect to Wi-Fi before you continue.
+
+If you need Wi-Fi and are using the live installer on the local display:
+
+1. Press **Ctrl+Alt+F2** to open a text console. Log in as `root`.
+2. Run `nmtui`. Choose **Activate a connection**, select your Wi-Fi network,
+   and enter its password if prompted.
+3. Once connected, quit `nmtui` and run `chvt 1` to return to the installer.
+
+The serial console on this ISO runs the installer and does not offer a shell.
+
+Once you are connected, install with Firn:
+
 1. Pick the image you chose.
-2. If the image or the optional applications must be downloaded, connect the
-   network first. The installer has NetworkManager, so `nmcli` works from the
-   console.
-3. Pick the target disk. Firn lists each disk by path, model, serial, size,
+2. Pick the target disk. Firn lists each disk by path, model, serial, size,
    and transport. It refuses the installer drive, mounted or ambiguous disks,
    and disks too small for the image.
-4. Pick the filesystem. Then choose encryption, TPM use, and MOK
+3. Pick the filesystem. Then choose encryption, TPM use, and MOK
    enrollment, as far as Firn offers them for your hardware. A TPM can open
    the disk on its own. Without a TPM, pick a passphrase or recovery-key mode.
-5. Set the hostname, locale, timezone, and keyboard. Add SSH keys if you want
+4. Set the hostname, locale, timezone, and keyboard. Add SSH keys if you want
    them and create the first user. On Snow, Snowfield, and Sundog, Firn offers
    an optional **core app set** of system Flatpaks for tasks like opening PDFs,
    viewing photos, and playing videos. Floe has no core app set.
-6. Read the recipe Firn shows. Type the exact path of the target disk to
+5. Read the recipe Firn shows. Type the exact path of the target disk to
    confirm the erase. A wrong path stops the install before anything is
    written.
-7. Wait for the install to finish. Firn checks the image against the Frostyard
+6. Wait for the install to finish. Firn checks the image against the Frostyard
    Cosign key before it writes the disk. If Firn shows a recovery key, copy it
    to a password manager, to separate removable media, or to paper before you
    close the screen. If you lose both TPM access and the recovery key, you can
    lose the data on an encrypted disk.
-8. Reboot and remove the USB drive.
+7. Reboot and remove the USB drive.
 
    The new system starts. If you chose MOK enrollment, the blue MokManager
    screen comes first.
