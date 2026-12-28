@@ -35,11 +35,9 @@ needs at least 4.5 GiB of memory.
    - [Installer ISO](https://repository.frostyard.org/isos/native/v1/snosi-installer-latest-x86-64.iso)
    - [SHA256SUMS](https://repository.frostyard.org/isos/native/v1/SHA256SUMS)
    - [SHA256SUMS.gpg](https://repository.frostyard.org/isos/native/v1/SHA256SUMS.gpg)
-2. Check the signing key's fingerprint and the ISO, then write the ISO to a
-   USB stick. The
-   [installation guide](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md)
-   has the exact `gpgv` and `sha256sum` commands and the commands to write the
-   stick. Read its warning on picking the right device.
+2. [Check the signing key and ISO](/docs/images/install-update/#download-and-check-firn),
+   then [write the ISO to a USB stick](/docs/images/install-update/#write-and-boot-the-installer).
+   Check the drive details before you confirm the write.
 3. Boot the stick. In Firn, pick the bootc Snow product, review the recipe
    Firn builds, and confirm the exact target disk.
 4. If Firn shows a recovery key, store it somewhere other than this disk
@@ -305,7 +303,7 @@ Reviewed 2026-10-27 against snosi commit
 - [`flatpaks/core-flatpaks.py`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/flatpaks/core-flatpaks.py)
 - [`shared/composition/core-flatpaks.postoutput`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/composition/core-flatpaks.postoutput)
 - [`mkosi.images/base/mkosi.extra/usr/libexec/bootc-update-stage`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/mkosi.images/base/mkosi.extra/usr/libexec/bootc-update-stage)
-- [`docs/installing.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md)
+- [`docs/installing.md`: Firn walkthrough](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md#install-with-firn) (steps after booting the USB drive)
 - [`docs/bootc-secure-operations.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/bootc-secure-operations.md)
 - [`docs/nbc-to-bootc-migration.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/nbc-to-bootc-migration.md)
 - [`mkosi.images/base/mkosi.extra/usr/lib/systemd/system-preset/05-updex.preset`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/mkosi.images/base/mkosi.extra/usr/lib/systemd/system-preset/05-updex.preset)

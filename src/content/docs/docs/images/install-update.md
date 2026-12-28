@@ -105,7 +105,7 @@ a partition such as `/dev/sdb1`.
      DISK=/dev/REPLACE-ME  # replace with the whole USB device
 
      if ! test -f "$ISO" || ! test -b "$DISK"; then
-       printf '%s\n' 'Need the ISO file and a USB block device. Nothing written.' >&2
+       printf '%s\n' 'Need the ISO file and a block device. Nothing written.' >&2
        exit 1
      fi
      device_type="$(lsblk -dn -o TYPE -- "$DISK")"
@@ -434,7 +434,7 @@ Reviewed 2026-10-27 against snosi commit
 (tag `2026-10-26.7`).
 
 - [`README.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/README.md)
-- [`docs/installing.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md)
+- [`docs/installing.md`: Firn walkthrough](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md#install-with-firn) (steps after booting the USB drive)
 - [`docs/nbc-to-bootc-migration.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/nbc-to-bootc-migration.md)
 - [`docs/2026-07-03-bootc-migration-record.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/2026-07-03-bootc-migration-record.md)
 - [`docs/bootc-secure-operations.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/bootc-secure-operations.md)

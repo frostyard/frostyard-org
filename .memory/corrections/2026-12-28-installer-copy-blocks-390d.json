@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-28",
+  "scope": "Installer copy blocks",
+  "correction": "Point install steps at the maintained commands. Run the commands from the guide in CI with fixtures that exercise both successful and failed checks before any write.",
+  "evidence": "Delivery desk review of 051a46a0: image pages still linked an old example, and CI passed with the guide restored to main.",
+  "promoted_to": ""
+}
