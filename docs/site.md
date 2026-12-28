@@ -63,7 +63,6 @@ redirect in `astro.config.mjs`.
 | `src/content/docs/docs/sysexts/debdev.mdx` | `/docs/sysexts/debdev/` | The Debian development extension. |
 | `src/content/docs/docs/sysexts/dev.mdx` | `/docs/sysexts/dev/` | The Dev tools extension. |
 | `src/content/docs/docs/sysexts/docker.mdx` | `/docs/sysexts/docker/` | The Docker CE extension. |
-| `src/content/docs/docs/sysexts/notesd.mdx` | `/docs/sysexts/notesd/` | The Frostnotes notesd extension. |
 | `src/content/docs/docs/sysexts/himmelblau.mdx` | `/docs/sysexts/himmelblau/` | The Himmelblau extension. |
 | `src/content/docs/docs/sysexts/incus.mdx` | `/docs/sysexts/incus/` | The Incus extension. |
 | `src/content/docs/docs/sysexts/k3s.mdx` | `/docs/sysexts/k3s/` | The k3s Kubernetes extension. |
@@ -93,7 +92,6 @@ redirect in `astro.config.mjs`.
 | `src/content/docs/docs/tools/chairlift.md` | `/docs/tools/chairlift/` | ChairLift: the pages, everyday tasks, and install. |
 | `src/content/docs/docs/tools/intuneme.md` | `/docs/tools/intuneme/` | intuneme: install, enrollment, daily use, upgrade, and removal. |
 | `src/content/docs/docs/apps/frostmail.md` | `/docs/apps/frostmail/` | Frostmail: where it runs, what works now, its limits, and deep links to its docs. |
-| `src/content/docs/docs/apps/frostnotes.md` | `/docs/apps/frostnotes/` | Frostnotes: where it runs, what is built, its limits, and deep links to its docs. |
 | `src/content/docs/docs/tools/clix.md` | `/docs/tools/clix/` | clix: add or upgrade the Go CLI scaffolding module. |
 | `src/content/docs/docs/tools/std.md` | `/docs/tools/std/` | std: add or upgrade the shared Go module. |
 

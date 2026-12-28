@@ -4,9 +4,9 @@ import { test } from "node:test";
 import { assertCurrentUpdexRelease, repogenLinkProblems, splitReleasePage } from "../lib/release-page-checks.mjs";
 import { textOf } from "../lib/site-files.mjs";
 
-const route = "/docs/apps/frostnotes";
+const route = "/docs/apps/frostmail";
 const release = "The latest release is v0.7.0.";
-const body = '<p>Install Frostnotes. <a href="#sources">Sources</a></p>';
+const body = '<p>Install Frostmail. <a href="#sources">Sources</a></p>';
 const heading = '<h2 id="sources">Sources</h2>';
 const notes = `<ul><li>${release}</li></ul>`;
 
@@ -28,7 +28,7 @@ const invalidBoundaries = [
 for (const [name, replacement, count] of invalidBoundaries) {
   test(`a ${name} Sources boundary fails with the page and count`, () => {
     assert.throws(() => splitReleasePage(route, html.replace(heading, replacement)), {
-      message: `/docs/apps/frostnotes must render exactly one Sources boundary (<h2 id="sources"); found ${count}.`,
+      message: `/docs/apps/frostmail must render exactly one Sources boundary (<h2 id="sources"); found ${count}.`,
     });
   });
 }
