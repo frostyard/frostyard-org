@@ -33,57 +33,49 @@ homes, and updates all use disk space. The installer runs from RAM and needs
 at least 4.5 GiB of memory. Back up what you need, and read the backup from
 another machine before you boot the installer.
 
-1. Download the installer ISO:
+Download and check the ISO in one block. The `native` in the URL is an old
+folder name. It does not mean an A/B install.
 
-   ```bash
-   curl -fL \
-     https://repository.frostyard.org/isos/native/v1/snosi-installer-latest-x86-64.iso \
-     -o snosi-installer.iso
-   ```
+```bash
+(
+  set -e
+  base=https://repository.frostyard.org/isos/native/v1
 
-   The `native` in the address is an old folder name. It does not mean an A/B
-   install. The file is saved as `snosi-installer.iso`.
+  curl -fL "$base/snosi-installer-latest-x86-64.iso" -o snosi-installer.iso
+  curl -fL "$base/SHA256SUMS" -o SHA256SUMS
+  curl -fL "$base/SHA256SUMS.gpg" -o SHA256SUMS.gpg
+  curl -fL \
+    https://raw.githubusercontent.com/frostyard/snosi/main/shared/native-ab/keys/import-pubring.gpg \
+    -o snosi-native-update-pubring.gpg
 
-2. Download the signed checksums and the signing key, and check the key's
-   fingerprint:
+  keys="$(gpg --batch --show-keys --with-colons --fingerprint snosi-native-update-pubring.gpg)"
+  fingerprint="$(
+    printf '%s\n' "$keys" | awk -F: '
+      $1 == "pub" { primary = 1 }
+      $1 == "fpr" && primary { print $10; primary = 0 }
+    '
+  )"
+  if [ "$fingerprint" != F37282A35CB6BDFEBFC8FE775A2EAC5C8216FD68 ]; then
+    printf '%s\n' 'Wrong signing key fingerprint. Do not use this ISO.' >&2
+    exit 1
+  fi
 
-   ```bash
-   base=https://repository.frostyard.org/isos/native/v1
+  gpgv --keyring ./snosi-native-update-pubring.gpg SHA256SUMS.gpg SHA256SUMS
+  expected="$(
+    awk '$2 ~ /^snosi-installer_[0-9]{14}_x86-64\.iso$/ { print $1; exit }' SHA256SUMS
+  )"
+  if [ -z "$expected" ]; then
+    printf '%s\n' 'No installer checksum found. Do not use this ISO.' >&2
+    exit 1
+  fi
 
-   curl -fL "$base/SHA256SUMS" -o SHA256SUMS
-   curl -fL "$base/SHA256SUMS.gpg" -o SHA256SUMS.gpg
-   curl -fL \
-     https://raw.githubusercontent.com/frostyard/snosi/main/shared/native-ab/keys/import-pubring.gpg \
-     -o snosi-native-update-pubring.gpg
+  printf '%s  %s\n' "$expected" snosi-installer.iso | sha256sum -c -
+)
+```
 
-   fingerprint="$(
-     gpg --batch --show-keys --with-colons snosi-native-update-pubring.gpg |
-       awk -F: '$1 == "fpr" { print $10; exit }'
-   )"
-   test "$fingerprint" = F37282A35CB6BDFEBFC8FE775A2EAC5C8216FD68
-   ```
-
-   The `test` command prints nothing and exits 0 when the fingerprint matches.
-
-3. Check the signature, then check the ISO against it:
-
-   ```bash
-   gpgv --keyring ./snosi-native-update-pubring.gpg \
-     SHA256SUMS.gpg SHA256SUMS
-   expected="$(
-     awk '$2 ~ /^snosi-installer_[0-9]{14}_x86-64\.iso$/ {
-       print $1
-       exit
-     }' SHA256SUMS
-   )"
-   test -n "$expected"
-   printf '%s  %s\n' "$expected" snosi-installer.iso |
-     sha256sum -c -
-   ```
-
-   `gpgv` reports a good signature, and `sha256sum` prints
-   `snosi-installer.iso: OK`. Stop if the fingerprint, the signature, or the
-   checksum fails. Download the files again before you try once more.
+Continue only if the block ends with `snosi-installer.iso: OK`. If any
+command fails, do not write the ISO. Run the whole block again to download
+and check fresh files.
 
 ## Write and boot the installer
 
@@ -99,22 +91,43 @@ a partition such as `/dev/sdb1`.
 
    Your USB drive is in the list. Unmount every mounted partition on it.
 
-2. Write the ISO:
+2. Write the ISO from a terminal. Replace `/dev/REPLACE-ME` with the path to
+   your USB drive. This permanently erases the selected disk. At the prompt,
+   check that the size, model, and serial match your USB drive and that none
+   of its partitions are mounted. Type the displayed device path only if
+   those checks pass. Otherwise, press Enter to cancel. Do not reconnect
+   drives between checking and writing.
 
    ```bash
-   ISO=snosi-installer.iso
-   DISK=/dev/sdX  # replace with the whole disposable USB device
+   (
+     set -e
+     ISO=snosi-installer.iso
+     DISK=/dev/REPLACE-ME  # replace with the whole USB device
 
-   test -f "$ISO"
-   test -b "$DISK"
-   lsblk -o NAME,PATH,SIZE,MODEL,SERIAL,TRAN,MOUNTPOINTS "$DISK"
-   sudo dd if="$ISO" of="$DISK" bs=4M status=progress conv=fsync
-   sync
+     if ! test -f "$ISO" || ! test -b "$DISK"; then
+       printf '%s\n' 'Need the ISO file and a USB block device. Nothing written.' >&2
+       exit 1
+     fi
+     device_type="$(lsblk -dn -o TYPE -- "$DISK")"
+     if [ "$device_type" != disk ]; then
+       printf '%s\n' 'Select a whole disk, not a partition. Nothing written.' >&2
+       exit 1
+     fi
+
+     lsblk -o NAME,PATH,SIZE,MODEL,SERIAL,TRAN,MOUNTPOINTS -- "$DISK"
+     printf 'Type %s to erase it, or press Enter to cancel: ' "$DISK"
+     if ! IFS= read -r confirmed </dev/tty || [ "$confirmed" != "$DISK" ]; then
+       printf '%s\n' 'Canceled. Nothing written.' >&2
+       exit 1
+     fi
+
+     sudo dd if="$ISO" of="$DISK" bs=4M status=progress conv=fsync
+     sync
+   )
    ```
 
-   The last `lsblk` shows the USB drive you expect, and `dd` ends with a
-   byte count. `dd` overwrites the device for good, so stop if that `lsblk`
-   shows any other drive.
+   `dd` ends with a byte count. Wait for the command to finish before you
+   remove the drive.
 
 3. Reboot and open the firmware's one-time boot menu. Pick the UEFI entry for
    the USB drive, not the disk you will install onto.
