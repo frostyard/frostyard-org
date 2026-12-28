@@ -2,6 +2,10 @@
 
 **Status** Proposed. The [contract](../specs/product-pages.md) defines the source format and checks. The [plan and matrix](../plans/0001-product-owned-pages.md) identify the contributors. The [architecture decision](../adr/0001-compose-product-pages-at-build-time.md) records the alternatives.
 
+The production cutover below was not carried out. The dormant second publisher
+was removed; [Workers Builds remains the live path](../development.md#production-publishing).
+The cutover steps describe the old proposal, not instructions to follow.
+
 ## Source and review
 
 The website holds an allowlist with repository, allowed content directory, URL prefix, aliases, page role and supported release line. Register a product once. An author edits the guide in the code PR and opens the shared preview. Product CI and the production builder use the same promoted rules digest. Site-wide navigation and layouts live in Astro/Starlight. The page and its index card share product metadata. Existing detailed manuals can stay on their current hosts.
