@@ -29,6 +29,10 @@ flatpak search NAME
 flatpak install flathub APP_ID
 ```
 
+On Snow, Flatpak asks which Flathub remote to use if both are set up.
+Choose `user` to install the app just for your account or `system` to make it
+available to everyone on the machine.
+
 Check that it is there:
 
 ```bash
