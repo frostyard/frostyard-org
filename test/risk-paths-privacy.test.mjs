@@ -17,7 +17,6 @@ const PROMISE_PATHS = [
   "src/components/ProblemReportTable.astro",
   "src/lib/problem-stats.mjs",
   "scripts/sync-problem-stats.mjs",
-  "scripts/lib/site-publisher-inputs.mjs",
   "src/pages/stats.astro",
   "scripts/lib/problem-page-checks.mjs",
 ];
