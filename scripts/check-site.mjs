@@ -277,6 +277,15 @@ assert(!home.includes("live catalog"), "Home must describe the catalog as a chec
 
 const install = await readRoute("/install");
 assertFirnMediaGuideLinks("/install", install);
+const windowsMediaSection = "prepare-the-usb-drive-from-windows";
+const etcher = "https://etcher.io/#download-etcher";
+assert(hasAnchorHref(install, `${firnMediaGuide}#${windowsMediaSection}`),
+  `/install must link to the Windows steps in ${firnMediaGuide}.`);
+assert(!/<pre\b/i.test(install) && !install.includes("etcher.io"),
+  `/install must link to the guide instead of showing copyable commands or Etcher steps.`);
+const firnMedia = await readRoute(firnMediaGuide);
+assertSections(firnMediaGuide, firnMedia, [windowsMediaSection, "boot-from-the-usb-drive"]);
+assert(hasAnchorHref(firnMedia, etcher), `${firnMediaGuide} must link to balenaEtcher.`);
 for (const href of [
   "https://repository.frostyard.org/isos/native/v1/snosi-installer-latest-x86-64.iso",
   "https://repository.frostyard.org/isos/native/v1/SHA256SUMS",

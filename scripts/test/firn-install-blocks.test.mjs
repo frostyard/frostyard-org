@@ -9,11 +9,12 @@ import { test } from "node:test";
 const images = new URL("../../src/content/docs/docs/images/", import.meta.url);
 const guide = readFileSync(new URL("install-update.md", images), "utf8");
 
-function blocksIn(heading) {
+function blocksIn(heading, language = "bash") {
   const section = guide.split(`\n## ${heading}\n`)[1]?.split("\n## ")[0];
   assert.ok(section, `missing section: ${heading}`);
-  return [...section.matchAll(/^([ ]*)```bash\n([\s\S]*?)^\1```$/gm)]
-    .map(([, indent, block]) => block.split("\n")
+  return [...section.matchAll(/^([ ]*)```(\w+)\n([\s\S]*?)^\1```$/gm)]
+    .filter(([, , info]) => info === language)
+    .map(([, indent, , block]) => block.split("\n")
       .map(line => line.startsWith(indent) ? line.slice(indent.length) : line).join("\n"));
 }
 
@@ -106,6 +107,36 @@ for (const scenario of ["good", "bad-download", "wrong-fingerprint", "extra-prim
       if (["wrong-fingerprint", "extra-primary-key", "bad-download"].includes(scenario)) {
         assert.doesNotMatch(out, /signature checked/, out);
       }
+    }
+  });
+}
+
+for (const scenario of ["matches", "different-bytes", "missing-iso"]) {
+  test(`Firn Windows checksum: ${scenario}`, (t) => {
+    const blocks = blocksIn("Prepare the USB drive from Windows", "powershell");
+    assert.equal(blocks.length, 1, "expected one PowerShell checksum block in the guide");
+    const dir = mkdtempSync(join(tmpdir(), "firn-windows-checksum-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const script = join(dir, "checksum.ps1");
+    writeFileSync(script, blocks[0]);
+    const published = "fixture ISO bytes\n";
+    const downloaded = scenario === "different-bytes" ? "changed ISO bytes\n" : published;
+    if (scenario !== "missing-iso") writeFileSync(join(dir, "snosi-installer.iso"), downloaded);
+    const result = spawnSync("pwsh", ["-NoLogo", "-NoProfile", "-NonInteractive", "-File", script], {
+      cwd: dir, encoding: "utf8", timeout: 15_000,
+      env: { ...process.env, POWERSHELL_TELEMETRY_OPTOUT: "1" },
+    });
+    assert.ifError(result.error);
+    assert.equal(result.signal, null);
+    const output = result.stdout.trim().toLowerCase();
+    if (scenario === "missing-iso") {
+      assert.notEqual(result.status, 0);
+      assert.equal(output, "", "a failed command must not print a checksum");
+    } else {
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(output, createHash("sha256").update(downloaded).digest("hex"));
+      const expected = createHash("sha256").update(published).digest("hex");
+      assert.equal(output === expected, scenario === "matches");
     }
   });
 }

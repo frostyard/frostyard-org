@@ -33,6 +33,9 @@ homes, and updates all use disk space. The installer runs from RAM. Allow
 at least 6 GiB of memory. Back up what you need, and read the backup from
 another machine before you boot the installer.
 
+If you are preparing the USB drive on Windows, follow the
+[Windows steps](#prepare-the-usb-drive-from-windows).
+
 Download and check the ISO in one block. The `native` in the URL is an old
 folder name. It does not mean an A/B install.
 
@@ -129,13 +132,41 @@ a partition such as `/dev/sdb1`.
    `dd` ends with a byte count. Wait for the command to finish before you
    remove the drive.
 
-3. Reboot and open the firmware's one-time boot menu. Pick the UEFI entry for
-   the USB drive, not the disk you will install onto.
+### Boot from the USB drive
 
-   The boot menu waits 5 seconds, then starts the default entry,
-   **Install snosi (console)**. It runs Firn as a terminal wizard. Pick
-   **Install snosi (graphical)** for Firn's graphical installer. It falls
-   back to the terminal wizard when the machine has no usable display.
+Plug the USB drive into the machine you want to install on. Start or restart
+it and open the firmware's one-time boot menu. Pick the UEFI entry for the
+USB drive, not the disk you will install onto.
+
+The boot menu waits 5 seconds, then starts the default entry,
+**Install snosi (console)**. It runs Firn as a terminal wizard. Pick
+**Install snosi (graphical)** for Firn's graphical installer. It falls
+back to the terminal wizard when the machine has no usable display.
+
+## Prepare the USB drive from Windows
+
+1. Save the [Firn ISO](https://repository.frostyard.org/isos/native/v1/snosi-installer-latest-x86-64.iso)
+   and [SHA256SUMS](https://repository.frostyard.org/isos/native/v1/SHA256SUMS).
+   Open `SHA256SUMS` in Notepad.
+2. Open PowerShell in the folder with the ISO. Replace the example filename
+   with the name of the downloaded ISO and run:
+
+   ```powershell
+   $iso = '.\snosi-installer.iso'
+   (Get-FileHash -LiteralPath $iso -Algorithm SHA256 -ErrorAction Stop).Hash
+   ```
+
+   Compare the result with the first value on the installer ISO line in
+   `SHA256SUMS`. Letter case does not matter. If the command fails, the line is
+   missing, or the values differ, stop and download both files again. A match
+   checks the checksum only. To check the signature, use the
+   [signature and checksum steps](#download-and-check-firn) from a Linux terminal.
+3. Insert a USB drive you can erase. In [balenaEtcher for Windows](https://etcher.io/#download-etcher),
+   choose **Flash from file** and open the ISO. Choose **Select target** and
+   check the drive name and size before selecting your USB drive.
+4. Choose **Flash!** to erase and write that drive. Wait for Etcher to finish.
+   If Windows asks to format the drive, choose **Cancel**. Do not format it.
+5. [Boot from the USB drive](#boot-from-the-usb-drive).
 
 ## Install with Firn
 
@@ -154,7 +185,9 @@ one installation at a time.
    enrollment, as far as Firn offers them for your hardware. A TPM can open
    the disk on its own. Without a TPM, pick a passphrase or recovery-key mode.
 5. Set the hostname, locale, timezone, and keyboard. Add SSH keys if you want
-   them, create the first user, and choose system Flatpaks if you want them.
+   them and create the first user. On Snow, Snowfield, and Sundog, Firn offers
+   an optional **core app set** of system Flatpaks for tasks like opening PDFs,
+   viewing photos, and playing videos. Floe has no core app set.
 6. Read the recipe Firn shows. Type the exact path of the target disk to
    confirm the erase. A wrong path stops the install before anything is
    written.
@@ -177,9 +210,10 @@ first boot:
 2. Choose **Enroll MOK**.
 3. Choose **Continue**, then **Yes**.
 4. Enter the one-time MOK password you set in Firn.
+5. Choose **Reboot** and press Enter to start Frostyard.
 
-The machine reboots and starts Frostyard. Without the enrollment, the boot
-stage that the MOK signs is not trusted while Secure Boot is on.
+Without the enrollment, the boot stage that the MOK signs is not trusted
+while Secure Boot is on.
 
 ## After installation
 
@@ -437,6 +471,9 @@ Reviewed 2026-10-27 against snosi commit
 
 - [`README.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/README.md)
 - [Firn after booting from USB](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/installing.md#install-with-firn)
+- [Snow and Snowfield core app set (`flatpaks/snow.json`)](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/flatpaks/snow.json)
+- [Sundog core app set (`flatpaks/sundog.json`)](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/flatpaks/sundog.json)
+- [Core app sets by image (`flatpaks/core-flatpaks.py`)](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/flatpaks/core-flatpaks.py#L50-L58)
 - [`docs/nbc-to-bootc-migration.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/nbc-to-bootc-migration.md)
 - [`docs/2026-07-03-bootc-migration-record.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/2026-07-03-bootc-migration-record.md)
 - [`docs/bootc-secure-operations.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/bootc-secure-operations.md)
@@ -453,3 +490,8 @@ Reviewed 2026-10-27 against snosi commit
 - [snosi `docs/design/sysexts.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/design/sysexts.md)
 - [Updex ADR-0016](https://github.com/frostyard/updex/blob/ce3900e5f2eded725ddc5afd8b532992e573200e/docs/adr/0016-automatic-sysext-updates-apply-at-next-boot.md)
 - [Murbella's review: extensions after `bootc rollback` (frostyard-org#27)](https://github.com/frostyard/frostyard-org/pull/27#pullrequestreview-5630385504)
+
+Also checked:
+
+- [Firn’s core app set prompt](https://github.com/frostyard/firn/blob/0a848058ce59dd72e5d2cd56aa9ae965e7a85010/internal/tui/wizard_pages.go#L479-L494)
+- [shim’s MokManager reboot menu (`MokManager.c`)](https://github.com/rhboot/shim/blob/5914984a1ffeab841f482c791426d7ca9935a5e6/MokManager.c#L2310-L2314)

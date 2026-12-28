@@ -38,14 +38,14 @@ const artifacts = [
     <div>
       <p class="eyebrow"><i></i> Published artifacts</p>
       <h2 id="verify-installer">Download once.<br />Verify before writing.</h2>
-      <p>The stable URL resolves to the current versioned installer. Follow the steps to <a href={`${guide}#download-and-check-firn`}>check the signing key and ISO</a>, then <a href={`${guide}#write-and-boot-the-installer`}>write the verified ISO to a USB drive</a>.</p>
+      <p>The stable URL resolves to the current versioned installer. Follow the steps to <a href={`${guide}#download-and-check-firn`}>check the signing key and ISO</a>, then <a href={`${guide}#write-and-boot-the-installer`}>write the verified ISO to a USB drive</a>. On Windows, follow the <a href={`${guide}#prepare-the-usb-drive-from-windows`}>Windows USB preparation steps</a>.</p>
     </div>
     <div class="artifact-links">{artifacts.map(([label, href]) => <a href={href}>{label}<span>↗</span></a>)}</div>
   </section>
 
   <section class="quality">
     <div><p class="eyebrow"><i></i> Availability is not verification</p><h2>Published here.<br />Measured separately.</h2></div>
-    <div><p>An available installer artifact does not mean every installation lane or hardware combination has passed. Frostyard Lab reports current quality evidence separately and uses <em>unproven</em> when it retains no passing run.</p><a class="button ghost" href="https://frostyard.github.io/lab/">Check quality status <span>↗</span></a></div>
+    <div><p>Frostyard Lab shows recent checks, including registry polls. A passing registry poll does not show that this ISO was tested or that it will install on your hardware.</p><a class="button ghost" href="https://frostyard.github.io/lab/">See Lab results <span>↗</span></a></div>
   </section>
 </Site>
 
@@ -67,6 +67,7 @@ const artifacts = [
   .product-grid a:hover{border-color:var(--line-strong)}
   .product-grid strong{font-size:1.3rem;letter-spacing:-.04em}
   .product-grid span{color:var(--text-muted);font-size:var(--text-caption-size)}
+  .verification p a{text-decoration:underline}
   .artifact-links{display:grid}
   .artifact-links a{border-top:1px solid var(--line);color:var(--link);display:flex;font-size:var(--text-body-size);justify-content:space-between;padding:1rem 0}
   .artifact-links a:last-child{border-bottom:1px solid var(--line)}
