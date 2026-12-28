@@ -24,7 +24,6 @@ export const extensionCatalogRoutes = [
   "/docs/sysexts/k3s",
   "/docs/sysexts/lemonade",
   "/docs/sysexts/nix",
-  "/docs/sysexts/notesd",
   "/docs/sysexts/podman",
   "/docs/sysexts/sunshine",
   "/docs/sysexts/tailscale",

@@ -126,8 +126,9 @@ function assertNoOldFirnMediaLinks(page, html) {
 }
 
 const retiredRoutes = [
-  "/docs/apps/frostmarks", "/docs/apps/frostread", "/docs/apps/lodge", "/docs/apps/porter",
-  "/docs/sysexts/lodge", "/docs/sysexts/maild", "/docs/sysexts/porterd",
+  "/docs/apps/frostmarks", "/docs/apps/frostnotes", "/docs/apps/frostread", "/docs/apps/hearth",
+  "/docs/apps/lodge", "/docs/apps/porter", "/docs/sysexts/lodge", "/docs/sysexts/maild",
+  "/docs/sysexts/notesd", "/docs/sysexts/porterd", "/hearth",
 ];
 const removedGuidePaths = new Set([...retiredRoutes, "/docs/sysexts/readd"]);
 
@@ -165,7 +166,6 @@ const docsRoutes = [
   "/docs/sysexts/lemonade",
   "/docs/sysexts/localsend",
   "/docs/sysexts/moonlight",
-  "/docs/sysexts/notesd",
   "/docs/sysexts/obsidian",
   "/docs/sysexts/paseo",
   "/docs/sysexts/podman",
@@ -173,7 +173,6 @@ const docsRoutes = [
   "/docs/sysexts/voxtype",
   "/docs/tools/updex",
   "/docs/apps/frostmail",
-  "/docs/apps/frostnotes",
   "/docs/tools/clix",
   "/docs/tools/std",
   "/docs/tools/nsl",
@@ -320,10 +319,14 @@ for (const route of retiredRoutes) {
 }
 const retiredPage = await readRoute("/retired");
 const retiredText = textOf(retiredPage);
-for (const name of ["Lodge", "Porter", "Frostmarks", "Frostread", "Frostmail server add-on"]) {
-  assert(retiredText.includes(name), `/retired/ must name ${name}.`);
+const retirementNotice = retiredText.match(/Lodge,[^.]* are retired\./)?.[0] ?? "";
+for (const name of ["Lodge", "Porter", "Frostmarks", "Hearth", "Frostnotes", "Frostread", "Frostmail server add-on"]) {
+  assert(retirementNotice.includes(name), `/retired/ must name ${name} as retired.`);
 }
-assert(hasAnchorHref(retiredPage, "/frostmail/") && hasAnchorHref(retiredPage, "/docs/apps/frostnotes/"), "/retired/ must link the remaining Frostmail and Frostnotes guides.");
+assert(!/<time\b|\b\d{4}-\d{2}-\d{2}\b/.test(retiredPage), "/retired/ must not announce a retirement date.");
+assert(hasAnchorHref(retiredPage, "/frostmail/") && retiredText.includes("without Lodge"), "/retired/ must link Frostmail and explain that the local app does not need Lodge.");
+assert(retiredText.includes("plain Markdown") && retiredText.includes("Obsidian") && retiredText.includes("any text editor"), "/retired/ must explain how to open saved notes.");
+assert(hasAnchorHref(retiredPage, "https://github.com/frostyard/frostnotes/releases"), "/retired/ must retain the historic Frostnotes releases link.");
 assert(/^\/docs\/sysexts\/readd\/?\s+\/docs\/sysexts\/manage\/\s+301$/m.test(redirects), "/docs/sysexts/readd must redirect permanently to /docs/sysexts/manage/.");
 
 // Google's OAuth branding check for Frostmail fetches the home page and the
@@ -337,6 +340,8 @@ for (const file of await htmlFiles(dist)) {
   assert(html.includes('href="/privacy"'), `${pageName(dist, file)} must link the privacy policy at /privacy in its footer.`);
 }
 const sitePrivacy = await readRoute("/privacy");
+const privacyEffectiveDate = sitePrivacy.match(/Effective date:<\/strong>\s*<time datetime="(\d{4}-\d{2}-\d{2})"(?=[\s>])/)?.[1];
+assert(privacyEffectiveDate && privacyEffectiveDate >= "2026-12-28", "/privacy must show an effective date that covers the 2026-12-28 revision of the Lodge disclosure.");
 // textOf puts a space where a tag was; a link before a comma or a full stop
 // must not change the sentence.
 const sitePrivacyText = textOf(sitePrivacy).replace(/ ([.,])/g, "$1");
@@ -356,13 +361,14 @@ for (const step of ["Quit Frostmail, and keep it closed until you finish", "Then
 assert(sitePrivacyText.includes("The message files in the data folder, the cache, and the names and organizations in the People list can stay."), "/privacy must say what an account removal leaves (Frostmail v0.7.0 DeleteAccount removes no blob and no people row).");
 assert(!/\bWindows\b|secrets\.dpapi|%LOCALAPPDATA%/i.test(sitePrivacyText), "/privacy must not advertise a retired Windows build.");
 assert(sitePrivacyText.includes("In local mode, Frostmail's daemon, maild, connects from your computer to your mail provider.") &&
-  sitePrivacyText.includes("If you use Lodge mode, it connects from your Lodge host instead."), "/privacy must distinguish local and Lodge connections to the mail provider.");
+  sitePrivacyText.includes("If you still connect to a Lodge host with Lodge mode, the daemon on that host connects to your provider instead."), "/privacy must distinguish local and Lodge connections to the mail provider.");
 const lodgePrivacy = textOf(sitePrivacy.match(/<h3 id="frostmail-lodge"[^>]*>([\s\S]*?)(?=<h[23]\b)/)?.[1] ?? "").replace(/ ([.,])/g, "$1");
 for (const fact of [
-  "applies only to releases that still offer Lodge mode, including v0.13.0",
+  "Lodge and the Frostmail server add-on are retired.",
+  "covers existing Lodge setups with Frostmail releases that offer Lodge mode, including v0.13.0",
   "keeps mail, contacts, calendars, and tasks in /var/lib/frostmail and its cache in /var/cache/frostmail",
   "encrypts refresh tokens, passwords, and your Google client secret in /var/lib/frostmail/secrets.sealed using a systemd credential",
-  "An agent you authorize through Lodge can read mail, contacts, calendars, and tasks for the accounts in its token's scope.",
+  "On an existing Lodge setup, an agent you authorize through Lodge can read mail, contacts, calendars, and tasks for the accounts in its token's scope.",
   "A ;write token also allows flags, moves, drafts, creating and completing tasks, and Remind Me.",
   "Sending a draft requires ;send. Porter's documented token has ;write but not ;send.",
   "If you configure Porter to use an external model through Lodge, its requests can include data it reads from Frostmail. That model provider handles those requests under its own terms.",
@@ -438,7 +444,6 @@ for (const route of checkedDocsRoutes) {
     "/docs/sysexts/lemonade/",
     "/docs/sysexts/localsend/",
     "/docs/sysexts/moonlight/",
-    "/docs/sysexts/notesd/",
     "/docs/sysexts/obsidian/",
     "/docs/sysexts/paseo/",
     "/docs/sysexts/podman/",
@@ -447,7 +452,6 @@ for (const route of checkedDocsRoutes) {
     "/docs/tools/updex/",
     "/docs/tools/apt-repository/",
     "/docs/apps/frostmail/",
-    "/docs/apps/frostnotes/",
     "/docs/tools/clix/",
     "/docs/tools/std/",
     "/docs/tools/nsl/",
@@ -481,8 +485,6 @@ for (const text of [
 ]) {
   assert(docsLanding.includes(text), `/docs must contain the section or statement "${text}".`);
 }
-const frostnotesCard = docsLanding.match(/<a\b[^>]*\shref="\/docs\/apps\/frostnotes\/"[^>]*>\s*<span\b[^>]*>Frostnotes \(retiring\)<\/span>\s*<\/a>\s*<span\b[^>]*\sclass="description"[^>]*>([^<]*)<\/span>/)?.[1] ?? "";
-assert(frostnotesCard.includes("no desktop window") && !/\bdesktop app\b/i.test(frostnotesCard), "/docs must describe Frostnotes as having no desktop window, not as a desktop app.");
 const repogenProblems = repogenLinkProblems(docsLanding);
 assert(repogenProblems.length === 0, repogenProblems[0] ?? "");
 for (const route of ["/install", "/docs/images/snow/", "/docs/images/snowfield/", "/docs/images/sundog/", "/docs/images/floe/", "/docs/images/base/", "/docs/sysexts/docker/", "/docs/sysexts/incus/", "/docs/sysexts/tailscale/", "/docs/sysexts/manage/", "/docs/tools/updex/", "/docs/tools/nsl/", "/docs/tools/igloo/", "/docs/tools/chairlift/", "/docs/tools/intuneme/", "/docs/tools/firn/", "/docs/images/install-update/"]) {
@@ -941,10 +943,6 @@ assert(updexText.includes("PENDING REBOOT:"), "/docs/tools/updex must explain th
 assert(updex.includes("https://github.com/frostyard/updex/pull/481"), "/docs/tools/updex must link Updex PR #481.");
 assert(updexText.includes("From v2.2.0"), "/docs/tools/updex must name the v2.2.0 feature-name behavior.");
 
-for (const route of ["/docs/apps/frostmail/", "/docs/apps/frostnotes/"]) {
-  assert(docsLanding.includes(`href="${route}"`), `/docs must link to ${route}.`);
-}
-
 const lightPages = [
   {
     route: "frostmail",
@@ -953,16 +951,7 @@ const lightPages = [
     install: "install",
     canonical: "docs/design/desktop.md#installing-for-one-user",
     sentence: "Frostmail is pre-release",
-    links: ["/docs/apps/frostnotes/", "/docs/tools/nsl/"],
-  },
-  {
-    route: "frostnotes",
-    repo: "frostnotes",
-    sha: "b5c482ba0d91122cacce0523a7dad04a4fa9b863",
-    install: "install",
-    canonical: "docs/development.md",
-    sentence: "Frostnotes is pre-release",
-    links: ["/docs/apps/frostmail/", "/docs/tools/nsl/"],
+    links: ["/docs/tools/nsl/"],
   },
 ];
 const lightHtml = {};
@@ -981,54 +970,10 @@ for (const page of lightPages) {
   }
   assert(!html.includes("data-code="), `${path} must not carry copied command blocks.`);
 }
-for (const [route, tag] of [["frostnotes", "v0.9.0"], ["frostmail", "v0.13.0"]]) {
+for (const [route, tag] of [["frostmail", "v0.13.0"]]) {
   const follows = await readGuideFollows(route, tag);
   assert(lightHtml[route].bodyText.includes(`The latest release is ${follows.tag}.`), `/docs/apps/${route} must render its follows version as the latest release before Sources.`);
 }
-for (const doc of ["bases.md", "mcp.md#queries"]) {
-  assert(lightHtml.frostnotes.bodyHtml.includes(`href="https://github.com/frostyard/frostnotes/blob/main/docs/specs/${doc}"`), `/docs/apps/frostnotes must link the canonical ${doc} before Sources.`);
-}
-assert(lightHtml.frostnotes.bodyText.includes("There is no graph view or base view in the apps yet.") && lightHtml.frostnotes.bodyText.includes("Queries support only the documented Obsidian Bases subset."), "/docs/apps/frostnotes must distinguish shipped subset queries from the graph and app base views that are not built yet.");
-assert(lightHtml.frostnotes.bodyText.includes("Notes inside lodge is done:") && !/Notes inside lodge is in progress/.test(lightHtml.frostnotes.bodyText) && /7-day sync trial['’]s daily checks were not recorded, so the trial is not verified in full\./.test(lightHtml.frostnotes.bodyText), "/docs/apps/frostnotes must say that notes inside lodge is done without claiming full verification of the 7-day sync trial, as recorded in Frostnotes plan 0006.");
-const notesStatus = textOf(lightHtml.frostnotes.bodyHtml.split('<h2 id="status"')[1].split('<h2 id="install"')[0]);
-assert(/The Linux Flatpak includes notesd and notesctl\s*\. It has no desktop window or app-grid entry\./.test(notesStatus), "/docs/apps/frostnotes Status must describe the headless Flatpak.");
-assert(["frostyard-notesd_0.9.0_amd64.deb", "systemd units", "React web app for Notes in lodge", "does not install a desktop editor"].every(part => notesStatus.includes(part)) && /contains notesd\s*, notesctl\s*,/.test(notesStatus), "/docs/apps/frostnotes Status must distinguish the v0.9.0 server .deb and its contents from the Flatpak.");
-const notesHubInstall = textOf(lightHtml.frostnotes.bodyHtml.split('<h3 id="install-the-hub-on-lodges-host"')[1]?.split('<h2 id="documentation"')[0] ?? "");
-assert(/keep notesd below v0\.8\.0/.test(notesHubInstall), "/docs/apps/frostnotes must tell readers on lodge v0.6.1 to keep notesd below v0.8.0.");
-assert(notesHubInstall.includes("lodge v0.6.1 blocks WebAssembly") && notesHubInstall.includes("lodge v0.7.0 added the permission"), "/docs/apps/frostnotes hub installation must say why the v0.8.0 editor fails on lodge v0.6.1 and which release added the policy.");
-assert(notesHubInstall.includes("The v0.9.0 package returns to the React web app. An upgrade to v0.9.0 has not been tested with a published lodge release."), "/docs/apps/frostnotes must not present v0.9.0 as a verified lodge upgrade.");
-
-assertSections("/docs/apps/frostnotes", lightHtml.frostnotes.html, ["install-the-hub-on-lodges-host"]);
-assert(notesHubInstall.includes("The v0.8.0 editor has not been run on a published lodge release"), "/docs/apps/frostnotes must keep the lack of published-Lodge runtime verification for v0.8.0.");
-assert(notesHubInstall.includes("Its packaged preview used a development gateway."), "/docs/apps/frostnotes hub installation must keep the v0.8.0 development-gateway caveat.");
-
-// Keep obsolete wait advice out of the whole Notes guide, not just the hub section.
-const obsoleteWaitAdvice = [
-  /\bhold off until\b[^.]*\b(?:lodge|Notes editor)\b/i,
-  /\bwait(?:s|ing)? (?:for|until)\b[^.]*\b(?:lodge|WebAssembly|Notes editor)\b/i,
-  /\bno (?:published|released) lodge (?:release|build) (?:can|supports?|runs?)\b/i,
-  /\buntil (?:a )?(?:newer |public |published |future )*lodge (?:release|build) (?:adds|supports|can run)\b/i,
-];
-for (const pattern of obsoleteWaitAdvice) {
-  const match = lightHtml.frostnotes.bodyText.match(pattern);
-  assert(!match, `/docs/apps/frostnotes must not tell readers to wait for a lodge release (${JSON.stringify(match?.[0])}); lodge v0.7.0 and later permit WebAssembly in app frames.`);
-}
-assertSections("/docs/apps/frostnotes", lightHtml.frostnotes.html, ["limits"]);
-const notesLimits = textOf(lightHtml.frostnotes.bodyHtml.split('<h2 id="limits"')[1].split('<h2')[0]);
-assert(notesLimits.includes("Back up ~/.var/app/org.frostyard.Frostnotes/ before you install a newer Flatpak.") && notesLimits.includes("An older notesd refuses to open a database with a newer schema.") && notesLimits.includes("v0.6.0 cannot open the database after v0.7.0 has run."), "/docs/apps/frostnotes Limits must preserve backup and downgrade warnings.");
-assertCites("/docs/apps/frostnotes Sources", lightHtml.frostnotes.sourcesHtml, "https://github.com/frostyard/frostnotes/blob/83fb2a5ff5c3adf4e60048ab7a5ff7d0e49600b4", ["internal/store/migrations/0007_sync_pushes_refused.sql"]);
-assertCites("/docs/apps/frostnotes Sources", lightHtml.frostnotes.sourcesHtml, "https://github.com/frostyard/lodge/blob/6217d07b950f1a44517495711a56493fed766976", ["internal/gateway/headers.go#L65-L78"], "the lodge v0.6.1 peeled commit ");
-assert(lightHtml.frostnotes.text.includes("The system extension carries its own version"), "/docs/apps/frostnotes must state that the system extension carries its own version, independent of the release pin.");
-assert(lightHtml.frostnotes.bodyText.includes("Frostnotes is retiring."), "/docs/apps/frostnotes must show the retirement notice.");
-{
-  // flatpak-index#20 drops the retired frostread from the Frostyard Flatpak remote.
-  const getSoftware = await readRoute("/docs/get-software");
-  const sourcesAt = getSoftware.indexOf('id="sources"');
-  const bodyText = textOf(getSoftware.slice(0, sourcesAt));
-  assert(sourcesAt !== -1 && /own Flatpak remote has 3 apps/.test(bodyText) && !/frostread/i.test(bodyText), "/docs/get-software must name the 3 apps of the Frostyard Flatpak remote and not frostread.");
-}
-assert(lightHtml.frostnotes.text.includes("The hub moved behind lodge on 2026-10-26"), "/docs/apps/frostnotes must say that the hub moved behind lodge.");
-assert(!lightHtml.frostnotes.text.includes("moving behind lodge"), "/docs/apps/frostnotes must not say that the hub is still moving behind lodge.");
 assert(lightHtml.frostmail.bodyText.includes("The Linux Flatpak starts the Frostmail desktop client in a Wails window by default."), "/docs/apps/frostmail must name the Wails client as the Linux Flatpak default.");
 assertSections("/docs/apps/frostmail", lightHtml.frostmail.html, ["limits"]);
 const mailLimits = textOf(lightHtml.frostmail.bodyHtml.split('<h2 id="limits"')[1].split('<h2')[0]);
@@ -1038,7 +983,9 @@ assert(!/\bWindows\b|frostyard-maild|nsgo-build-windows|id="server-package"/i.te
 assert(lightHtml.frostmail.bodyHtml.includes('href="https://github.com/frostyard/frostmail/releases"'), "/docs/apps/frostmail must link the canonical release history.");
 assert(!lightHtml.frostmail.text.includes("A real mail store moved"), "/docs/apps/frostmail must not report one deployment's move as a project status fact.");
 assert(lightHtml.frostmail.bodyHtml.includes('href="https://github.com/frostyard/flatpak-index/blob/main/README.md#install"'), "/docs/apps/frostmail must link the Frostyard Flatpak remote install steps.");
-assert(lightHtml.frostnotes.bodyHtml.includes('href="https://github.com/frostyard/flatpak-index/blob/main/README.md#install"') && lightHtml.frostnotes.bodyText.includes("per-user Flathub setup"), "/docs/apps/frostnotes must link the canonical Flatpak install steps and mention per-user Flathub setup.");
+const getSoftware = await readRoute("/docs/get-software");
+assert(hasAnchorHref(getSoftware, "/docs/tools/igloo/") && hasAnchorHref(getSoftware, "/docs/apps/frostmail/"), "/docs/get-software must point to the Igloo and Frostmail install guides.");
+assert(!/\b(?:Frostnotes|Frostread)\b|own Flatpak remote has \d+ apps/.test(textOf(getSoftware)), "/docs/get-software must not list retired Flatpaks or make a claim about the total number of apps in the remote.");
 
 const nsl = await readRoute("/docs/tools/nsl");
 const nslText = textOf(nsl);
@@ -1136,7 +1083,6 @@ assert(iglooText.includes("Check Again"), "/docs/tools/igloo must mention the Ch
 assert(igloo.includes('href="/docs/tools/nsl/"'), "/docs/tools/igloo must link the nsl page.");
 for (const [route, pageText] of [
   ["/docs/apps/frostmail", lightHtml.frostmail.text],
-  ["/docs/apps/frostnotes", lightHtml.frostnotes.text],
   ["/docs/tools/igloo", iglooText],
 ]) {
   assert(!pageText.includes("flatpak remote-add --if-not-exists frostyard") && !pageText.includes("flatpak install frostyard "), `${route} must teach the per-user Frostyard remote (flatpak-index README.md, Install apps).`);
@@ -1308,7 +1254,6 @@ assert(clixSources.includes('href="https://github.com/frostyard/clix/releases/ta
 assertCites("/docs/tools/clix Sources", clixSources, "https://github.com/frostyard/clix/blob/c93d1adaa7ea7d3fc1821a576305b7df68cbd3e0", ["go.mod", "README.md"], "the v0.5.2 peeled commit ");
 
 const catalog = JSON.parse(await readFile(new URL("src/data/extensions.json", buildRoot), "utf8"));
-assert(catalog.extensions.some(({ name }) => name === "notesd"), "The catalog must keep notesd.");
 assert(!catalog.extensions.some(({ name }) => isRetiredExtension(name)), "The catalog must not list retired components.");
 const catalogDate = catalog.updatedAt.slice(0, 10);
 // The catalog entry of a guide page; the page must have one.
@@ -1331,6 +1276,9 @@ assert(!catalogComponent.includes("set:html"), "ExtensionSnapshot must not rende
 assert(catalogComponent.includes("{entry.label}") && catalogComponent.includes("{entry.version}"), "ExtensionSnapshot must render catalog values as escaped expressions.");
 
 const catalogPage = await readRoute("/docs/sysexts");
+for (const [, name] of catalogPage.matchAll(/<td\b[^>]*><code\b[^>]*>([^<]+)<\/code><\/td>/g)) {
+  assert(!isRetiredExtension(name), `/docs/sysexts must not render the retired component ${name}.`);
+}
 for (const entry of catalog.extensions) {
   assert(catalogPage.includes(`>${escapeHtml(entry.label)}</td>`), `/docs/sysexts must render the escaped catalog label for ${entry.name}.`);
   assert(catalogPage.includes(`>${escapeHtml(entry.name)}</code>`), `/docs/sysexts must render the escaped component name for ${entry.name}.`);
@@ -1773,20 +1721,12 @@ if (selectedUpdex) {
   assert(!(await readRoute(updexGuide)).includes("data-pagefind-body"), `${updexGuide} fallback must not duplicate the selected Updex search entry.`);
 }
 
-for (const name of ["1password-cli", "1password", "bitwarden", "chatgpt", "claude-desktop", "code-server", "coder", "debdev", "edge", "gitdesktop", "github-copilot", "lemonade", "localsend", "moonlight", "notesd", "obsidian", "paseo", "podman", "sunshine", "voxtype"]) {
+for (const name of ["1password-cli", "1password", "bitwarden", "chatgpt", "claude-desktop", "code-server", "coder", "debdev", "edge", "gitdesktop", "github-copilot", "lemonade", "localsend", "moonlight", "obsidian", "paseo", "podman", "sunshine", "voxtype"]) {
   const route = `/docs/sysexts/${name}`;
   const text = textOf(await readRoute(route));
   assert(!text.includes("has no rollback command") && !text.includes("planned `updex features rollback`") && !text.includes("planned updex features rollback"), `${route} must not say that Updex has no rollback command: Updex v2.1.3 ships it.`);
   assert(text.includes(`sudo updex features rollback ${name}`), `${route} must give the rollback command.`);
 }
-
-// Keep the remaining notesd guide and its existing activation guidance.
-const notesd = textOf(await readRoute("/docs/sysexts/notesd"));
-assert(notesd.includes("Frostnotes is retiring."), "/docs/sysexts/notesd must show the retirement notice.");
-assert(notesd.includes("sudo updex features enable notesd --now"), "/docs/sysexts/notesd must use the current Updex enable syntax.");
-assert(notesd.includes("Upholds="), "/docs/sysexts/notesd must explain the Upholds= drop-in that restarts the units.");
-assert(notesd.includes("sudo systemd-sysusers"), "/docs/sysexts/notesd must give the sysusers command for a start without a reboot.");
-assert(!notesd.includes("RequisiteFeatures"), "/docs/sysexts/notesd must not describe a RequisiteFeatures dependency.");
 
 // A reader cannot open an internal planning ID (a T, 3 or 4 digits, and an
 // optional letter): Sources name a public record instead (frostyard-org#111).
@@ -1816,7 +1756,6 @@ const refreshGuideNames = [
   "lemonade",
   "localsend",
   "moonlight",
-  "notesd",
   "nix",
   "obsidian",
   "paseo",

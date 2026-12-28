@@ -47,7 +47,6 @@ For a source build, see [Desktop setup](https://github.com/frostyard/frostmail/b
 
 ## See also
 
-- [Frostnotes](/docs/apps/frostnotes/)
 - [nsl](/docs/tools/nsl/)
 
 ## Sources

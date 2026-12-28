@@ -38,7 +38,6 @@ export default defineConfig({
                 { label: "Debian development", slug: "docs/sysexts/debdev" },
                 { label: "Dev tools", slug: "docs/sysexts/dev" },
                 { label: "Docker", slug: "docs/sysexts/docker" },
-                { label: "Frostnotes notesd (retiring)", slug: "docs/sysexts/notesd" },
                 { label: "Himmelblau", slug: "docs/sysexts/himmelblau" },
                 { label: "Incus", slug: "docs/sysexts/incus" },
                 { label: "K3s", slug: "docs/sysexts/k3s" },
@@ -74,7 +73,6 @@ export default defineConfig({
           label: "Apps",
           items: [
             { label: "Frostmail", slug: "docs/apps/frostmail" },
-            { label: "Frostnotes (retiring)", slug: "docs/apps/frostnotes" },
           ],
         },
         {

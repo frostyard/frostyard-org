@@ -7,8 +7,8 @@ const fm = "https://github.com/frostyard/frostmail/blob/7db1e7b322695bc3d41662dd
 const fmLodge = "https://github.com/frostyard/frostmail/blob/96deba4c135561962a204653b0138ba0728d9ac4";
 const userDataPolicy = "https://developers.google.com/terms/api-services-user-data-policy";
 const limitedUse = "https://developers.google.com/terms/api-services-user-data-policy#limited-use";
-// The effective date of this policy. Change it with every change of a promise.
-const effectiveIso = "2026-12-24";
+// Update the effective date when the policy changes.
+const effectiveIso = "2026-12-28";
 const effectiveText = new Date(`${effectiveIso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const scopes: Array<[string, string, string]> = [
   ["https://mail.google.com/", "Gmail", "Read, search, move, delete and send your mail over IMAP and SMTP."],
@@ -43,7 +43,7 @@ const sources: Array<[string, string, string]> = [
   </ul>
 
   <h2 id="frostmail">Frostmail and Google user data</h2>
-  <p><a href="/frostmail/">Frostmail</a> is a mail client for Linux. In local mode, Frostmail's daemon, <code>maild</code>, connects from your computer to your mail provider. If you use <a href="#frostmail-lodge">Lodge mode</a>, it connects from your Lodge host instead. Frostyard runs no server between Frostmail and Google, and Frostyard never receives your Google data.</p>
+  <p><a href="/frostmail/">Frostmail</a> is a mail client for Linux. In local mode, Frostmail's daemon, <code>maild</code>, connects from your computer to your mail provider. If you still connect to a Lodge host with <a href="#frostmail-lodge">Lodge mode</a>, the daemon on that host connects to your provider instead. Frostyard runs no server between Frostmail and Google, and Frostyard never receives your Google data.</p>
 
   <h3 id="frostmail-access">What Frostmail accesses</h3>
   <p>When you add a Google account, Frostmail signs in with Google OAuth. It asks for the Gmail scope, and for the scope of each other service that you turn on. When you add a Gmail account, you choose Contacts, Calendars and Tasks. All 3 start checked.</p>
@@ -84,8 +84,8 @@ const sources: Array<[string, string, string]> = [
   <p>Frostmail has no analytics, no telemetry and no ads. Frostyard does not sell, rent or transfer your Google data to anyone.</p>
 
   <h3 id="frostmail-lodge">Frostmail releases with Lodge mode</h3>
-  <p>This section applies only to releases that still offer Lodge mode, including v0.13.0. If you choose that mode, the <code>maild</code> on your Lodge host connects to your providers. It keeps mail, contacts, calendars, and tasks in <code>/var/lib/frostmail</code> and its cache in <code>/var/cache/frostmail</code>. The host package encrypts refresh tokens, passwords, and your Google client secret in <code>/var/lib/frostmail/secrets.sealed</code> using a systemd credential.</p>
-  <p>An agent you authorize through Lodge can read mail, contacts, calendars, and tasks for the accounts in its token's scope. A <code>;write</code> token also allows flags, moves, drafts, creating and completing tasks, and Remind Me. Sending a draft requires <code>;send</code>. Porter's documented token has <code>;write</code> but not <code>;send</code>. If you configure Porter to use an external model through Lodge, its requests can include data it reads from Frostmail. That model provider handles those requests under its own terms.</p>
+  <p><a href="/retired/">Lodge and the Frostmail server add-on are retired</a>. This section covers existing Lodge setups with Frostmail releases that offer Lodge mode, including v0.13.0. If you use that mode, the <code>maild</code> on your Lodge host connects to your providers. It keeps mail, contacts, calendars, and tasks in <code>/var/lib/frostmail</code> and its cache in <code>/var/cache/frostmail</code>. The host package encrypts refresh tokens, passwords, and your Google client secret in <code>/var/lib/frostmail/secrets.sealed</code> using a systemd credential.</p>
+  <p>On an existing Lodge setup, an agent you authorize through Lodge can read mail, contacts, calendars, and tasks for the accounts in its token's scope. A <code>;write</code> token also allows flags, moves, drafts, creating and completing tasks, and Remind Me. Sending a draft requires <code>;send</code>. Porter's documented token has <code>;write</code> but not <code>;send</code>. If you configure Porter to use an external model through Lodge, its requests can include data it reads from Frostmail. That model provider handles those requests under its own terms.</p>
   <p>To delete Frostmail's data on the host, run <code>sudo systemctl mask --now frostmail.socket frostmail.service</code> there so neither unit can restart. Check that both units are stopped. Then delete <code>/var/lib/frostmail</code>, including the sealed secrets file, and <code>/var/cache/frostmail</code>. This does not delete copies held by your mail provider, agents, model provider, or backups.</p>
 
   <h3 id="limited-use">Limited Use</h3>

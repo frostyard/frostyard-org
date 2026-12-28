@@ -8,15 +8,14 @@ import { pathToFileURL } from "node:url";
 const repository = "https://repository.frostyard.org/ext/";
 
 // The old index can still list retired components alongside active ones.
-const retired = ["frostmarks", "lodge", "maild", "pilothouse", "porterd", "readd"];
-const index = ["1password", "notesd", " docker", "podman", ...retired, ""].join("\r\n");
+const retired = ["frostmarks", "lodge", "maild", "notesd", "pilothouse", "porterd", "readd"];
+const index = ["1password", " docker", "podman", ...retired, ""].join("\r\n");
 const sums = {
   "1password": [
     "abc  1password_8.12.44+r1_amd64.raw.zst",
     "def  1password_8.12.48+r3_amd64.raw.zst",
     "",
   ].join("\n"),
-  notesd: "aaa  notesd_0.4.0_amd64.raw.zst\n",
   docker: "123  docker_5+29.9.3-1~debian.13~trixie+r1_amd64.raw.zst\n",
   podman: [
     "456  podman_5.4.2+ds1-2+b2+r1_amd64.raw.zst",
@@ -46,17 +45,16 @@ async function generate(t, feed, requested = []) {
   return JSON.parse(await readFile(join(root, "src", "data", "extensions.json"), "utf8"));
 }
 
-test("sync omits retired components while retaining notesd and other active extensions", async (t) => {
+test("sync omits retired components while retaining active extensions", async (t) => {
   const requested = [];
   const snapshot = await generate(t, index, requested);
   const names = snapshot.extensions.map((entry) => entry.name);
-  assert.deepEqual(names, ["1password", "notesd", "docker", "podman"]);
+  assert.deepEqual(names, ["1password", "docker", "podman"]);
   for (const name of retired) {
     assert.ok(!requested.includes(`${repository}${name}/SHA256SUMS`), `sync must not fetch checksums for ${name}`);
   }
   assert.deepEqual(snapshot.extensions, [
     { name: "1password", label: "1Password desktop", version: "8.12.48+r3" },
-    { name: "notesd", label: "Frostnotes notesd", version: "0.4.0" },
     { name: "docker", label: "Docker CE", version: "5+29.9.3-1~debian.13~trixie+r1" },
     { name: "podman", label: "Podman + Distrobox", version: "5.8.10+ds1-1+r1" },
   ]);
@@ -66,7 +64,6 @@ test("sync omits retired components while retaining notesd and other active exte
 test("sync keeps an unlabelled active extension with its own name and no version", async (t) => {
   const snapshot = await generate(t, "readd\npilothouse\nnotesd\nt3code\n");
   assert.deepEqual(snapshot.extensions, [
-    { name: "notesd", label: "Frostnotes notesd", version: "0.4.0" },
     { name: "t3code", label: "t3code", version: null },
   ]);
 });
