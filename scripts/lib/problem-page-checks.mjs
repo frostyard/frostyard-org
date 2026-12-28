@@ -37,8 +37,7 @@ function envelopeFields(schema) {
 }
 
 // A kind part ends at the next kind or at the next <h2, whichever comes first,
-// so a table after the last kind (the public bug reports table) cannot stand in
-// for a field row that the last kind lost.
+// so a table in a later section cannot stand in for a missing field row.
 function kindParts(html) {
   const parts = new Map();
   const starts = [...html.matchAll(/id="kind-([^"]+)"/g)];

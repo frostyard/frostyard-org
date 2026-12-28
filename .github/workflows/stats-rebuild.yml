@@ -15,7 +15,7 @@ permissions: {}
 
 jobs:
   rebuild:
-    # Keep the legacy route until the operator retires its hook and secret.
+    # This hook starts the weekly statistics rebuild in Workers Builds.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

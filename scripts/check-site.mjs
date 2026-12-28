@@ -1855,8 +1855,8 @@ for (const kind of reportSchema.properties.kind.enum) {
 // a field that 2 kinds share cannot hide a missing row (see the module).
 const privacyErrors = checkPrivacyPage(privacy, reportSchema);
 assert(privacyErrors.length === 0, `/privacy/problem-reports/ is incomplete: ${privacyErrors.join(" ")}`);
-// The public bug reports section promises which values a public issue holds and
-// which it never holds, so it must keep every one of them (see the module).
+// Check that the page says who reads reports and that sending one does not
+// automatically open a public GitHub issue.
 const publicBugReportErrors = checkPublicBugReports(privacy);
 assert(publicBugReportErrors.length === 0, `/privacy/problem-reports/ breaks a promise of its public bug reports section: ${publicBugReportErrors.join(" ")}`);
 assert(privacyText.includes("90 days"), "/privacy/problem-reports/ must state how long a report is kept (90 days).");
