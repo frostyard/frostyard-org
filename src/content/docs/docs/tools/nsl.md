@@ -27,7 +27,18 @@ without it. No new login is needed after the group is added.
 sudo usermod -aG kvm 'YOUR_USERNAME'
 ```
 
-Then run the host check:
+## Install
+
+Snow, Snowfield, Sundog, and Floe set up Homebrew at first boot. Install the
+CLI from the Frostyard tap on Linux with Homebrew:
+
+```bash
+brew tap frostyard/tap
+brew install --cask frostyard/tap/nsl
+```
+
+The cask installs the CLI only; images are downloaded and checked on your
+first create. After installing nsl, run the host check:
 
 ```bash
 nsl doctor
@@ -36,19 +47,6 @@ nsl doctor
 `doctor` prints `OK` or `MISSING` for each tool, the systemd version, the UEFI
 firmware, and device access. A passing line is `OK kvm group membership`.
 `MISSING systemd 259 or newer` needs a newer host release.
-
-## Install
-
-Install the CLI from the Frostyard tap on Linux with Homebrew:
-
-```bash
-brew tap frostyard/tap
-brew install --cask frostyard/tap/nsl
-nsl doctor
-```
-
-Snow, Snowfield, Sundog, and Floe set up Homebrew at first boot. The cask installs the CLI only; images
-are downloaded and checked on your first create.
 
 Each release also has `linux_amd64` and `linux_arm64` tarballs with a
 `checksums.txt`. The arm64 CLI cannot run machines: `create` rejects a host that
@@ -200,26 +198,39 @@ the machines too, remove them with nsl first.
 
 ## Roll back
 
-Homebrew installs only the newest nsl. To roll back, run `nsl shutdown`,
-remove the cask with `brew uninstall --cask frostyard/tap/nsl`, and install
-the release you want from its tarball.
-
-For a tarball install, set `base` to the release you want, replace `VERSION`
-with its number, and repeat the steps:
+Homebrew installs only the newest nsl. To roll back, use a release tarball.
+Install the GitHub CLI first so you can check the tarball's attestation:
 
 ```bash
-base=https://github.com/frostyard/nsl/releases/download/vVERSION
-curl -LO "$base/nsl_linux_amd64.tar.gz" -LO "$base/checksums.txt"
-sha256sum --ignore-missing -c checksums.txt
-gh attestation verify nsl_linux_amd64.tar.gz --repo frostyard/nsl
-tar -xzf nsl_linux_amd64.tar.gz nsl
-mkdir -p ~/.local/bin
-install -m 0755 nsl ~/.local/bin/nsl
-nsl version
+brew install gh
 ```
 
-The check prints `nsl_linux_amd64.tar.gz: OK`, and `nsl version` shows the
-release you chose.
+Check your GitHub.com login with `gh auth status --hostname github.com`.
+If you are not signed in, run `gh auth login --hostname github.com` before
+continuing.
+
+Run `nsl shutdown` before replacing the CLI. If you installed nsl with
+Homebrew, remove the cask with `brew uninstall --cask frostyard/tap/nsl`.
+
+In an empty working directory, download, check, and install the tarball.
+Replace `v0.14.0` in `base` with the release tag you want. Run the whole block
+in the same shell:
+
+```bash
+base=https://github.com/frostyard/nsl/releases/download/v0.14.0
+curl -fLO "$base/nsl_linux_amd64.tar.gz" &&
+  curl -fLO "$base/checksums.txt" &&
+  sha256sum --ignore-missing -c checksums.txt &&
+  gh attestation verify nsl_linux_amd64.tar.gz --repo frostyard/nsl &&
+  tar -xzf nsl_linux_amd64.tar.gz nsl &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 0755 nsl "$HOME/.local/bin/nsl" &&
+  export PATH="$HOME/.local/bin:$PATH" &&
+  nsl version
+```
+
+The checksum check prints `nsl_linux_amd64.tar.gz: OK`. The block stops if
+verification fails. On success, `nsl version` shows the release you chose.
 
 Roll back to v0.9.0 or later. Your machines and `nsl.conf` stay. v0.9.0
 changed the VM's data disk, so v0.8.0 and earlier releases cannot use machines
