@@ -33,6 +33,9 @@ homes, and updates all use disk space. The installer runs from RAM. Allow
 at least 6 GiB of memory. Back up what you need, and read the backup from
 another machine before you boot the installer.
 
+If you are preparing the USB drive on Windows, follow the
+[Windows steps](#prepare-the-usb-drive-from-windows).
+
 Download and check the ISO in one block. The `native` in the URL is an old
 folder name. It does not mean an A/B install.
 
@@ -129,13 +132,41 @@ a partition such as `/dev/sdb1`.
    `dd` ends with a byte count. Wait for the command to finish before you
    remove the drive.
 
-3. Reboot and open the firmware's one-time boot menu. Pick the UEFI entry for
-   the USB drive, not the disk you will install onto.
+### Boot from the USB drive
 
-   The boot menu waits 5 seconds, then starts the default entry,
-   **Install snosi (console)**. It runs Firn as a terminal wizard. Pick
-   **Install snosi (graphical)** for Firn's graphical installer. It falls
-   back to the terminal wizard when the machine has no usable display.
+Plug the USB drive into the machine you want to install on. Start or restart
+it and open the firmware's one-time boot menu. Pick the UEFI entry for the
+USB drive, not the disk you will install onto.
+
+The boot menu waits 5 seconds, then starts the default entry,
+**Install snosi (console)**. It runs Firn as a terminal wizard. Pick
+**Install snosi (graphical)** for Firn's graphical installer. It falls
+back to the terminal wizard when the machine has no usable display.
+
+## Prepare the USB drive from Windows
+
+1. Save the [Firn ISO](https://repository.frostyard.org/isos/native/v1/snosi-installer-latest-x86-64.iso)
+   and [SHA256SUMS](https://repository.frostyard.org/isos/native/v1/SHA256SUMS).
+   Open `SHA256SUMS` in Notepad.
+2. Open PowerShell in the folder with the ISO. Replace the example filename
+   with the name of the downloaded ISO and run:
+
+   ```powershell
+   $iso = '.\snosi-installer.iso'
+   (Get-FileHash -LiteralPath $iso -Algorithm SHA256 -ErrorAction Stop).Hash
+   ```
+
+   Compare the result with the first value on the installer ISO line in
+   `SHA256SUMS`. Letter case does not matter. If the command fails, the line is
+   missing, or the values differ, stop and download both files again. A match
+   checks the checksum only. To check the signature, use the
+   [signature and checksum steps](#download-and-check-firn) from a Linux terminal.
+3. Insert a USB drive you can erase. In [balenaEtcher for Windows](https://etcher.io/#download-etcher),
+   choose **Flash from file** and open the ISO. Choose **Select target** and
+   check the drive name and size before selecting your USB drive.
+4. Choose **Flash!** to erase and write that drive. Wait for Etcher to finish.
+   If Windows asks to format the drive, choose **Cancel**. Do not format it.
+5. [Boot from the USB drive](#boot-from-the-usb-drive).
 
 ## Install with Firn
 

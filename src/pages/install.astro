@@ -38,7 +38,7 @@ const artifacts = [
     <div>
       <p class="eyebrow"><i></i> Published artifacts</p>
       <h2 id="verify-installer">Download once.<br />Verify before writing.</h2>
-      <p>The stable URL resolves to the current versioned installer. Follow the steps to <a href={`${guide}#download-and-check-firn`}>check the signing key and ISO</a>, then <a href={`${guide}#write-and-boot-the-installer`}>write the verified ISO to a USB drive</a>.</p>
+      <p>The stable URL resolves to the current versioned installer. Follow the steps to <a href={`${guide}#download-and-check-firn`}>check the signing key and ISO</a>, then <a href={`${guide}#write-and-boot-the-installer`}>write the verified ISO to a USB drive</a>. On Windows, follow the <a href={`${guide}#prepare-the-usb-drive-from-windows`}>Windows USB preparation steps</a>.</p>
     </div>
     <div class="artifact-links">{artifacts.map(([label, href]) => <a href={href}>{label}<span>↗</span></a>)}</div>
   </section>
@@ -67,6 +67,7 @@ const artifacts = [
   .product-grid a:hover{border-color:var(--line-strong)}
   .product-grid strong{font-size:1.3rem;letter-spacing:-.04em}
   .product-grid span{color:var(--text-muted);font-size:var(--text-caption-size)}
+  .verification p a{text-decoration:underline}
   .artifact-links{display:grid}
   .artifact-links a{border-top:1px solid var(--line);color:var(--link);display:flex;font-size:var(--text-body-size);justify-content:space-between;padding:1rem 0}
   .artifact-links a:last-child{border-bottom:1px solid var(--line)}
