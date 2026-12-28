@@ -1,6 +1,8 @@
 # Product page contract
 
 **Status** Proposed. Applies to repositories enrolled by the [plan](../plans/0001-product-owned-pages.md). The [design](../design/product-owned-pages.md) describes publication.
+Production publication of product-owned pages is on hold. The publication
+requirements below do not describe the live Workers Builds deploy.
 
 ## What the product owns
 
@@ -15,7 +17,7 @@
 - The website MUST publish one versioned package containing the schema, reference template, prose rules, link and asset checks, and the actual page preview renderer. Both producer and website MUST invoke its check. A repo may add product-specific factual checks. It MUST NOT keep a separate copy of the common phrase list or implement its own interpretation of the frontmatter.
 - A thin shared workflow MUST be pinned to a full commit. It resolves the site's promoted rules version once per run and verifies the package digest. The local preview and CI MUST accept the same immutable version and report it. The site checks out a PR candidate as content with read-only permissions and no publish credentials. The report MUST name the file, line or field, rule, expected fix, and rules version. The preview MUST render the candidate with the shared layout, footer, navigation, local assets and working links.
 - Each enrolled product MUST run a required check on every PR. Docs edits run validation and produce a preview artifact. A PR that changes public behavior MUST include affected docs or a reviewed reason that existing instructions still apply. Its AGENTS.md and review checklist link to the current handbook. A reviewer checks command accuracy, reader intent and visible success, which a prose linter cannot establish.
-- For a site standards change, the site MUST exercise the candidate rules against the last published snapshots of all enrolled products and positive/negative fixtures. It MUST publish a per-product compatibility report. For a breaking change, introduce the rule as advisory, migrate affected products in normal releases, then enforce it. Until compatible, keep the old enforced version. A product PR passing an old check cannot bypass the publisher's current check. Re-run on publication and retain diagnostics on failure.
+- For a site standards change, the site MUST exercise the candidate rules against the last published snapshots of all enrolled products and positive/negative fixtures. It MUST publish a per-product compatibility report. For a breaking change, introduce the rule as advisory, migrate affected products in normal releases, then enforce it. Until compatible, keep the old enforced version. Before publishing product content, the site MUST validate it against the rules then in force and retain diagnostics on failure, even if the product PR passed under older rules.
 - A website-owned integration check MUST cover route and anchor preservation, search indexing, sidebar, footer/privacy, source links and the inventory of imported routes. Preserve existing product-specific rendered assertions during migration, including Updex install command order and release history. The offline site gate MUST use immutable local test inputs, including failure examples. Production must validate the actual release content too.
 
 ## Updex dependencies outside the product section

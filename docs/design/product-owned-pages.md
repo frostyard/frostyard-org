@@ -10,7 +10,7 @@ The cutover steps describe the old proposal, not instructions to follow.
 
 The website holds an allowlist with repository, allowed content directory, URL prefix, aliases, page role and supported release line. Register a product once. An author edits the guide in the code PR and opens the shared preview. Product CI and the production builder use the same promoted rules digest. Site-wide navigation and layouts live in Astro/Starlight. The page and its index card share product metadata. Existing detailed manuals can stay on their current hosts.
 
-## Release discovery and publication
+## Release discovery and publication (historical proposal)
 
 1. A site-owned discovery job checks enrolled repositories on a proposed hourly cadence, with a manual retry. Updex's selector is the highest published non-draft, non-prerelease stable version on major 2. Ignore the moving dev release. Order numerically within the approved line, including optional patch components where configured. A new major requires an explicit supported-line decision. An older maintenance release cannot displace a newer guide. An already observed tag resolving to a different commit raises a failure.
 2. Resolve each candidate tag to its commit, fetch only the registered page tree, and validate it. Store accepted source snapshots by digest in durable website-owned storage. For the pilot, use Cloudflare R2 with access restricted to the publisher. Keep a manifest that names the website revision, rules digest, repository, tag, commit and content digest of every section. Retry discovery after transient failures. A failed candidate retains its previous accepted revision and reports a reason to the site and product maintainers. When onboarding, the existing site page remains its fallback.

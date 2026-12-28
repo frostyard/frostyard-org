@@ -1,7 +1,7 @@
 {
   "date": "2026-12-28",
   "scope": "Site publication risk descriptions and privacy check diagnostics",
-  "correction": "Describe the extension catalog module as selecting the published catalog for Workers Builds, not validating it. Keep private reports distinct from public GitHub issues: sending a report does not automatically open an issue, individual reports are not published, and deleting a report or turning reporting off does not remove an issue that is already public.",
+  "correction": "Describe the extension catalog module as selecting the published catalog for Workers Builds, not validating it. The diagnostic for a missing deletion link must say that an already-public issue stays, not imply that individual reports are published.",
   "evidence": "Blocking delivery desk review of ed111938 at .github/risk-paths.json:23 and scripts/lib/problem-page-checks.mjs:129.",
   "promoted_to": "scripts/test/problem-page-checks.test.mjs"
 }

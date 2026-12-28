@@ -32,8 +32,8 @@ async function optionalFile(path) {
   }
 }
 
-// A caller owns a local store for one reconciliation writer. The future
-// promotion job supplies its own writer exclusion and durable implementation.
+// This is a local store for one reconciliation writer. The caller must
+// prevent concurrent writers.
 export function localReleaseStorage(directory) {
   const root = resolve(directory);
   const statePath = repo => join(root, `state-${Buffer.from(repo).toString("hex")}.json`);
