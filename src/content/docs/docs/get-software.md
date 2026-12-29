@@ -3,17 +3,18 @@ title: Get software
 description: Choose Flatpak, Homebrew, a system extension, or Distrobox to add software to a Frostyard image.
 ---
 
-On a Frostyard image, the image owns `/usr`. It is read-only, and an update
-replaces it. Add your software on top, with the tool that fits.
+Install desktop apps with Flatpak and command-line tools with Homebrew.
+Use the table to find the steps for the software you want to add.
 
 | You want | Use | Go to |
 | --- | --- | --- |
 | A desktop app | Flatpak | [Flatpak](#flatpak) |
 | A command-line tool | Homebrew | [Homebrew](#homebrew) |
-| A service, a daemon, or a tool that needs `/usr` or root | A system extension | [System extensions](#system-extensions) |
+| System software such as Docker | System extensions (Features) | [System extensions](#system-extensions) |
 | A Debian package, or another distribution | Distrobox | [Distrobox](#distrobox) |
 
-Do not install APT packages into `/usr`: an image update does not keep them.
+Install Debian packages in Distrobox, not directly on Frostyard. Frostyard's
+system files are read-only and an update replaces them.
 
 ## Flatpak
 
