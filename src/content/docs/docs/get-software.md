@@ -90,16 +90,36 @@ Homebrew updates itself. `brew update` runs 10 minutes after boot, then about
 every 6 hours. `brew upgrade` runs 30 minutes after boot, then about every 8
 hours. On Snow, Snowfield, and Sundog, ChairLift updates Homebrew too.
 
-The images ship Brewfile bundles of recommended tools:
+### Install a bundle
 
-- Snow and Snowfield: `/usr/share/snow/bundles/cli.Brewfile` and
-  `/usr/share/snow/bundles/fonts.Brewfile`.
-- Floe: `/usr/share/floe/bundles/cli.Brewfile`.
+On Snow and Snowfield, open **Apps → Bundles** in ChairLift. Each card
+shows a preview of the packages in the bundle. Installing a bundle installs the whole set.
 
-Sundog has no bundle file.
+In a terminal on Snow or Snowfield, list the bundles on your image:
 
-Install one with `brew bundle --file=PATH`. On Snow and Snowfield, ChairLift
-can also install curated bundles.
+```bash
+ls /usr/share/snow/bundles/*.Brewfile
+```
+
+Use the filenames you see. They can differ between image versions.
+On Floe, look in `/usr/share/floe/bundles/` instead. Sundog has no bundle file.
+
+Check what a bundle contains before you install it. For example, on Snow
+or Snowfield:
+
+```bash
+brew bundle list --casks --file=/usr/share/snow/bundles/fonts.Brewfile
+```
+
+You see the font cask names. To install a bundle, replace `PATH` with the
+full path of the Brewfile you chose:
+
+```bash
+brew bundle --file=PATH
+```
+
+Homebrew reports which packages it installed or found already installed.
+If you only want one tool, use `brew install NAME` instead.
 
 Frostyard's Homebrew tap, `frostyard/tap`, has 2 casks: `nsl` and `chairlift`.
 The [nsl](/docs/tools/nsl/) page uses it to install the nsl CLI.
@@ -145,7 +165,7 @@ a whole: you do not add it to an image.
 - Homebrew first-boot setup: snosi [`shared/snow/tree/usr/lib/systemd/system/brew-setup.service`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/lib/systemd/system/brew-setup.service). Floe and Sundog use the files under `shared/floe/tree/`.
 - Homebrew update timers: snosi [`brew-update.timer`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/lib/systemd/system/brew-update.timer), [`brew-update.service`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/lib/systemd/system/brew-update.service), [`brew-upgrade.timer`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/lib/systemd/system/brew-upgrade.timer), [`brew-upgrade.service`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/lib/systemd/system/brew-upgrade.service), and [`01-homebrew.preset`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/lib/systemd/system-preset/01-homebrew.preset).
 - fish setup for Homebrew: snosi [`ublue-brew.fish`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/mkosi.images/base/mkosi.extra/usr/share/fish/vendor_conf.d/ublue-brew.fish).
-- Brewfile bundles: snosi [`shared/snow/tree/usr/share/snow/bundles/cli.Brewfile`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/share/snow/bundles/cli.Brewfile), [`fonts.Brewfile`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/share/snow/bundles/fonts.Brewfile), and [`shared/floe/tree/usr/share/floe/bundles/cli.Brewfile`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/floe/tree/usr/share/floe/bundles/cli.Brewfile), the bundle instructions in [`shared/snow/tree/usr/share/snow/bundles/README.txt`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/share/snow/bundles/README.txt) and [`shared/floe/tree/usr/share/floe/bundles/README.txt`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/floe/tree/usr/share/floe/bundles/README.txt), and Sundog's removal of `/usr/share/floe` in [`sundog.postinst.chroot`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/sundog/scripts/postinstall/sundog.postinst.chroot).
+- Brewfile bundles: snosi [`shared/snow/tree/usr/share/snow/bundles/`](https://github.com/frostyard/snosi/tree/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/share/snow/bundles) (example image version), and [`shared/floe/tree/usr/share/floe/bundles/cli.Brewfile`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/floe/tree/usr/share/floe/bundles/cli.Brewfile), the bundle instructions in [`shared/snow/tree/usr/share/snow/bundles/README.txt`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/snow/tree/usr/share/snow/bundles/README.txt) and [`shared/floe/tree/usr/share/floe/bundles/README.txt`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/floe/tree/usr/share/floe/bundles/README.txt), and Sundog's removal of `/usr/share/floe` in [`sundog.postinst.chroot`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/sundog/scripts/postinstall/sundog.postinst.chroot).
 - Frostyard Homebrew tap casks: homebrew-tap [`Casks/`](https://github.com/frostyard/homebrew-tap/tree/f96abc1cbdc9e6b7de1494c0241eb5a3f43aec84/Casks).
 - Automatic sysext updates on by default: snosi [`05-updex.preset`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/mkosi.images/base/mkosi.extra/usr/lib/systemd/system-preset/05-updex.preset) and the section "Automatic sysext updates (updex-update.timer)" in [`docs/design/sysexts.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/design/sysexts.md).
 - APT timers off in the image: snosi [`00-apt.preset`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/mkosi.images/base/mkosi.extra/usr/lib/systemd/system-preset/00-apt.preset).
