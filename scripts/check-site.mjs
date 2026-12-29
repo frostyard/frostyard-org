@@ -341,7 +341,7 @@ for (const file of await htmlFiles(dist)) {
 }
 const sitePrivacy = await readRoute("/privacy");
 const privacyEffectiveDate = sitePrivacy.match(/Effective date:<\/strong>\s*<time datetime="(\d{4}-\d{2}-\d{2})"(?=[\s>])/)?.[1];
-assert(privacyEffectiveDate && privacyEffectiveDate >= "2026-12-28", "/privacy must show an effective date that covers the 2026-12-28 revision of the Lodge disclosure.");
+assert(privacyEffectiveDate && privacyEffectiveDate >= "2026-12-29", "/privacy must show an effective date that covers the v0.14.0 policy revision.");
 // textOf puts a space where a tag was; a link before a comma or a full stop
 // must not change the sentence.
 const sitePrivacyText = textOf(sitePrivacy).replace(/ ([.,])/g, "$1");
@@ -360,11 +360,12 @@ for (const step of ["Quit Frostmail, and keep it closed until you finish", "Then
 }
 assert(sitePrivacyText.includes("The message files in the data folder, the cache, and the names and organizations in the People list can stay."), "/privacy must say what an account removal leaves (Frostmail v0.7.0 DeleteAccount removes no blob and no people row).");
 assert(!/\bWindows\b|secrets\.dpapi|%LOCALAPPDATA%/i.test(sitePrivacyText), "/privacy must not advertise a retired Windows build.");
-assert(sitePrivacyText.includes("In local mode, Frostmail's daemon, maild, connects from your computer to your mail provider.") &&
-  sitePrivacyText.includes("If you still connect to a Lodge host with Lodge mode, the daemon on that host connects to your provider instead."), "/privacy must distinguish local and Lodge connections to the mail provider.");
+assert(sitePrivacyText.includes("In v0.14.0, Frostmail's daemon, maild, connects from your computer to your mail provider.") &&
+  hasAnchorHref(sitePrivacy, "#frostmail-lodge"), "/privacy must describe the v0.14.0 connection and link to the older Lodge disclosure.");
 const lodgePrivacy = textOf(sitePrivacy.match(/<h3 id="frostmail-lodge"[^>]*>([\s\S]*?)(?=<h[23]\b)/)?.[1] ?? "").replace(/ ([.,])/g, "$1");
 for (const fact of [
   "Lodge and the Frostmail server add-on are retired.",
+  "Frostmail v0.14.0 cannot connect to a Lodge host and does not move or delete the data on it.",
   "covers existing Lodge setups with Frostmail releases that offer Lodge mode, including v0.13.0",
   "keeps mail, contacts, calendars, and tasks in /var/lib/frostmail and its cache in /var/cache/frostmail",
   "encrypts refresh tokens, passwords, and your Google client secret in /var/lib/frostmail/secrets.sealed using a systemd credential",
@@ -376,11 +377,16 @@ for (const fact of [
 ]) {
   assert(lodgePrivacy.includes(fact), `/privacy Lodge disclosure must include "${fact}".`);
 }
-// Extra cross-review of frostyard-org#113 at 912855f: the remote fetcher
-// follows redirects without the tracker check (Frostmail v0.7.0
-// internal/render/remote.go CheckRedirect), so the page must not promise that
-// a tracker is never contacted.
-assert(sitePrivacyText.includes("but it does not check the target of a redirect") && !sitePrivacyText.includes("Known trackers are never fetched") && !sitePrivacyText.includes("Known trackers stay blocked"), "/privacy must not promise that known trackers are never fetched: a redirect target gets no tracker check.");
+// v0.14.0 can remember how to load images for a sender. Its fetcher still
+// follows redirects without a tracker check (internal/render/remote.go).
+for (const fact of [
+  "By default, Frostmail loads remote images in a message only when you choose Load Remote Content.",
+  "Always load loads images without asking again unless the sender is blocked or fails an authentication check.",
+  "Never load keeps them blocked.",
+]) {
+  assert(sitePrivacyText.includes(fact), `/privacy remote image disclosure must include "${fact}".`);
+}
+assert(sitePrivacyText.includes("but it does not check redirect targets for trackers") && !sitePrivacyText.includes("Known trackers are never fetched") && !sitePrivacyText.includes("Known trackers stay blocked"), "/privacy must not promise that known trackers are never fetched: a redirect target gets no tracker check.");
 // Owner re-review of frostyard-org#113 at 912855f: Google shows the app name
 // of the OAuth consent screen (Branding), never the OAuth client's name
 // (Frostmail v0.7.0 docs/design/accounts.md, a personal Google client).
@@ -394,8 +400,8 @@ assert(frostmailFollows, "/frostmail release check requires follows metadata in 
 const frostmailHome = await readRoute("/frostmail");
 assertReleaseSentence(frostmailHome, frostmailFollows, escapeHtml);
 const frostmailHomeText = textOf(frostmailHome);
-assert(frostmailHomeText.includes("In local mode, Frostmail connects from your computer to Google."), "/frostmail/ must limit the direct-to-Google statement to local mode.");
-assert(frostmailHomeText.includes("The Linux Flatpak opens the Frostmail desktop client in a Wails window by default."), "/frostmail/ must name the Wails client as the Linux Flatpak default.");
+assert(frostmailHomeText.includes("Frostmail connects from your computer to Google.") && !frostmailHomeText.includes("In local mode"), "/frostmail/ must describe the direct-to-Google connection without suggesting another mode.");
+assert(frostmailHomeText.includes("Wails is the only desktop client in the Linux Flatpak."), "/frostmail/ must name Wails as the only Linux Flatpak client.");
 assert(frostmailHomeText.includes("a desktop mail client for Linux"), "/frostmail/ must identify Frostmail as a Linux desktop mail client.");
 assert(!/\bWindows\b|frostyard-maild|nsgo-build-windows/i.test(frostmailHome), "/frostmail/ must not list retired Windows or server builds.");
 assert(/<h1[^>]*>Frostmail<\/h1>/.test(frostmailHome), "/frostmail/ must name the app Frostmail in its heading, as the OAuth consent screen does.");
@@ -947,7 +953,7 @@ const lightPages = [
   {
     route: "frostmail",
     repo: "frostmail",
-    sha: "96deba4c135561962a204653b0138ba0728d9ac4",
+    sha: "c39faa897f722459735588e10ada43bb08f924e4",
     install: "install",
     canonical: "docs/design/desktop.md#installing-for-one-user",
     sentence: "Frostmail is pre-release",
@@ -970,14 +976,16 @@ for (const page of lightPages) {
   }
   assert(!html.includes("data-code="), `${path} must not carry copied command blocks.`);
 }
-for (const [route, tag] of [["frostmail", "v0.13.0"]]) {
+for (const [route, tag] of [["frostmail", "v0.14.0"]]) {
   const follows = await readGuideFollows(route, tag);
   assert(lightHtml[route].bodyText.includes(`The latest release is ${follows.tag}.`), `/docs/apps/${route} must render its follows version as the latest release before Sources.`);
 }
-assert(lightHtml.frostmail.bodyText.includes("The Linux Flatpak starts the Frostmail desktop client in a Wails window by default."), "/docs/apps/frostmail must name the Wails client as the Linux Flatpak default.");
+assert(lightHtml.frostmail.bodyText.includes("Wails is the only desktop client in the Linux Flatpak."), "/docs/apps/frostmail must name Wails as the only Linux Flatpak client.");
+assert(lightHtml.frostmail.bodyText.replace(/ \./g, ".").includes("This release removes the NSGo client and ignores FROSTMAIL_UI=nsgo.") && !lightHtml.frostmail.bodyText.includes("flatpak run --env=FROSTMAIL_UI=nsgo"), "/docs/apps/frostmail must not offer NSGo as an option in the current Flatpak.");
 assertSections("/docs/apps/frostmail", lightHtml.frostmail.html, ["limits"]);
 const mailLimits = textOf(lightHtml.frostmail.bodyHtml.split('<h2 id="limits"')[1].split('<h2')[0]);
 assert(mailLimits.includes("Back up ~/.var/app/org.frostyard.Frostmail/ before you install a newer Flatpak.") && mailLimits.includes("An older maild refuses to open a database with a newer schema."), "/docs/apps/frostmail Limits must advise a backup before upgrading the Flatpak and explain why.");
+assert(mailLimits.includes("Frostmail v0.14.0 no longer connects to Lodge.") && mailLimits.includes("move the app.json file named in the warning aside") && mailLimits.includes("This does not copy mail or settings from Lodge."), "/docs/apps/frostmail Limits must explain how to opt into local mail without copying the old Lodge store.");
 assert(lightHtml.frostmail.bodyText.includes("MyGo client was removed in v0.11.0"), "/docs/apps/frostmail must describe the removal of MyGo.");
 assert(!/\bWindows\b|frostyard-maild|nsgo-build-windows|id="server-package"/i.test(lightHtml.frostmail.bodyHtml), "/docs/apps/frostmail must not list retired Windows or server builds.");
 assert(lightHtml.frostmail.bodyHtml.includes('href="https://github.com/frostyard/frostmail/releases"'), "/docs/apps/frostmail must link the canonical release history.");
