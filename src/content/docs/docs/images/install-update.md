@@ -138,10 +138,9 @@ Plug the USB drive into the machine you want to install on. Start or restart
 it and open the firmware's one-time boot menu. Pick the UEFI entry for the
 USB drive, not the disk you will install onto.
 
-The boot menu waits 5 seconds, then starts the default entry,
-**Install snosi (console)**. It runs Firn as a terminal wizard. Pick
-**Install snosi (graphical)** for Firn's graphical installer. It falls
-back to the terminal wizard when the machine has no usable display.
+The boot menu waits 5 seconds, then starts **Install snosi (graphical)**.
+Pick **Install snosi (console)** if you want the terminal wizard. Firn also
+falls back to the terminal wizard when the machine has no usable display.
 
 ## Prepare the USB drive from Windows
 
@@ -177,6 +176,10 @@ one installation at a time.
 The installer downloads the system image. Plug in an Ethernet cable with
 internet access, or connect to Wi-Fi before you continue.
 
+On the graphical installer's **Welcome** page, Firn checks the connection.
+If you're offline, it checks again on its own. Select **Check again** to retry
+now. This does not check whether the image you choose can be downloaded.
+
 If you need Wi-Fi and are using the live installer on the local display:
 
 1. Press **Ctrl+Alt+F2** to open a text console. Log in as `root`.
@@ -192,13 +195,16 @@ Once you are connected, install with Firn:
 2. Pick the target disk. Firn lists each disk by path, model, serial, size,
    and transport. It refuses the installer drive, mounted or ambiguous disks,
    and disks too small for the image.
-3. Pick the filesystem. Then choose encryption, TPM use, and MOK
-   enrollment, as far as Firn offers them for your hardware. A TPM can open
-   the disk on its own. Without a TPM, pick a passphrase or recovery-key mode.
-4. Set the hostname, locale, timezone, and keyboard. Add SSH keys if you want
-   them and create the first user. On Snow, Snowfield, and Sundog, Firn offers
-   an optional **core app set** of system Flatpaks for tasks like opening PDFs,
-   viewing photos, and playing videos. Floe has no core app set.
+3. Pick the filesystem and the encryption and Secure Boot settings for your
+   hardware. In Firn 0.14.1, the graphical installer starts with
+   **No encryption**. To encrypt the disk, choose an option on **Security**.
+   A TPM can open the disk on its own. Without one, use a passphrase.
+4. Set the hostname, locale, time zone, and keyboard. On the graphical
+   installer's **Region** page, type a city name in **Time zone** and pick a
+   match. Add SSH keys if you want them and create the first user. On Snow,
+   Snowfield, and Sundog, Firn offers an optional **core app set** of system
+   Flatpaks for tasks like opening PDFs, viewing photos, and playing videos.
+   Floe has no core app set.
 5. Read the recipe Firn shows. Type the exact path of the target disk to
    confirm the erase. A wrong path stops the install before anything is
    written.
@@ -209,22 +215,60 @@ Once you are connected, install with Firn:
    lose the data on an encrypted disk.
 7. Reboot and remove the USB drive.
 
-   The new system starts. If you chose MOK enrollment, the blue MokManager
-   screen comes first.
-
 ### Enroll the MOK
 
-If Secure Boot is on and you chose MOK enrollment, MokManager appears on the
-first boot:
+If Secure Boot is on and you chose to enroll snosi's key, the blue MokManager
+menu opens without a countdown on the first boot with Firn 0.14.1.
+Answer it right away: if you wait, the machine can restart on its own and
+lose the request. If you see a countdown on an older installer, press a key
+before it ends.
 
-1. Press a key before the countdown ends.
-2. Choose **Enroll MOK**.
-3. Choose **Continue**, then **Yes**.
-4. Enter the one-time MOK password you set in Firn.
-5. Choose **Reboot** and press Enter to start Frostyard.
+1. Choose **Enroll MOK**.
+2. Choose **Continue**, then **Yes**.
+3. Enter the one-time MOK password you set in Firn.
+4. Choose **Reboot**.
 
-Without the enrollment, the boot stage that the MOK signs is not trusted
-while Secure Boot is on.
+If you miss the menu and see "Verification failed: (0x1A) Security Violation",
+[recover the enrollment](#recover-from-a-missed-mok-enrollment).
+
+### Recover from a missed MOK enrollment
+
+You do not need to install again or turn off Secure Boot.
+
+Firn 0.14.1 saves `snosi-secure-boot-key.cer` on the EFI System Partition.
+You can enroll it without the installer USB drive or the one-time password:
+
+1. At "Security Violation", select **OK**. Press a key if you see a countdown.
+   If asked for an existing MokManager password, enter it.
+2. Select **Enroll key from disk**, then **EFI-SYSTEM**, then
+   `snosi-secure-boot-key.cer`.
+3. Select **View key 0**. The file name alone is not enough: compare the
+   fingerprint with snosi's:
+
+   ```text
+   E6 E0 44 C0 19 2C 2B DA A5 D9 A0 CB 7D 57 25 14 49 7B 49 49
+   ```
+
+4. If it does not match, stop. Do not enroll the key. If it matches, press a
+   key to go back and select **Continue**, **Yes**, then **Reboot**.
+
+#### Use a verified installer USB drive
+
+If you used an older installer or the key file is missing, start from a
+USB drive written from an [ISO you verified](#download-and-check-firn).
+
+1. Press **Ctrl+Alt+F2** and log in as `root`. There is no password.
+2. Run these commands. `mokutil --import` asks for a new one-time password.
+
+   ```bash
+   openssl x509 -in /usr/lib/snosi/mok.crt -outform DER -out /tmp/snosi.cer
+   mokutil --import /tmp/snosi.cer
+   mokutil --timeout -1
+   poweroff
+   ```
+
+3. Remove the USB drive and start the machine. [Enroll the MOK](#enroll-the-mok)
+   with the new password.
 
 ## After installation
 
@@ -457,7 +501,7 @@ Podman services, and the merged extensions.
 | Staging fails for lack of space | Free space in `/var` against the image size | Free space or grow the disk. Keep about twice the image size free. |
 | No update is staged | `systemctl list-timers bootc-update-stage.timer` | Wait for the next hourly run, or [update by hand](#update-now-by-hand). |
 | `snosi-update-status` shows `published image equals the rollback deployment` | You rolled back, and no newer image is published | Nothing to fix. The updater waits for the next published image. |
-| The machine does not trust the boot stage with Secure Boot on | The MOK enrollment | The MOK-signed stage is not trusted without the enrollment. See [Enroll the MOK](#enroll-the-mok). |
+| Startup stops at `Security Violation` after you missed the key menu | Secure Boot is on and the key was not enrolled | [Recover from a missed MOK enrollment](#recover-from-a-missed-mok-enrollment). |
 
 ## See also
 
@@ -501,6 +545,13 @@ Reviewed 2026-10-27 against snosi commit
 - [snosi `docs/design/sysexts.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/design/sysexts.md)
 - [Updex ADR-0016](https://github.com/frostyard/updex/blob/ce3900e5f2eded725ddc5afd8b532992e573200e/docs/adr/0016-automatic-sysext-updates-apply-at-next-boot.md)
 - [Murbella's review: extensions after `bootc rollback` (frostyard-org#27)](https://github.com/frostyard/frostyard-org/pull/27#pullrequestreview-5630385504)
+
+For the current installer:
+
+- [Default boot entry](https://github.com/frostyard/snosi/blob/1c3510ede2ac3daa63b317e4a340b3bfcf547db9/shared/firn-installer/tools/build-iso.sh#L215-L228)
+- [Firn 0.14.1 graphical installer](https://github.com/frostyard/firn/blob/v0.14.1/site/content/guides/graphical-installer.md)
+- [Encryption choices](https://github.com/frostyard/firn/blob/v0.14.1/gui/internal/installer/pages.go#L459-L481)
+- [Secure Boot and missed enrollment](https://github.com/frostyard/firn/blob/v0.14.1/site/content/guides/secure-boot.md#recover-from-a-missed-enrollment)
 
 Also checked:
 
