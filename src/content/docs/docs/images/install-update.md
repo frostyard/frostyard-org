@@ -208,15 +208,16 @@ Once you are connected, install with Firn:
 5. Read the recipe Firn shows. Type the exact path of the target disk to
    confirm the erase. A wrong path stops the install before anything is
    written.
-6. Wait for the install to finish. Firn checks the image against the Frostyard
-   Cosign key before it writes the disk. If Firn shows a recovery key,
-   [save it before you continue](#save-your-recovery-key).
+6. Wait for the install to finish. The Snow installer checks the image
+   against the Frostyard Cosign key before it writes the disk. If it shows a
+   recovery key, [save it before you continue](#save-your-recovery-key).
 7. Reboot and remove the USB drive.
 
 ### Save your recovery key
 
-If you set your TPM to open the disk without a fallback passphrase, Firn
-shows a recovery key. Keep it somewhere you can reach without this computer.
+If you set your TPM to open the disk without a fallback passphrase, the
+Snow installer shows a recovery key. Keep it somewhere you can reach
+without this computer.
 If the TPM cannot open the disk and you lose the key, you can lose access
 to your data.
 
@@ -228,14 +229,14 @@ installer, press **Enter**.
 On the newer graphical save screen, choose how to save and check your copy:
 
 - **Save to USB…**: Choose a separate, unmounted FAT32 or exFAT USB drive.
-  Wait for **USB copy checked**. Firn has read back the plain-text file
+  Wait for **USB copy checked**. The installer has read back the plain-text file
   `firn-recovery-key.txt`. Remove the drive, keep it private, and select
   **Continue installation**.
 - **Show QR code**: Scan the code with a private offline scanner and save
   the text it contains. The QR code contains the key, not a link.
 - **Write it down**: Copy all four groups in order.
 
-For a QR or written copy, select **Check my copy**. Firn hides the key and
+For a QR or written copy, select **Check my copy**. The installer hides the key and
 asks you to type two numbered groups from your copy. Count eight letters per
 group if you saved one line. Select **Continue installation** to check the
 groups and resume.
@@ -587,7 +588,7 @@ For the current installer:
 - [Default boot entry](https://github.com/frostyard/snosi/blob/1c3510ede2ac3daa63b317e4a340b3bfcf547db9/shared/firn-installer/tools/build-iso.sh#L215-L228)
 - [Firn 0.14.1 graphical installer](https://github.com/frostyard/firn/blob/v0.14.1/site/content/guides/graphical-installer.md)
 - [Encryption choices](https://github.com/frostyard/firn/blob/v0.14.1/gui/internal/installer/pages.go#L459-L481)
-- [Firn 0.14.1 recovery key](https://github.com/frostyard/firn/blob/v0.14.1/site/content/guides/disks-and-encryption.md#keep-the-recovery-material)
+- [Recovery key in the released Snow installer](https://github.com/frostyard/firn/blob/v0.14.1/site/content/guides/disks-and-encryption.md#keep-the-recovery-material)
 - [Secure Boot and missed enrollment](https://github.com/frostyard/firn/blob/v0.14.1/site/content/guides/secure-boot.md#recover-from-a-missed-enrollment)
 
 For newer installers:
