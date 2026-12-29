@@ -137,7 +137,7 @@ A feature held by a rollback stays at an older revision until an eligible update
 
 ### Trust a Homebrew tap
 
-Homebrew 6 holds packages from untrusted taps. On the Homebrew card in Updates, press **Trust tap** on the banner for the packages you want to update. Review the packages and confirm. The banner clears when those packages are trusted. Trust is per user and needs no password.
+Homebrew 6 holds packages from untrusted taps. On the Homebrew card in Updates, press **Trust tap** on the banner for the packages you want to update. Review the packages and confirm. Trust is per user and needs no password. In v0.21.0 the banner can return at the next check and ChairLift can hold those packages again.
 
 ## Hide a group or a page
 
@@ -186,12 +186,12 @@ Do not install `frostyard-chairlift-system-integration` alongside the full packa
 
 | Symptom | Check or fix |
 | --- | --- |
-| A `CONFIGURATION ERROR` toast stays on screen | Fix the file named in the toast and restart. ChairLift does not fall back to another file after an error. |
+| A `Configuration error` toast stays on screen | Run `chairlift` in a terminal and look for the file path in the log. Fix that file and restart. ChairLift does not fall back to another file after an error. |
 | A page is missing from the rail | Check whether every group on that page is disabled in the active configuration. Turn a group on and restart. |
 | No system image card on Updates | Check that `bootc_updates_group` is enabled and that the system booted into a bootc deployment. For v0.21.0, check that `/usr/libexec/bootc-update-stage` is present. With the unreleased app, Snow's SystemImage service can provide staging instead. |
 | A feature change says the service is unavailable | Check the [Updex and systemd requirements](#turn-a-feature-on-or-off). Installing the package alone does not make the service available. |
 | The feature toast says `activation did not finish` | The extensions were merged, but activation did not finish. Restart to finish. |
-| A Homebrew upgrade fails and mentions an untrusted tap | Use **Trust tap** on the tap's banner, then try again. |
+| A Homebrew upgrade fails and mentions an untrusted tap | See [Trust a Homebrew tap](#trust-a-homebrew-tap). |
 | The Flatpak card says an installation `could not be checked` | List the remotes with `flatpak remotes --user` or `flatpak remotes --system`. Check one remote with `flatpak remote-ls --updates --app --user REMOTE` (or `--system`). Try again when the remote answers. |
 | Updates has no Flatpak card | Run `flatpak --version`. If Flatpak is missing, install it, then restart ChairLift. If Flatpak is installed, check that `flatpak_updates_group` under `updates_page` is enabled. |
 
