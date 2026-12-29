@@ -35,8 +35,9 @@ volumes, and several updates.
    Check the drive details before you confirm the write.
 2. Boot the stick. In Firn, pick the bootc Floe product, review the recipe
    Firn builds, and confirm the exact target disk.
-3. If Firn shows a recovery key, store it somewhere other than this disk
-   before you continue.
+3. If Firn shows a recovery key, [save it off the target disk](/docs/images/install-update/#save-your-recovery-key)
+   before you continue. If prompted at boot, use the
+   [key you saved for this disk](/docs/images/install-update/#enter-the-recovery-key-at-boot).
 4. If Secure Boot is on, enroll the MOK when asked. Without it, the
    MOK-signed boot stage is not trusted while Secure Boot is enforced.
 

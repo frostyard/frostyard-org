@@ -209,11 +209,47 @@ Once you are connected, install with Firn:
    confirm the erase. A wrong path stops the install before anything is
    written.
 6. Wait for the install to finish. Firn checks the image against the Frostyard
-   Cosign key before it writes the disk. If Firn shows a recovery key, copy it
-   to a password manager, to separate removable media, or to paper before you
-   close the screen. If you lose both TPM access and the recovery key, you can
-   lose the data on an encrypted disk.
+   Cosign key before it writes the disk. If Firn shows a recovery key,
+   [save it before you continue](#save-your-recovery-key).
 7. Reboot and remove the USB drive.
+
+### Save your recovery key
+
+If you set your TPM to open the disk without a fallback passphrase, Firn
+shows a recovery key. Keep it somewhere you can reach without this computer.
+If the TPM cannot open the disk and you lose the key, you can lose access
+to your data.
+
+Newer installers pause the install while you save the key. If you see a
+prompt that only asks you to confirm, write down the whole key first. In the
+graphical installer, tick the box and select **Continue**. In the console
+installer, press **Enter**.
+
+On the newer graphical save screen, choose how to save and check your copy:
+
+- **Save to USB…**: Choose a separate, unmounted FAT32 or exFAT USB drive.
+  Wait for **USB copy checked**. Firn has read back the plain-text file
+  `firn-recovery-key.txt`. Remove the drive, keep it private, and select
+  **Continue installation**.
+- **Show QR code**: Scan the code with a private offline scanner and save
+  the text it contains. The QR code contains the key, not a link.
+- **Write it down**: Copy all four groups in order.
+
+For a QR or written copy, select **Check my copy**. Firn hides the key and
+asks you to type two numbered groups from your copy. Count eight letters per
+group if you saved one line. Select **Continue installation** to check the
+groups and resume.
+
+### Enter the recovery key at boot
+
+If the TPM cannot open the disk, type the key saved for this disk at the
+disk passphrase prompt. Do not enter it at the Secure Boot enrollment or
+login screen. Type the whole key in lowercase, without spaces or hyphens:
+
+- Newer installers generate 32 lowercase modhex letters. The four groups of
+  eight are only for reading the key.
+- Older installers generate 64 hexadecimal characters (`0–9` and `a–f`).
+  If you saved one of these keys, keep using it. Updates do not change it.
 
 ### Enroll the MOK
 
@@ -551,7 +587,13 @@ For the current installer:
 - [Default boot entry](https://github.com/frostyard/snosi/blob/1c3510ede2ac3daa63b317e4a340b3bfcf547db9/shared/firn-installer/tools/build-iso.sh#L215-L228)
 - [Firn 0.14.1 graphical installer](https://github.com/frostyard/firn/blob/v0.14.1/site/content/guides/graphical-installer.md)
 - [Encryption choices](https://github.com/frostyard/firn/blob/v0.14.1/gui/internal/installer/pages.go#L459-L481)
+- [Firn 0.14.1 recovery key](https://github.com/frostyard/firn/blob/v0.14.1/site/content/guides/disks-and-encryption.md#keep-the-recovery-material)
 - [Secure Boot and missed enrollment](https://github.com/frostyard/firn/blob/v0.14.1/site/content/guides/secure-boot.md#recover-from-a-missed-enrollment)
+
+For newer installers:
+
+- [Key format and interactive pause (firn#237)](https://github.com/frostyard/firn/pull/237)
+- [Graphical save screen and copy checks (firn#238)](https://github.com/frostyard/firn/pull/238)
 
 Also checked:
 

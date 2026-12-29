@@ -73,8 +73,9 @@ install.
    ```
 
    Replace `/dev/nvme0n1` with the disk your recipe names. Firn erases that
-   disk. If the recipe makes a recovery key, Firn prints it in the console.
-   Copy it before you close the console.
+   disk. If the recipe makes a recovery key, Firn prints it to standard
+   error (stderr) without pausing. Save it somewhere other than the target
+   disk before you close the console.
 
 Firn runs one install at a time. If another install runs on the machine, Firn
 does not start and touches nothing.
@@ -93,8 +94,12 @@ detection is wrong, set them with `--secure-boot`, `--tpm`, and `--uefi`. Each
 takes `auto`, `on`, or `off`. For a script, add `--json-progress`: Firn then
 writes each progress event as one JSON line, as
 [Progress events](https://frostyard.github.io/firn/reference/progress/)
-describes. That output contains the recovery key, if the recipe makes one.
-Keep it out of ordinary logs.
+describes. The `key` field of the `recovery_key` event on standard output
+(stdout) contains the full key, if the recipe makes one. Both output modes
+give the key as one string, without spaces or hyphens. Newer installers
+emit 32 lowercase modhex letters; older ones emit 64 lowercase hexadecimal
+characters. If you script this, accept both forms and keep the key out of
+ordinary logs.
 
 ## Version 1 recipes stop working on 2026-12-30
 
@@ -151,6 +156,8 @@ Reviewed 2026-12-05 against Firn v0.13.1, commit
 released 2026-11-30.
 
 - [Firn v0.13.1 release](https://github.com/frostyard/firn/releases/tag/v0.13.1): `--confirm`, `--dry-run` (`-n`) and `--json-progress` in [`cmd/firn/install.go`](https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/cmd/firn/install.go#L49-L148), `--secure-boot`, `--tpm` and `--uefi` with `auto|on|off` in [`cmd/firn/root.go`](https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/cmd/firn/root.go#L81-L87), the version 1 cutoff instant in [`internal/recipe/validate.go`](https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/internal/recipe/validate.go#L15-L24), its 2 version 1 messages in [the same file](https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/internal/recipe/validate.go#L97-L121), and the exact typed disk path in [`internal/tui/wizard_pages.go`](https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/internal/tui/wizard_pages.go#L546-L570). `cmd/firn/install.go` and `internal/recipe/validate.go` are unchanged between v0.13.0 and v0.13.1. The v0.13.1 range also carries CI, Dependabot, test and dependency updates (clix, frostui and MyGo).
+
+- [Recovery-key format and headless output (firn#237)](https://github.com/frostyard/firn/pull/237): newer installers change the key format without changing the output streams or event fields.
 
 ### Historical sources
 
