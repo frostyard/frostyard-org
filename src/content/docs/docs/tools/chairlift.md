@@ -186,7 +186,7 @@ Do not install `frostyard-chairlift-system-integration` alongside the full packa
 
 | Symptom | Check or fix |
 | --- | --- |
-| A `Configuration error` toast stays on screen | Run `chairlift` in a terminal and look for the file path in the log. Fix that file and restart. ChairLift does not fall back to another file after an error. |
+| A `Configuration error` toast stays on screen | Quit with `Ctrl+Q`, fix the [active configuration file](#hide-a-group-or-a-page), then run `chairlift` in a terminal. ChairLift does not fall back to another file after an error. |
 | A page is missing from the rail | Check whether every group on that page is disabled in the active configuration. Turn a group on and restart. |
 | No system image card on Updates | Check that `bootc_updates_group` is enabled and that the system booted into a bootc deployment. For v0.21.0, check that `/usr/libexec/bootc-update-stage` is present. With the unreleased app, Snow's SystemImage service can provide staging instead. |
 | A feature change says the service is unavailable | Check the [Updex and systemd requirements](#turn-a-feature-on-or-off). Installing the package alone does not make the service available. |
