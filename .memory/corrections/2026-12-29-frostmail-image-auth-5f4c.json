@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-29",
+  "scope": "Frostmail privacy disclosure",
+  "correction": "When documenting saved remote-image choices, verify the exact sender verdict that the released renderer uses rather than treating every mail authentication failure as a veto.",
+  "evidence": "Blocking review of b68dc9b against Frostmail v0.14.0, internal/engine/render.go and internal/authres/authres_test.go.",
+  "promoted_to": ""
+}
