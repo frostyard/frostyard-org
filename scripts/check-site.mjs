@@ -379,9 +379,12 @@ for (const fact of [
 }
 // v0.14.0 can remember how to load images for a sender. Its fetcher still
 // follows redirects without a tracker check (internal/render/remote.go).
+// Automatic loading uses SenderCheck (internal/engine/render.go and
+// internal/authres/authres.go), not every mail authentication result.
 for (const fact of [
   "By default, Frostmail loads remote images in a message only when you choose Load Remote Content.",
-  "Always load loads images without asking again unless the sender is blocked or fails an authentication check.",
+  "Always load loads images without asking again unless the sender is blocked or Frostmail's sender check fails.",
+  "Frostmail uses the DMARC result if there is one and considers DKIM only if there is no DMARC result. It does not use SPF for this decision.",
   "Never load keeps them blocked.",
 ]) {
   assert(sitePrivacyText.includes(fact), `/privacy remote image disclosure must include "${fact}".`);
