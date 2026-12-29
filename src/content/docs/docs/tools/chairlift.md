@@ -1,39 +1,32 @@
 ---
 title: ChairLift
-description: "Use ChairLift on a Frostyard image to update the system image, features, Flatpak apps, Homebrew packages and device firmware in one window, and to read every command it runs."
+description: "Use ChairLift to update your system image, features, Flatpak apps, Homebrew packages and device firmware in one window."
 follows:
   repo: frostyard/chairlift
-  tag: v0.17.2
+  tag: v0.21.0
 ---
 
-ChairLift is the command center of a Frostyard desktop. In one window it
-updates the system image, the system features, Flatpak apps, Homebrew packages
-and device firmware, and it shows every command it runs. This guide follows
-ChairLift v0.17.2, which uses Updex v2.3.1 for the Features page.
+Use ChairLift to update your Frostyard desktop, manage apps and features, and read the problems recorded on your computer. This guide follows ChairLift v0.21.0. Changes not in that release are marked as unreleased.
 
 ## Which images have it
 
-Snow, Snowfield, and Sundog install ChairLift as the `frostyard-chairlift`
-package. Floe does not.
+Snow, Snowfield, and Sundog install ChairLift as the `frostyard-chairlift` package. Floe does not.
 
 ## Open it
 
-Start ChairLift from your application menu, or run it in a terminal:
+Open ChairLift from your application menu, or run it in a terminal:
 
 ```bash
 chairlift
 ```
 
-The window has a top bar with the command palette, a rail of pages, a console
-that shows each command ChairLift runs and its output, and a status bar.
+The window has a command palette, a rail of pages, a console for commands and their output, and a status bar. Some actions use a service or open another app rather than running a command in the console.
 
-From v0.17.0, ChairLift uses Frostyard's dark theme when your desktop is dark,
-and its light theme otherwise. It follows the desktop's text size and
-high-contrast setting, but not its accent color.
+The window uses Frostyard's light or dark theme to match your desktop. It follows the desktop's text size and high-contrast setting, but not its accent color.
 
 | Key | What it does |
 | --- | --- |
-| `Alt+1` to `Alt+6` | Open Overview, Updates, Apps, Features, Problems or Maintenance, in that order |
+| `Alt+1` to `Alt+6` | Open the visible pages in rail order. Hidden pages leave no gaps. |
 | `Ctrl+K` | Open the command palette |
 | `Ctrl+J` | Show or hide the console |
 | `Ctrl+R` | Check for updates |
@@ -43,191 +36,114 @@ high-contrast setting, but not its accent color.
 
 Before v0.13.0, `Ctrl+Q` did nothing.
 
-ChairLift runs one change at a time. It asks before an install, an uninstall, a
-pin, a feature toggle, tap trust, a bundle, a cleanup or a firmware update. An
-update starts when you click it.
+ChairLift queues changes one at a time. It asks you to confirm before removing an app, toggling a feature, or installing firmware. An update can start as soon as you click.
 
-To try the controls without changing anything, run:
+To try the update controls without installing or changing packages, run:
 
 ```bash
 chairlift --dry-run
 ```
 
-In that mode ChairLift changes nothing on the system, and the console shows
-the commands that would run.
+The console and status messages show previews. A dry run can still check for updates and open other apps.
 
 ## What each page does
 
 | Page | What you do there |
 | --- | --- |
-| Overview | Read the system image and its deployment chain, live processor and memory use, and recent changes. Its Open button tries GNOME System Monitor, then KDE System Monitor by default. It starts the first installed app visible in the desktop menu. A custom `health_group.app_id` replaces that order. With no matching app, the button does not show. |
-| Updates | Update the system image, features, Flatpak, Homebrew and firmware, one card per source. |
-| Apps | Update, open, pin or uninstall installed Flatpak apps and Homebrew packages. Install a bundle in Bundles, or search Homebrew in Find more. |
-| Features | Turn an Updex feature on or off, and update the features. |
-| Problems | From v0.14.0. Read the problems recorded on this computer, with a hint for each. Copy the details or dismiss a problem. From v0.15.0, you can also send problem reports, after you turn reporting on. The Snow, Snowfield, and Sundog pages say [what the image records](/docs/images/snow/#problems). |
-| Maintenance | Clean up Homebrew, remove unused Flatpak runtimes, and run the configured maintenance scripts. |
+| Overview | See the running system image, live processor and memory use, and recent changes. The system monitor button tries GNOME System Monitor, then KDE System Monitor by default. It starts the first installed app visible in the desktop menu. Set `health_group.app_id` to one desktop ID or an ordered list. With no matching app, the button does not show. |
+| Updates | Update the system image, features, Flatpak apps, Homebrew packages, and device firmware. |
+| Apps | Manage installed apps and packages. Install a Brewfile from Bundles or search Homebrew in Find more. In **Not installed**, pick missing apps from the image's core list or the first-login starter list when those lists are available. |
+| Features | Turn system features on or off and update them. |
+| Problems | From v0.14.0. Read problems recorded on this computer, including [Snow system checks](/docs/images/snow/#problems) when available. Copy details or dismiss a problem. From v0.15.0, you can also send problem reports, after you turn reporting on. See [Problem reports](/privacy/problem-reports/). |
+| Maintenance | Clean up Homebrew, remove unused Flatpak runtimes, or run a configured maintenance script. |
 
-The Apps page does not install new Flatpak apps. It opens the software center
-for that, Bazaar by default.
+For Flatpak apps outside the core and starter lists, open the software center from Apps. The default is Bazaar. In the unreleased app, the Apps page also names the ways to add software on this computer and can link to the Features page and the Frostyard software guide.
 
-Help is a dialog, not a page: `F1`, the main menu or the command palette opens
-it. It holds the links to the project website, the issue tracker and the
-community chat.
+Open the Help dialog from the main menu or command palette, or press `F1`. It links to the website and issue tracker by default. A community link appears only if one is configured.
 
-From v0.15.0, `chairlift --send-pending-reports` sends pending problem reports with no window, as **Send automatically** does. It sends nothing, and says why, for example when reporting is off, when the mode is **Ask each time**, or when `problems_reporting_group` is off ([Hide a group or a page](#hide-a-group-or-a-page)). It exits 1 after a configuration error or a failed send, and 0 otherwise. See [the Problems page settings](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/docs/reference.md#problems-page-problems_page-the-problems-page).
+If you opted into automatic problem reports, `chairlift --send-pending-reports` sends permitted pending reports without opening a window. It sends nothing, and says why, for example when reporting is off, set to **Ask each time**, or disabled in the configuration. It exits with status 1 on a configuration or send error.
 
 ## First-login setup
 
-From v0.13.0, ChairLift has a first-login setup, `chairlift --first-run`. It replaces SNOW First Setup. Its steps are Welcome, Connectivity, Style, Reporting (optional), Apps, Progress, and Done. It sets the light or dark style, offers Flatpak apps from Flathub, and installs the ones you pick for your user. From v0.15.0, it can also ask whether to send problem reports, with the switch off.
+The setup opens once for each account. Snow and Snowfield start it at login. Sundog does not. The setup lets you choose a light or dark style, opt into reporting if offered, and install starter apps from Flathub for your account. If Flathub is not reachable, you can finish without the apps and come back to **Apps → Not installed** later.
 
-ChairLift does not start it by itself. An image can start `chairlift-first-run` at login, which opens the setup once for each user. Snow and Snowfield start it at login. Sundog does not. [Snow](/docs/images/snow/) lists what the image ships.
-
-To try the setup without changes:
+To preview the setup, run:
 
 ```bash
 chairlift --first-run --dry-run
 ```
 
-The window opens. In this mode it installs no app, does not change the style, and does not record the setup as done.
+It opens the window without installing apps, changing your desktop style, or marking the setup done.
 
-The setup counts as done for you when `~/.config/chairlift/first-run.done` or SNOW First Setup's `~/.config/snow-first-setup.done` exists. If you set `$XDG_CONFIG_HOME`, it replaces `~/.config`, so you do not see the setup again after SNOW First Setup.
-
-To skip the setup without opening it:
+To skip the setup without opening it, run this as your own account:
 
 ```bash
 chairlift-first-run --mark-done
 ```
 
-Both files now exist.
+This records completion in both `~/.config/chairlift/first-run.done` and `~/.config/snow-first-setup.done`. Either marker is enough to skip setup at login. If you set `XDG_CONFIG_HOME`, look there instead of `~/.config`.
 
-Without an internet connection, the setup skips the app step, and you can still finish.
-
-To hide the app step, set `first_run_apps_group` to `enabled: false` under `first_run_page` ([Hide a group or a page](#hide-a-group-or-a-page)). The app list is `/usr/share/snow/first-run/apps.json`, and `apps_path` changes it.
-
-See [first-run settings](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/docs/reference.md#first-run-page-first_run_page) and [how the first run works](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/docs/design/overview.md#first-run-mode).
+To hide the app step, disable `first_run_apps_group` under `first_run_page` ([Hide a group or a page](#hide-a-group-or-a-page)). The default app list is `/usr/share/snow/first-run/apps.json`; `apps_path` lets you point to another file.
 
 ## Everyday tasks
 
 ### Stage a system update
 
 1. Open Updates.
-2. On the system image card, press **Stage**. When no newer image is offered, press **Check and stage** on the card instead.
-3. Enter your administrator password when you are asked.
+2. On the system image card, press **Check and download** to look for a newer image and stage it if available.
+3. Authenticate when asked. When the new image is staged, restart to boot into it. ChairLift does not restart the computer for you. Overview can show a `Restart to finish` headline for a staged image.
 
-ChairLift downloads the next image and stages it. The status bar shows
-`<version> staged`. When no other update can run and no job runs, the
-Overview headline says `Restart to finish`. ChairLift does not restart the
-computer. The new version starts when you restart it.
-
-The card needs `/usr/libexec/bootc-update-stage` on a bootc system, or
-`/usr/lib/snosi/native-ab` and `/usr/libexec/snosi-sysupdate-stage` on a native
-A/B system. Every Frostyard bootc image has the bootc helper.
+Snow updates its system image through bootc. Starting with v0.21.0, ChairLift stages system updates only on bootc installations. In v0.21.0 the card uses `/usr/libexec/bootc-update-stage`. The unreleased app uses Snow's SystemImage service when available, and can still use that helper on installations without the service.
 
 ### Update Homebrew and Flatpak
 
 1. Open Updates.
-2. On the Homebrew card, press **Update metadata**. This updates Homebrew and its formula definitions.
-3. Press **Upgrade** on each package you want, or **Update all** for every package that is not held.
-4. On the Flatpak card, press **Update** on each app, or **Update all**.
+2. On the Homebrew card, press **Update metadata**. Then press **Upgrade** on the package you want to update.
+3. On the Flatpak card, press **Update** on the app you want to update.
 
-**Update everything** in the page header runs the update of every source, and
-leaves out held items and firmware.
+When a card has more than one update that can run without a confirmation, it also offers **Update all**.
 
-A pinned formula and a package from an untrusted tap are held: their button is
-disabled, and its tooltip gives the reason. Trust the tap to update its
-packages again ([Trust a Homebrew tap](#trust-a-homebrew-tap)).
+**Update everything** starts a run across the available sources. It skips held items and firmware. A pinned formula or a package from an untrusted tap is held. See [Trust a Homebrew tap](#trust-a-homebrew-tap).
 
-From v0.13.0, ChairLift checks each Flatpak remote on its own. When a remote that an installed app comes from does not answer, the card says `2 updates available; the system installation could not be checked`. When both checks fail and find no update, it says `Could not check for updates`, and the count from the last check stays. See [Update queries run per remote](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/docs/design/package-managers.md#update-queries-run-per-remote).
+If a Flatpak remote cannot be checked, the card can still show updates from other remotes. For example, it can say `2 updates available; the system installation could not be checked`. When neither installation gives a usable result, the card says `Could not check for updates` and keeps the last known list.
 
-From v0.17.1, the Flatpak card no longer offers an update for an app from an
-OCI remote, such as the Frostyard remote, when the installed image is already
-the newest. Flatpak 1.16.6 lists such an app as an update forever, and
-`flatpak update` does nothing for it.
+From v0.17.1, the Flatpak card no longer offers an update for an app from an OCI remote when the installed image is already the newest.
 
 ### Install a firmware update
 
-From v0.12.0, the Updates page has a firmware card. It lists device firmware
-updates from the Linux Vendor Firmware Service (fwupd). It shows only when
-`fwupdmgr` is installed, and every Frostyard image installs fwupd.
+Open Updates and pick one device on the firmware card. The card appears when `fwupdmgr` is installed and the group is enabled. A held device stays in the list with its reason and a disabled **Install…** button.
 
-You install 1 device at a time. ChairLift asks you to confirm first: do not turn off or unplug the computer during the update, and keep the power connected. Some devices restart or disconnect while they update. It does not restart the computer. When the device needs a restart or a shutdown, ChairLift says so, and you do it yourself.
+Confirm the install. Follow the warning in the dialog: do not turn off or unplug the computer during the update, and keep the power connected. If authentication is needed, fwupd asks for it. ChairLift checks the device's result after the install and tells you if you need to restart or shut down. It does not do either for you.
 
-A device that fwupd will not update now, for example with the lid closed or on battery power, stays in the list with its reason and no install button. fwupd, not ChairLift, asks for authentication, with its own PolicyKit actions.
-
-After the install, ChairLift reads the device's own state: an update that fwupd did not apply shows as an error, and the device stays in the list. [Firmware Updates](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/docs/reference.md#updates-page-updates_page-the-updates-page) has the details.
-
-To hide the card, set `firmware_updates_group` to `enabled: false` under `updates_page` ([Hide a group or a page](#hide-a-group-or-a-page)).
+To hide the card, disable `firmware_updates_group` under `updates_page`.
 
 ### Turn a feature on or off
 
 1. Open Features.
-2. Flip the switch on the feature.
-3. Press **Turn on** or **Turn off** in the dialog, and enter your
-   administrator password.
+2. Flip the switch on the feature and confirm your choice.
+3. Authenticate when asked.
 
-ChairLift hands the change to Updex through the helper
-`/usr/bin/chairlift-updex-helper`. An enable takes effect after a feature
-update and a restart. For what a feature does, see [Updex](/docs/tools/updex/)
-and [Manage system extensions](/docs/sysexts/manage/).
+ChairLift uses Updex's service for feature changes. Updating needs Updex 2.5.0 or later; turning features on or off needs 2.6.0 or later. Both operations need systemd 262 or later. In v0.21.0, enabling a feature saves the setting. Use **Update features** afterward to apply it. The unreleased app asks Updex to apply extension changes as part of enabling the feature, with one authentication. That can also apply other pending extension changes. For what a feature does, see [Updex](/docs/tools/updex/) and [Manage system extensions](/docs/sysexts/manage/).
 
 ### Update features
 
-1. Open Features.
-2. Press **Update features** in the page header, or **Update** on a feature
-   row, and enter your administrator password.
+Open Features and press **Update features**, or use the Features card on Updates. Authenticate when asked. One run updates all enabled features. If the run succeeds, every feature updated or was already current, and at least one updated, the toast says `Features updated.` In a mixed result it names the features that are waiting, held or failed, and the features that updated, under `Updated:`. Updates can take effect immediately. Restart if the result says that a restart is needed.
 
-One run updates every feature that is on. The toast says what happened:
+In a live run that succeeds, each feature that updated leaves the update list even if the next check fails. A failed run does not remove items on the strength of that run alone. A dry run keeps the list as it was.
 
-- The update succeeds, every feature updated or was already current, and at
-  least one updated: `Features updated. Changes apply after reboot.`
-- The update succeeds, and every feature was already current:
-  `Features are already up to date.`
-- No feature is on: `No enabled features to update.`
-- A feature waits, is held, or failed: the toast names those features with
-  their reasons, under `Waiting for a newer OS image:`, `Held by a rollback:`,
-  or `Failed:`, and the features that updated, under `Updated:`. It stays on
-  screen until you close it.
-- The update fails: the toast reports the error, and stays on screen.
+A feature that is waiting for a newer OS image lists the required image next to each component: `needs image >= VERSION`. Stage a system update and restart before you try updating the feature again. If an image is already staged, the check can still report a wait until you boot into it. See [An extension that needs a newer image](/docs/sysexts/manage/#an-extension-that-needs-a-newer-image).
 
-From v0.17.0, after an update run that succeeds, each feature that updated
-leaves the list of updates at once, even when the check after the update
-fails. A failed run or a dry run keeps every item in the list.
-
-A feature waits when a downloaded revision needs a newer OS image than the
-one that boots next. Its row says `waiting for a newer OS image` and names
-each component with the image it needs, as
-`COMPONENT: needs image >= VERSION`. Stage a system update and restart, and the
-next feature update links the revision. See
-[An extension that needs a newer image](/docs/sysexts/manage/#an-extension-that-needs-a-newer-image).
-
-One limit: when a newer OS image is already staged, a row can say
-`waiting for a newer OS image` although the next update would link the
-feature. Restart into the staged image to clear it.
-
-A feature held by a rollback stays at its older version. See
-[Roll back](/docs/sysexts/manage/#roll-back).
+A feature held by a rollback stays at an older revision until an eligible update is available or you clear the hold. See [Roll back](/docs/sysexts/manage/#roll-back).
 
 ### Trust a Homebrew tap
 
-Homebrew 6 skips packages from a tap that you have not trusted. The Homebrew
-card on Updates shows a banner for each tap that has installed packages.
+Homebrew 6 holds packages from untrusted taps. On the Homebrew card in Updates, press **Trust tap** on the banner for the packages you want to update. Review the packages and confirm. The banner clears when those packages are trusted. Trust is per user and needs no password.
 
-1. Open Updates.
-2. On the banner, press **Trust tap**, and press **Trust** in the dialog.
+## Hide a group or a page
 
-A toast says `Trusted TAP. Its packages can update again.` The banner leaves
-the card. Trust is per user and needs no password.
+ChairLift uses the first configuration file it finds. It checks `/etc/chairlift/config.yml`, then `/usr/share/chairlift/config.yml`, then the development fallback `config.yml`.
 
-### Hide a group or a page
-
-ChairLift reads one YAML file. It uses the first of these that exists:
-
-1. `/etc/chairlift/config.yml`
-2. `/usr/share/chairlift/config.yml`
-
-Put your changes in `/etc/chairlift/config.yml`. A package update can replace
-the file in `/usr/share`, and nothing creates or overwrites the one in `/etc`.
-For example, to hide Find more on Apps:
+Put your changes in `/etc/chairlift/config.yml`. A package update can replace the file in `/usr/share`. For example, to hide Find more on Apps:
 
 ```yaml
 applications_page:
@@ -235,133 +151,68 @@ applications_page:
     enabled: false
 ```
 
-Restart ChairLift. Find more is gone from Apps. A page disappears from the rail
-when all of its groups are off. The Overview always shows, so the window always
-has a page. The
-[configuration reference](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/CONFIG.md)
-lists every page and group.
+Restart the app. Find more is gone from Apps. When you turn off every group on a page, that page disappears from the rail. Overview always stays. See the [configuration reference](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/CONFIG.md) for the full list.
 
 ## Update and roll back
 
-ChairLift v0.17.2 builds with Go 1.27.4 for its security fixes.
+On Snow, Snowfield, and Sundog, ChairLift updates and rolls back with the system image. See [Stage a system update](#stage-a-system-update) and [Roll back](/docs/images/install-update/#roll-back). ChairLift has no rollback control of its own. Its deployment chain can show the rollback image when the system reports it.
 
-On Snow, Snowfield, and Sundog, ChairLift is part of the image. It updates
-with the image: see [Stage a system update](#stage-a-system-update). It rolls
-back with the image too. Follow
-[Roll back](/docs/images/install-update/#roll-back). ChairLift has no
-rollback control of its own. On a bootc install, the Overview shows the
-rollback image in the deployment chain. On a native A/B install, the Updates
-card names the version on the inactive slot, which the boot menu offers at the
-next restart.
-
-For a package you installed yourself, update it as in the next section.
-
-To roll a package back, download the older release from
-`https://github.com/frostyard/chairlift/releases/download/vX.Y.Z/`. Get the
-package and `checksums.txt`, and check the file as in the next section. Then
-install it:
-
-```bash
-sudo apt install --allow-downgrades ./frostyard-chairlift_X.Y.Z_amd64.deb
-```
-
-On Fedora or RHEL, run `sudo dnf downgrade ./frostyard-chairlift-X.Y.Z-1.x86_64.rpm`
-instead.
+For a package you installed yourself, update it with APT if you configured the repository. If you installed from a release download, follow the steps below again with the newer release. To go back to an older package, check the older release download the same way, then run `sudo apt install --allow-downgrades "./$package"` in the download directory. Use a release compatible with the Updex and system libraries on your machine.
 
 ## Install on another system
 
-Each [ChairLift release](https://github.com/frostyard/chairlift/releases) has
-packages for 64-bit Intel/AMD and Arm.
+The window needs GTK 4.14 or later and Pango. It can draw without a GPU. From v0.21.0, ChairLift publishes Debian packages for `amd64` and `arm64`, but no longer builds RPM or APK packages. On a different distribution, see the [Homebrew and source install options](https://github.com/frostyard/chairlift/blob/v0.21.0/docs/index.md#installation).
 
-| Distribution | Package | Install |
-| --- | --- | --- |
-| Debian, Ubuntu | `frostyard-chairlift_<version>_<arch>.deb` | `sudo apt install ./<file>` |
-| Fedora, RHEL | `frostyard-chairlift-<version>-1.<arch>.rpm` | `sudo dnf install ./<file>` |
-| Alpine | `frostyard-chairlift_<version>_<arch>.apk` | `sudo apk add --allow-untrusted ./<file>` |
+On Debian 13 (`trixie`) or Debian 14 (`forky`), [add the Frostyard APT repository](/docs/tools/apt-repository/). On Debian 14, use `Suites: forky` instead of `Suites: trixie`. Then install the package:
 
-Download `frostyard-chairlift` and `checksums.txt` from the same release,
-then check the package before you install it:
+```bash
+sudo apt install frostyard-chairlift
+```
+
+The package depends on `pkexec` and `frostyard-updex` 2.6.1 or later. Actions that need authorization also need a PolicyKit authentication agent in your desktop session.
+
+For a specific release, download your `frostyard-chairlift_<version>_<arch>.deb` and `checksums.txt` from the same [release](https://github.com/frostyard/chairlift/releases). In the download directory, set `package` to the downloaded filename and run:
 
 ```bash
 package='<downloaded-package-filename>'
-grep -F "  $package" checksums.txt | sha256sum --check -
+grep -F "  $package" checksums.txt | sha256sum --check - && sudo apt install "./$package"
 ```
 
-The check prints `<downloaded-package-filename>: OK`.
+The check prints the filename followed by `OK` before installing. Afterward, `dpkg-query -W frostyard-chairlift` shows the installed version.
 
-After you install the package, print the installed version. On Debian or
-Ubuntu:
-
-```bash
-dpkg-query -W frostyard-chairlift
-```
-
-On Fedora or RHEL, run `rpm -q frostyard-chairlift` instead. ChairLift has no
-`--version` flag.
-
-The window needs GTK 3, libepoxy with an OpenGL driver (Mesa), and Pango at run
-time. Without a GPU it draws on the CPU.
-
-From v0.17.0, each package depends on pkexec: `pkexec` for the `.deb`,
-`/usr/bin/pkexec` for the `.rpm`, and `polkit` for the `.apk`. A change that
-asks for your password also needs a PolicyKit authentication agent in your
-desktop session.
-
-To update the package, download the newer release package and
-`checksums.txt`, check the file, and install it with the command in the table.
-
-Do not install `frostyard-chairlift-system-integration` next to it: it has no
-app, it exists for a system that gets the app another way, and the two packages
-conflict.
-
-Tagged releases also publish the `.deb` packages to
-`https://repository.frostyard.org/debian/`, which is where the Frostyard
-images get ChairLift.
-
-On another distribution, the Features card needs Updex, and the system image
-card needs `bootc` with `/usr/libexec/bootc-update-stage` or a native A/B image
-with `/usr/libexec/snosi-sysupdate-stage`. A source whose tool is missing is
-left out of the page, or says the tool is unavailable.
+Do not install `frostyard-chairlift-system-integration` alongside the full package. It supplies configuration and PolicyKit policy for a separately installed app and conflicts with the full package. It does not supply a system image updater. If a source's tool is missing on your system, the source can be hidden or shown as unavailable.
 
 ## Troubleshooting
 
-| Symptom | Check | Fix |
-| --- | --- | --- |
-| A `CONFIGURATION ERROR` toast stays on screen, and every group is hidden | The file path in the toast | Fix the YAML or the unknown name, then restart ChairLift. It reads only the first file it finds. |
-| A page is missing from the rail | `/etc/chairlift/config.yml` | Every group on that page is set to `enabled: false`. Turn one on and restart. |
-| No system image card on Updates | `sudo bootc status` and `ls /usr/libexec/bootc-update-stage` | The card needs a booted bootc deployment and that helper, or the native A/B marker and its helper. |
-| Features says **Feature Manager Not Available** | `updex features list` | Updex is not set up on this system. See [Updex](/docs/tools/updex/). |
-| A feature row says `waiting for a newer OS image` | `sudo bootc status` | A downloaded revision needs a newer OS image. Stage a system update and restart. The next feature update links it. If a newer image is already staged, restart into it. |
-| The feature toast says `activation did not finish` | The toast | The extensions are in place. Restart the computer to finish. |
-| A Homebrew upgrade fails and mentions an untrusted tap | The Homebrew card on Updates | Press **Trust tap** on the tap's banner, then upgrade again. |
-| The Flatpak card says an installation `could not be checked` | `flatpak remotes --user` or `flatpak remotes --system`, then `flatpak remote-ls --updates --app --user REMOTE` (or `--system`) for each remote | A remote that an installed app comes from did not answer. ChairLift lists the updates from the other remotes. Try again when that remote answers. |
-| Updates has no Flatpak card | `flatpak --version`, then `flatpak_updates_group` under `updates_page` in `/etc/chairlift/config.yml` | If Flatpak is missing, install it, then restart ChairLift. A cleanup whose tool is missing is left out of Maintenance too. If Flatpak is installed, the group is set to `enabled: false`: turn it on and restart ChairLift. |
-| ChairLift asks for a password | The prompt | Staging an image and changing a feature need administrator authentication. ChairLift installs no passwordless rule. |
+| Symptom | Check or fix |
+| --- | --- |
+| A `CONFIGURATION ERROR` toast stays on screen | Fix the file named in the toast and restart. ChairLift does not fall back to another file after an error. |
+| A page is missing from the rail | Check whether every group on that page is disabled in the active configuration. Turn a group on and restart. |
+| No system image card on Updates | Check that `bootc_updates_group` is enabled and that the system booted into a bootc deployment. For v0.21.0, check that `/usr/libexec/bootc-update-stage` is present. With the unreleased app, Snow's SystemImage service can provide staging instead. |
+| A feature change says the service is unavailable | Check the [Updex and systemd requirements](#turn-a-feature-on-or-off). Installing the package alone does not make the service available. |
+| The feature toast says `activation did not finish` | The extensions were merged, but activation did not finish. Restart to finish. |
+| A Homebrew upgrade fails and mentions an untrusted tap | Use **Trust tap** on the tap's banner, then try again. |
+| The Flatpak card says an installation `could not be checked` | List the remotes with `flatpak remotes --user` or `flatpak remotes --system`. Check one remote with `flatpak remote-ls --updates --app --user REMOTE` (or `--system`). Try again when the remote answers. |
+| Updates has no Flatpak card | Run `flatpak --version`. If Flatpak is missing, install it, then restart ChairLift. If Flatpak is installed, check that `flatpak_updates_group` under `updates_page` is enabled. |
 
 ## See also
 
 - [Updex](/docs/tools/updex/)
 - [Manage system extensions](/docs/sysexts/manage/)
 - [Snow](/docs/images/snow/)
-- [ChairLift user documentation](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/docs/index.md)
+- [ChairLift user documentation](https://github.com/frostyard/chairlift/blob/v0.21.0/docs/index.md)
 
 ## Sources
 
-Reviewed 2026-11-18.
+Reviewed 2026-12-29.
 
-- Followed release: ChairLift release v0.17.2 commit [`514660274f1e3649af5dbc3d2a085affc2a213e8`](https://github.com/frostyard/chairlift/tree/514660274f1e3649af5dbc3d2a085affc2a213e8), released 2026-11-18 ([release](https://github.com/frostyard/chairlift/releases/tag/v0.17.2)): [`docs/index.md`](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/docs/index.md), [`docs/reference.md`](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/docs/reference.md), [`docs/design/overview.md`](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/docs/design/overview.md), [`docs/design/package-managers.md`](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/docs/design/package-managers.md). The monitor defaults and custom override: [`config.yml`](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/config.yml#L12-L16), [`CONFIG.md` `health_group`](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/CONFIG.md#L71-L77), [`internal/views/overview.go` `defaultHealthApps`](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/internal/views/overview.go#L21-L29) and [`loadHealthApp`](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/internal/views/overview.go#L268-L306). Updex v2.3.1 and Go 1.27.4: [`go.mod`](https://github.com/frostyard/chairlift/blob/514660274f1e3649af5dbc3d2a085affc2a213e8/go.mod#L3-L12).
+- [ChairLift v0.21.0](https://github.com/frostyard/chairlift/releases/tag/v0.21.0) (2026-12-28), [`e5af38e555485eb2eab74d700045afea836eabcc`](https://github.com/frostyard/chairlift/tree/e5af38e555485eb2eab74d700045afea836eabcc): [`README.md`](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/README.md), [user guide](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/docs/index.md), [configuration reference](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/docs/reference.md), [first-run design](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/docs/design/overview.md#first-run-mode), [package manager design](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/docs/design/package-managers.md), and [release packages](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/.goreleaser.yaml). See the [system monitor defaults](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/internal/views/overview.go#L185-L214), [theme](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/docs/design/frostui.md) and [`go.mod`](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/go.mod). The native A/B path was removed in [`fa6118b`](https://github.com/frostyard/chairlift/commit/fa6118b) (2026-12-27). The flags are registered in [`cmd/chairlift/main.go`](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/cmd/chairlift/main.go) and [`cmd/chairlift-first-run/main.go`](https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc/cmd/chairlift-first-run/main.go).
+- Unreleased changes through [`5d8b046f620458302287de94da25f7e21013fc51`](https://github.com/frostyard/chairlift/tree/5d8b046f620458302287de94da25f7e21013fc51) (2026-12-29): [Snow SystemImage staging (#448)](https://github.com/frostyard/chairlift/pull/448), [applying features when enabling them (#445)](https://github.com/frostyard/chairlift/pull/445), and [software choices on Apps (#457)](https://github.com/frostyard/chairlift/pull/457).
 - Historical review: ChairLift release v0.17.1 commit [`3f77c74692dc10d9ee4b536eb13afa87c09a2964`](https://github.com/frostyard/chairlift/tree/3f77c74692dc10d9ee4b536eb13afa87c09a2964), released 2026-11-12 ([release](https://github.com/frostyard/chairlift/releases/tag/v0.17.1)): [`README.md`](https://github.com/frostyard/chairlift/blob/3f77c74692dc10d9ee4b536eb13afa87c09a2964/README.md), [`docs/index.md`](https://github.com/frostyard/chairlift/blob/3f77c74692dc10d9ee4b536eb13afa87c09a2964/docs/index.md), [`docs/reference.md`](https://github.com/frostyard/chairlift/blob/3f77c74692dc10d9ee4b536eb13afa87c09a2964/docs/reference.md), [`CONFIG.md`](https://github.com/frostyard/chairlift/blob/3f77c74692dc10d9ee4b536eb13afa87c09a2964/CONFIG.md), [`config.yml`](https://github.com/frostyard/chairlift/blob/3f77c74692dc10d9ee4b536eb13afa87c09a2964/config.yml), [`docs/design/overview.md`](https://github.com/frostyard/chairlift/blob/3f77c74692dc10d9ee4b536eb13afa87c09a2964/docs/design/overview.md), [`docs/design/package-managers.md`](https://github.com/frostyard/chairlift/blob/3f77c74692dc10d9ee4b536eb13afa87c09a2964/docs/design/package-managers.md), [`docs/design/frostui.md`](https://github.com/frostyard/chairlift/blob/3f77c74692dc10d9ee4b536eb13afa87c09a2964/docs/design/frostui.md), [`.goreleaser.yaml`](https://github.com/frostyard/chairlift/blob/3f77c74692dc10d9ee4b536eb13afa87c09a2964/.goreleaser.yaml), [`go.mod`](https://github.com/frostyard/chairlift/blob/3f77c74692dc10d9ee4b536eb13afa87c09a2964/go.mod). The Frostyard APT index [`Packages`](https://repository.frostyard.org/debian/dists/trixie/main/binary-amd64/Packages) for trixie on amd64, checked 2026-11-12, lists `frostyard-chairlift` 0.17.1.
-- ChairLift release v0.17.0 commit [`67f49c623bc64f502316aa18fd1362daa310a3ec`](https://github.com/frostyard/chairlift/tree/67f49c623bc64f502316aa18fd1362daa310a3ec), released 2026-11-12 ([release](https://github.com/frostyard/chairlift/releases/tag/v0.17.0)): the Frostyard look [chairlift#295](https://github.com/frostyard/chairlift/pull/295) (`docs/design/frostui.md`, The Frostyard look; the README), the system monitor list [chairlift#298](https://github.com/frostyard/chairlift/pull/298) (`config.yml`, `CONFIG.md` `health_group`), the pkexec dependency [chairlift#297](https://github.com/frostyard/chairlift/pull/297) (`.goreleaser.yaml`, `docs/index.md`), and the feature updates that leave the list [chairlift#293](https://github.com/frostyard/chairlift/pull/293) (`docs/design/package-managers.md`, The re-check after an update).
-- ChairLift v0.17.1: the OCI Flatpak update [chairlift#301](https://github.com/frostyard/chairlift/pull/301) ([`docs/design/package-managers.md`](https://github.com/frostyard/chairlift/blob/3f77c74692dc10d9ee4b536eb13afa87c09a2964/docs/design/package-managers.md#oci-remotes-list-the-installed-image-as-an-update), OCI remotes list the installed image as an update).
 - The command-center window, its six pages, its keys and its console: ChairLift release v0.16.0 commit [`1cf6c02252aa9d36e0b4d8aca892502cf39844c4`](https://github.com/frostyard/chairlift/tree/1cf6c02252aa9d36e0b4d8aca892502cf39844c4): [`docs/adr/0017-mygo-command-center-window.md`](https://github.com/frostyard/chairlift/blob/1cf6c02252aa9d36e0b4d8aca892502cf39844c4/docs/adr/0017-mygo-command-center-window.md), [`internal/views/system.go`](https://github.com/frostyard/chairlift/blob/1cf6c02252aa9d36e0b4d8aca892502cf39844c4/internal/views/system.go), [`internal/views/pageview/pageview.go`](https://github.com/frostyard/chairlift/blob/1cf6c02252aa9d36e0b4d8aca892502cf39844c4/internal/views/pageview/pageview.go), [`internal/views/actionmsg/actionmsg.go`](https://github.com/frostyard/chairlift/blob/1cf6c02252aa9d36e0b4d8aca892502cf39844c4/internal/views/actionmsg/actionmsg.go), [`internal/views/flatpakstatus/flatpakstatus.go`](https://github.com/frostyard/chairlift/blob/1cf6c02252aa9d36e0b4d8aca892502cf39844c4/internal/views/flatpakstatus/flatpakstatus.go), [`internal/homebrew/trust.go`](https://github.com/frostyard/chairlift/blob/1cf6c02252aa9d36e0b4d8aca892502cf39844c4/internal/homebrew/trust.go).
 - Problem reporting: ChairLift release v0.15.0 commit [`e3e434a2843512c99538c08070bafd1c965eb7f8`](https://github.com/frostyard/chairlift/tree/e3e434a2843512c99538c08070bafd1c965eb7f8), released 2026-11-05 ([release](https://github.com/frostyard/chairlift/releases/tag/v0.15.0)); [chairlift#267](https://github.com/frostyard/chairlift/pull/267): [`docs/adr/0015-problems-page-and-opt-in-reporting.md`](https://github.com/frostyard/chairlift/blob/e3e434a2843512c99538c08070bafd1c965eb7f8/docs/adr/0015-problems-page-and-opt-in-reporting.md), [`docs/specs/problem-reporting.md`](https://github.com/frostyard/chairlift/blob/e3e434a2843512c99538c08070bafd1c965eb7f8/docs/specs/problem-reporting.md).
 - The Problems page: ChairLift release v0.14.0 commit [`54124831081796ffdadd4e10644fdc20719bf723`](https://github.com/frostyard/chairlift/tree/54124831081796ffdadd4e10644fdc20719bf723), released 2026-11-05 ([release](https://github.com/frostyard/chairlift/releases/tag/v0.14.0)); [chairlift#266](https://github.com/frostyard/chairlift/pull/266): [`README.md`](https://github.com/frostyard/chairlift/blob/54124831081796ffdadd4e10644fdc20719bf723/README.md), [`docs/adr/0015-problems-page-and-opt-in-reporting.md`](https://github.com/frostyard/chairlift/blob/54124831081796ffdadd4e10644fdc20719bf723/docs/adr/0015-problems-page-and-opt-in-reporting.md), [`docs/specs/problems-page.md`](https://github.com/frostyard/chairlift/blob/54124831081796ffdadd4e10644fdc20719bf723/docs/specs/problems-page.md), [`CONFIG.md`](https://github.com/frostyard/chairlift/blob/54124831081796ffdadd4e10644fdc20719bf723/CONFIG.md).
-- ChairLift release v0.13.0 commit [`7aada596112fb0ed833a5ed99b7c62c5f4411b4c`](https://github.com/frostyard/chairlift/tree/7aada596112fb0ed833a5ed99b7c62c5f4411b4c), released 2026-11-04 ([release](https://github.com/frostyard/chairlift/releases/tag/v0.13.0)); [chairlift#260](https://github.com/frostyard/chairlift/pull/260), [chairlift#262](https://github.com/frostyard/chairlift/pull/262), [chairlift#264](https://github.com/frostyard/chairlift/pull/264), [chairlift#265](https://github.com/frostyard/chairlift/pull/265).
 - [`docs/adr/0014-first-run-mode.md`](https://github.com/frostyard/chairlift/blob/7aada596112fb0ed833a5ed99b7c62c5f4411b4c/docs/adr/0014-first-run-mode.md) (the first-login setup), [`docs/design/package-managers.md`](https://github.com/frostyard/chairlift/blob/7aada596112fb0ed833a5ed99b7c62c5f4411b4c/docs/design/package-managers.md) (each Flatpak remote is checked on its own).
-- snosi commit [`770f9a3c82c4bb7348f6c477fce08febf25554af`](https://github.com/frostyard/snosi/tree/770f9a3c82c4bb7348f6c477fce08febf25554af) ([snosi#1224](https://github.com/frostyard/snosi/pull/1224)): [`docs/adr/0028-first-login-runs-chairlift-first-run.md`](https://github.com/frostyard/snosi/blob/770f9a3c82c4bb7348f6c477fce08febf25554af/docs/adr/0028-first-login-runs-chairlift-first-run.md) (Snow and Snowfield start `chairlift-first-run` at login, Sundog and Floe do not), [`shared/snow/tree/etc/xdg/autostart/org.frostyard.ChairLift.FirstRun.desktop`](https://github.com/frostyard/snosi/blob/770f9a3c82c4bb7348f6c477fce08febf25554af/shared/snow/tree/etc/xdg/autostart/org.frostyard.ChairLift.FirstRun.desktop).
-- ChairLift release v0.12.0 commit [`64245bc9852c4171e9b55b46048d8cf64e7a0f47`](https://github.com/frostyard/chairlift/tree/64245bc9852c4171e9b55b46048d8cf64e7a0f47), released 2026-11-04 ([release](https://github.com/frostyard/chairlift/releases/tag/v0.12.0)); [chairlift#257](https://github.com/frostyard/chairlift/pull/257), [chairlift#258](https://github.com/frostyard/chairlift/pull/258).
 - [`docs/adr/0012-firmware-updates-use-fwupds-own-polkit.md`](https://github.com/frostyard/chairlift/blob/64245bc9852c4171e9b55b46048d8cf64e7a0f47/docs/adr/0012-firmware-updates-use-fwupds-own-polkit.md) (fwupd authenticates the install), [`docs/adr/0013-firmware-updates-are-on-by-default.md`](https://github.com/frostyard/chairlift/blob/64245bc9852c4171e9b55b46048d8cf64e7a0f47/docs/adr/0013-firmware-updates-are-on-by-default.md).
-- snosi commit [`42677d1514096716069bbb13b785d9f5814b14be`](https://github.com/frostyard/snosi/tree/42677d1514096716069bbb13b785d9f5814b14be): [`mkosi.images/base/mkosi.conf`](https://github.com/frostyard/snosi/blob/42677d1514096716069bbb13b785d9f5814b14be/mkosi.images/base/mkosi.conf#L121-L123) (fwupd in every image).
-- snosi commit [`55898754f678c81ae83c4e218679647311932be0`](https://github.com/frostyard/snosi/tree/55898754f678c81ae83c4e218679647311932be0) (`main` on 2026-11-12): [`mkosi.images/base/mkosi.extra/usr/libexec/bootc-update-stage`](https://github.com/frostyard/snosi/blob/55898754f678c81ae83c4e218679647311932be0/mkosi.images/base/mkosi.extra/usr/libexec/bootc-update-stage) (the base image still has the bootc helper).
-- snosi commit [`b2858ca0222814c395cf8248db98f3e096d57dc9`](https://github.com/frostyard/snosi/tree/b2858ca0222814c395cf8248db98f3e096d57dc9): [`mkosi.profiles/snowfield/mkosi.conf`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/mkosi.profiles/snowfield/mkosi.conf), [`shared/composition/snow/mkosi.conf`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/composition/snow/mkosi.conf), [`shared/packages/snow/mkosi.conf`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/packages/snow/mkosi.conf), [`shared/packages/sundog/mkosi.conf`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/packages/sundog/mkosi.conf).
-- [Duncan's review: package downgrade (frostyard-org#30)](https://github.com/frostyard/frostyard-org/pull/30#pullrequestreview-5630346572)
+- Image packages: [Snow](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/packages/snow/mkosi.conf) and [Sundog](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/shared/packages/sundog/mkosi.conf).
+- Snow and Snowfield's login trigger: [snosi ADR-0028](https://github.com/frostyard/snosi/blob/770f9a3c82c4bb7348f6c477fce08febf25554af/docs/adr/0028-first-login-runs-chairlift-first-run.md).
