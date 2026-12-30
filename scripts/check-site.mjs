@@ -7,7 +7,7 @@ import { checkPrivacyPage, checkPublicBugReports, checkStatsPage } from "./lib/p
 import { htmlFiles, pageName, textOf } from "./lib/site-files.mjs";
 import { assertReleaseSentence, readFollows } from "./lib/release-drift.mjs";
 import { assertCurrentUpdexRelease, countAnchorHref, hasAnchorHref, repogenLinkProblems, sectionHtml, splitReleasePage } from "./lib/release-page-checks.mjs";
-import { isRetiredExtension } from "./lib/extension-catalog.mjs";
+import { featureCopyCommit, isRetiredExtension } from "./lib/extension-catalog.mjs";
 import { checkExtensionSources } from "./lib/extension-sources.mjs";
 import { readReleasedProduct, UPDEX } from "./lib/released-product.mjs";
 import { checkSnowDesktopControls } from "./lib/snow-desktop-checks.mjs";
@@ -1271,6 +1271,7 @@ assertCites("/docs/tools/clix Sources", clixSources, "https://github.com/frostya
 
 const catalog = JSON.parse(await readFile(new URL("src/data/extensions.json", buildRoot), "utf8"));
 assert(!catalog.extensions.some(({ name }) => isRetiredExtension(name)), "The catalog must not list retired components.");
+assert(catalog.featureCopyCommit === featureCopyCommit, "The checked catalog must match the snosi feature-copy pin.");
 const catalogDate = catalog.updatedAt.slice(0, 10);
 // The catalog entry of a guide page; the page must have one.
 function catalogEntry(page) {
@@ -1285,6 +1286,9 @@ function assertSnapshot(route, html, entry) {
   assert(html.includes(`>${escapeHtml(entry.label)}</dd>`), `${route} must render the escaped snapshot label.`);
   assert(html.includes(snapshotVersionMarkup(entry.version)), `${route} must render the snapshot version with the expected markup.`);
   assert(html.includes(catalogDate), `${route} must render the catalog snapshot date.`);
+  if (!entry.suites.includes("forky")) {
+    assert(html.includes("Trixie only (not offered on Forky)"), `${route} must not suggest this feature is offered on Forky.`);
+  }
 }
 
 const catalogComponent = await readFile(new URL("src/components/ExtensionSnapshot.astro", buildRoot), "utf8");
@@ -1292,14 +1296,40 @@ assert(!catalogComponent.includes("set:html"), "ExtensionSnapshot must not rende
 assert(catalogComponent.includes("{entry.label}") && catalogComponent.includes("{entry.version}"), "ExtensionSnapshot must render catalog values as escaped expressions.");
 
 const catalogPage = await readRoute("/docs/sysexts");
-for (const [, name] of catalogPage.matchAll(/<td\b[^>]*><code\b[^>]*>([^<]+)<\/code><\/td>/g)) {
-  assert(!isRetiredExtension(name), `/docs/sysexts must not render the retired component ${name}.`);
-}
+const catalogRows = [...catalogPage.matchAll(/<tr data-feature="([^"]+)"[^>]*>([\s\S]*?)<\/tr>/g)];
+const homeTags = [...home.matchAll(/<span class="tag" data-feature="([^"]+)"[^>]*>([\s\S]*?)<\/span>/g)];
+assert(catalogRows.length === catalog.extensions.length, "/docs/sysexts must render one row per published feature.");
+assert(homeTags.length === catalog.extensions.length, "Home must render one tag per published feature.");
+assert(home.includes('href="/docs/sysexts/#catalog"'), "Home must link to the feature descriptions.");
 for (const entry of catalog.extensions) {
-  assert(catalogPage.includes(`>${escapeHtml(entry.label)}</td>`), `/docs/sysexts must render the escaped catalog label for ${entry.name}.`);
-  assert(catalogPage.includes(`>${escapeHtml(entry.name)}</code>`), `/docs/sysexts must render the escaped component name for ${entry.name}.`);
+  const rows = catalogRows.filter(([, name]) => name === entry.name);
+  const tags = homeTags.filter(([, name]) => name === entry.name);
+  assert(rows.length === 1, `Catalog must render exactly one row for ${entry.name}.`);
+  assert(tags.length === 1, `Home must render exactly one tag for ${entry.name}.`);
+  const [, , row] = rows[0];
+  const [, , tag] = tags[0];
+  assert(row.includes(`>${escapeHtml(entry.label)}</strong>`), `Catalog must show the shared display name for ${entry.name}.`);
+  assert(row.includes(`>${escapeHtml(entry.name)}</code>`), `Catalog must show the component ID for ${entry.name}.`);
+  assert(row.includes(`>${escapeHtml(entry.summary)}</summary>`), `Catalog must show the shared summary for ${entry.name}.`);
+  assert(row.includes(`>${escapeHtml(entry.description)}</p>`), `Catalog must show the shared description for ${entry.name}.`);
   const listedVersion = entry.version ? `>${escapeHtml(entry.version)}</code>` : ">No version listed</td>";
-  assert(catalogPage.includes(listedVersion), `/docs/sysexts must render the listed version for ${entry.name}.`);
+  assert(row.includes(listedVersion), `Catalog must show the listed version for ${entry.name}.`);
+  const forky = entry.suites.includes("forky");
+  const suiteLabel = forky ? "Trixie, Forky" : "Trixie only";
+  assert(row.includes(`>${suiteLabel}</span>`), `Catalog must show the base image suite offerings for ${entry.name}.`);
+  assert(tag.startsWith(escapeHtml(entry.label)), `Home must show the shared display name for ${entry.name}.`);
+  assert(tag.includes(">Trixie only</small>") === !forky, `Home must reflect whether ${entry.name} is Trixie only.`);
+}
+for (const name of ["himmelblau", "sunshine"]) {
+  const route = `/docs/sysexts/${name}`;
+  const entry = catalogEntry({ route, name });
+  const html = await readRoute(route);
+  assertSnapshot(route, html, entry);
+  if (!entry.suites.includes("forky")) {
+    const [intro, rest] = html.split(/<h2\b[^>]*\bid="before-you-start"/);
+    assert(rest && textOf(intro).includes("Forky does not offer it."),
+      `${route} must explain the Forky exclusion before the enable steps.`);
+  }
 }
 assert(catalogPage.includes(catalogDate), "/docs/sysexts must render the catalog snapshot date.");
 for (const href of ["/docs/sysexts/dev/", "/docs/sysexts/docker/", "/docs/sysexts/incus/", "/docs/sysexts/k3s/", "/docs/sysexts/nix/", "/docs/sysexts/tailscale/", "/docs/sysexts/vscode/"]) {

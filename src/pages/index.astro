@@ -89,10 +89,10 @@ if (otherExtensions.length) extensionGroups.push({ name: "Also published", exten
   <section class="extensions section" id="extensions">
     <div class="section-heading compact"><p class="eyebrow"><span></span> System extensions</p><h2>More capability.<br />No base-image sprawl.</h2><p>Sysexts are versioned, removable overlays for the parts of your system that deserve their own lifecycle.</p></div>
     <div class="extension-area">
-      <div class="extension-total"><strong>{extensionCatalog.extensions.length}</strong><p>published extensions<br />in the catalog snapshot</p><time datetime={extensionCatalog.updatedAt}>Checked {catalogCheckedAt} UTC</time><a href={extensionCatalog.source}>View repository index ↗</a><div class="ice-line"></div></div>
-      <div class="extension-groups">{extensionGroups.map(group => <article><p>{group.name}</p><div>{group.extensions.map(extension => <span class="tag" title={extension.name}>{extension.label}{extension.version && <small>v{extension.version}</small>}</span>)}</div></article>)}</div>
+      <div class="extension-total"><strong>{extensionCatalog.extensions.length}</strong><p>published extensions<br />in the catalog snapshot</p><time datetime={extensionCatalog.updatedAt}>Checked {catalogCheckedAt} UTC</time><a href="/docs/sysexts/#catalog">Read the feature catalog →</a><a href={extensionCatalog.source}>View repository index ↗</a><div class="ice-line"></div></div>
+      <div class="extension-groups">{extensionGroups.map(group => <article><p>{group.name}</p><div>{group.extensions.map(extension => <span class="tag" data-feature={extension.name} title={extension.summary}>{extension.label}{extension.version && <small>v{extension.version}</small>}{!extension.suites.includes("forky") && <small>Trixie only</small>}</span>)}</div></article>)}</div>
     </div>
-    <p class="catalog-note">The snapshot reports published catalog data. Listing does not imply endorsement or a support commitment.</p>
+    <p class="catalog-note">Versions are the latest in the repository across suites. Listing does not imply endorsement or a support commitment.</p>
   </section>
 
   <section class="workflow section" id="workflow">
@@ -160,7 +160,7 @@ if (otherExtensions.length) extensionGroups.push({ name: "Also published", exten
   .extension-total strong{font-size:7rem;letter-spacing:-.09em;line-height:.8;color:var(--ice)}
   .extension-total p{color:#a7c2d0;font-size:var(--text-caption-size);margin:1rem 0 .2rem}
   .extension-total time{color:var(--text-footer);display:block;font:var(--text-mono-size) var(--font-mono);margin-bottom:.8rem}
-  .extension-total a{color:var(--link);font-size:var(--text-mono-size)}
+  .extension-total a{display:block;color:var(--link);font-size:var(--text-mono-size)}
   .extension-total a:hover{color:var(--link-hover)}
   .ice-line{height:1px;background:var(--gradient-ice-line);width:100%;margin-top:1.1rem}
   .extension-groups article{padding:1.1rem 0;border-bottom:1px solid var(--line)}
