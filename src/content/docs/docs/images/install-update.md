@@ -493,6 +493,9 @@ Podman services, and the merged extensions.
 
 ## Troubleshooting
 
+If startup asks for your disk passphrase, type it as you would on a US keyboard,
+or use your recovery key if you saved one.
+
 | Symptom | Check | Fix |
 | --- | --- | --- |
 | `bootc status --format json \| jq .spec.image` prints `null` | The host is not managed by bootc. It is an old nbc or native A/B install. | See [Move from an nbc or A/B install](#move-from-an-nbc-or-ab-install). |
