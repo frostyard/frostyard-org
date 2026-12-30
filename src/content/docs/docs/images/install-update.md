@@ -500,7 +500,8 @@ If your first Snow sign-in with the German keyboard layout rejects your account
 password, enter the characters that a US keyboard would produce from the keys
 you pressed in the graphical installer. On the German sign-in screen, type `y`
 where you pressed `z`, `z` where you pressed `y`, and use the German key for
-each symbol the US layout produced.
+each symbol the US layout produced. With the standard German layout, press
+Space after `^` or a backtick to enter that character.
 
 | Symptom | Check | Fix |
 | --- | --- | --- |
