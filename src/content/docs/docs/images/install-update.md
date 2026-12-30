@@ -493,8 +493,14 @@ Podman services, and the merged extensions.
 
 ## Troubleshooting
 
-If startup asks for your disk passphrase, type it as you would on a US keyboard,
-or use your recovery key if you saved one.
+If startup asks for the disk passphrase you set in the Snow installer, press the
+same keys you pressed there, or use your recovery key if you saved one.
+
+If your first Snow sign-in with the German keyboard layout rejects your account
+password, enter the characters that a US keyboard would produce from the keys
+you pressed in the graphical installer. On the German sign-in screen, type `y`
+where you pressed `z`, `z` where you pressed `y`, and use the German key for
+each symbol the US layout produced.
 
 | Symptom | Check | Fix |
 | --- | --- | --- |
