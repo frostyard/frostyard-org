@@ -117,7 +117,7 @@ hour. It records:
 The records stay on this computer.
 
 To see them, open [Snow Manager (ChairLift)](/docs/tools/chairlift/) and select Problems.
-The page comes with Snow Manager v0.14.0.
+The page comes with ChairLift v0.14.0.
 Each row says what happened and when. Expand a row for a hint, the details,
 and the Copy details and Dismiss buttons. A dismissed problem shows again if
 it happens again. The page also lists crashes of your own programs and
@@ -136,14 +136,14 @@ and how many times it was seen. With no problems, it prints
 missing, the image is older than this feature: let it update, then reboot.
 
 If Snow Manager has no Problems page, the image may carry a Snow Manager older
-than v0.14.0: let it update, then reboot. On an image with Snow Manager v0.14.0
+than v0.14.0: let it update, then reboot. On an image with ChairLift v0.14.0
 or later, Snow Manager hides the page when `/etc/chairlift/config.yml`
 turns off all 3 of its groups, or when it shows a configuration error. Fix
 the file and restart Snow Manager.
 
 ### Send problem reports
 
-From Snow Manager v0.15.0, the Problems page has a **Send problem reports**
+From ChairLift v0.15.0, the Problems page has a **Send problem reports**
 switch. It is off until you turn it on, and each user decides for themselves.
 *Ask each time* shows you each report before it goes. *Send automatically*
 sends without asking. *Sent reports* lists the 50 newest reports

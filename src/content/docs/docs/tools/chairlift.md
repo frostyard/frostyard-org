@@ -14,7 +14,7 @@ Snow, Snowfield, and Sundog install Snow Manager as the `frostyard-chairlift` pa
 
 ## Open it
 
-Open Snow Manager from your application menu, or run it in a terminal:
+Open Snow Manager (ChairLift in v0.21.0) from your application menu, or run it in a terminal:
 
 ```bash
 chairlift
