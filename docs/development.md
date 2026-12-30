@@ -54,8 +54,17 @@ The build refreshes the extension catalog from
 `https://repository.frostyard.org/ext/index` and writes
 `src/data/extensions.json`. For each extension, it takes the highest version in
 that extension's `SHA256SUMS`, in Debian version order
-(`scripts/extension-versions.mjs`). It uses the committed catalog snapshot if
-the published repository is unavailable. `build:check` deliberately skips the
+(`scripts/extension-versions.mjs`). The version is not specific to a suite.
+The sync joins the index to the name, summary, and description in each snosi
+`mkosi.images/<id>/feature.toml`. It reads Forky's `RemoveFiles` list from the
+same commit to mark features that are only offered on Trixie.
+
+To update the copy or suite list, advance `featureCopyCommit` in
+`scripts/lib/extension-catalog.mjs` to a snosi commit and run
+`node scripts/sync-extensions.mjs`. Commit the generated snapshot with the pin.
+If the index or required snosi files cannot be read, the build keeps the
+committed snapshot for that pin. A newly published component missing from the
+pin needs a pin update; it does not get substitute copy. `build:check` skips the
 refresh, so CI stays network-independent and does not rewrite the snapshot.
 
 `scripts/sync-problem-schema.mjs` (`npm run sync:problem-schema`) copies the

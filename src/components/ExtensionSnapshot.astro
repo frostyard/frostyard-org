@@ -4,6 +4,7 @@ import catalog from "../data/extensions.json";
 interface CatalogEntry {
   name: string;
   label: string;
+  suites: string[];
   version: string | null;
 }
 
@@ -46,6 +47,12 @@ const updatedLabel = Number.isNaN(updated.getTime())
       <dt>Listed version</dt>
       <dd>{entry.version ? <code>{entry.version}</code> : "No version listed"}</dd>
     </div>
+    {!entry.suites.includes("forky") && (
+      <div>
+        <dt>Debian suite</dt>
+        <dd>Trixie only (not offered on Forky)</dd>
+      </div>
+    )}
   </dl>
   <p>
     Listed on <time datetime={snapshot.updatedAt}>{updatedLabel}</time>. This is not always the

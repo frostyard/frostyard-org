@@ -6,6 +6,9 @@ import catalog from "../data/extensions.json";
 interface CatalogEntry {
   name: string;
   label: string;
+  summary: string;
+  description: string;
+  suites: string[];
   version: string | null;
 }
 
@@ -29,7 +32,8 @@ function versionOf(entry: CatalogEntry) {
 <div class="extension-catalog">
   <p class="catalog-meta">
     Listed on <time datetime={snapshot.updatedAt}>{updatedLabel}</time>. Catalog source:
-    <code>{snapshot.source}</code>.
+    <code>{snapshot.source}</code>. Each row shows which Debian suites offer the feature.
+    The listed version is the latest one in the repository across suites.
   </p>
   <div class="catalog-scroll" role="region" aria-label="Extension catalog table" tabindex="0">
     <table>
@@ -37,7 +41,6 @@ function versionOf(entry: CatalogEntry) {
       <thead>
         <tr>
           <th scope="col">Extension</th>
-          <th scope="col">Component name</th>
           <th scope="col">Listed version</th>
           <th scope="col">Guide</th>
         </tr>
@@ -48,9 +51,18 @@ function versionOf(entry: CatalogEntry) {
             const guide = guides.get(`docs/sysexts/${entry.name}`);
             const version = versionOf(entry);
             return (
-              <tr>
-                <td>{entry.label}</td>
-                <td><code>{entry.name}</code></td>
+              <tr data-feature={entry.name}>
+                <td>
+                  <strong>{entry.label}</strong>
+                  <div class="feature-meta">
+                    <code>{entry.name}</code>
+                    <span class="suites">{entry.suites.includes("forky") ? "Trixie, Forky" : "Trixie only"}</span>
+                  </div>
+                  <details>
+                    <summary>{entry.summary}</summary>
+                    <p>{entry.description}</p>
+                  </details>
+                </td>
                 <td>{version ? <code>{version}</code> : "No version listed"}</td>
                 <td>
                   {guide ? (
@@ -90,6 +102,7 @@ function versionOf(entry: CatalogEntry) {
     border-collapse: collapse;
     width: 100%;
     min-width: 32rem;
+    table-layout: fixed;
     font-size: var(--sl-text-sm);
   }
 
@@ -107,10 +120,43 @@ function versionOf(entry: CatalogEntry) {
 
   thead th {
     background: var(--sl-color-gray-6);
-    white-space: nowrap;
   }
 
-  td code {
+  th:first-child {
+    width: 53%;
+  }
+
+  th:nth-child(2) {
+    width: 25%;
+  }
+
+  td {
+    overflow-wrap: anywhere;
+  }
+
+  .feature-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    margin-top: 0.25rem;
+    color: var(--sl-color-gray-2);
+  }
+
+  details {
+    margin-top: 0.25rem;
+  }
+
+  summary {
+    cursor: pointer;
+    color: var(--sl-color-text-accent);
+  }
+
+  details p {
+    margin: 0.5rem 0 0;
+  }
+
+  .suites {
     white-space: nowrap;
   }
 
