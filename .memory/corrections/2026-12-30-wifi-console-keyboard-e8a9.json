@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-30",
+  "scope": "src/content/docs/docs/images/install-update.md",
+  "correction": "Tell readers that the local text console uses English (US) while they type the firn-wifi command, before the helper loads their chosen layout.",
+  "evidence": "Ticket 1036 review of fc3a49b: selecting German or French on graphical Welcome does not change the text console map, so typing the command by the selected layout can produce different characters.",
+  "promoted_to": ""
+}

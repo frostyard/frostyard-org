@@ -9,8 +9,9 @@ follows:
 Firn is the Frostyard installer. It installs a bootc image from one TOML file,
 the recipe. The terminal wizard and the graphical installer both write a
 recipe, and you can run the same install again from it without a wizard. This
-guide follows Firn v0.15.0. The current Snow installer ISO ships that version.
-See the full [Firn documentation](https://frostyard.github.io/firn/).
+guide follows Firn v0.15.0. The Firn version on the Snow installer ISO depends
+on the build you download. See the full
+[Firn documentation](https://frostyard.github.io/firn/).
 
 For a first install, follow
 [Install, update, and roll back](/docs/images/install-update/).
@@ -184,9 +185,9 @@ it still accept version 1. Firn releases before v0.6.0 cannot read version 2.
 
 Reviewed 2026-12-30 against [Firn v0.15.0](https://github.com/frostyard/firn/releases/tag/v0.15.0), commit
 [`e44fc9798d6164d51528d2cb3ab7324e4b488b11`](https://github.com/frostyard/firn/tree/e44fc9798d6164d51528d2cb3ab7324e4b488b11).
-The [published Snow installer ISO](https://github.com/frostyard/snosi/actions/runs/52774511528) [pins Firn v0.15.0](https://github.com/frostyard/snosi/blob/3224baaf207044759e6fe37e7f1f2d1bf60edb5c/shared/firn-installer/mkosi.conf#L209-L219).
+Snow ISO [build `snosi-installer_20261230145334`](https://github.com/frostyard/snosi/actions/runs/52774511528) [shipped with Firn v0.15.0](https://github.com/frostyard/snosi/blob/3224baaf207044759e6fe37e7f1f2d1bf60edb5c/shared/firn-installer/mkosi.conf#L209-L219).
 
-- Keyboard selection and fallback on the current ISO: [Graphical installer](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/graphical-installer.md#L68-L74), [terminal wizard](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/terminal-wizard.md#configure-the-system) and [console keyboard choices and apply logic](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/tui/keyboard.go).
+- Keyboard selection and fallback in Firn v0.15.0: [Graphical installer](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/graphical-installer.md#L68-L74), [terminal wizard](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/terminal-wizard.md#configure-the-system) and [console keyboard choices and apply logic](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/tui/keyboard.go).
 - Saved sessions and recovery-key output: [Headless install with a recipe](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/headless-install.md) and [progress events](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/reference/progress.md#recovery-key-handling). `--confirm` and `--json-progress` are registered in [`cmd/firn/install.go`](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/install.go#L132-L134). [`clix` v0.5.2](https://github.com/frostyard/clix/blob/c93d1adaa7ea7d3fc1821a576305b7df68cbd3e0/flags.go#L25-L36) registers `--dry-run` (`-n`); [Firn reads it here](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/install.go#L59-L66). `--secure-boot`, `--tpm` and `--uefi` are registered in [`cmd/firn/root.go`](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/root.go#L81-L87).
 - Version 1 cutoff [definition](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/recipe/validate.go#L14-L23) and [rejection](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/recipe/validate.go#L112-L121). The [terminal wizard](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/tui/wizard_pages.go#L561-L584) checks the typed disk path.
 
