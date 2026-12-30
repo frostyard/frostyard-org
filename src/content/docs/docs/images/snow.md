@@ -134,7 +134,7 @@ hour. It records:
 
 The records stay on this computer.
 
-To see them, open [Snow Manager](/docs/tools/chairlift/) and select Problems.
+To see them, open [Snow Manager (ChairLift before v0.22.0)](/docs/tools/chairlift/) and select Problems.
 The page comes with ChairLift v0.14.0.
 Each row says what happened and when. Expand a row for a hint, the details,
 and the Copy details and Dismiss buttons. A dismissed problem shows again if
@@ -153,11 +153,11 @@ and how many times it was seen. With no problems, it prints
 `No problems recorded` and the time of the last check. If the command is
 missing, the image is older than this feature: let it update, then reboot.
 
-If Snow Manager has no Problems page, the image may carry a Snow Manager older
-than v0.14.0: let it update, then reboot. On an image with ChairLift v0.14.0
-or later, Snow Manager hides the page when `/etc/chairlift/config.yml`
+If there is no Problems page, the image may carry a ChairLift older than
+v0.14.0: let it update, then reboot. On an image with ChairLift v0.14.0
+or later, the app hides the page when `/etc/chairlift/config.yml`
 turns off all 3 of its groups, or when it shows a configuration error. Fix
-the file and restart Snow Manager.
+the file and restart the app.
 
 ### Send problem reports
 
@@ -169,11 +169,11 @@ it sent. Crash records stay
 on this computer.
 The first-run setup can also show a Reporting step, with the switch off.
 
-If there is no switch, the image may carry a Snow Manager older than v0.15.0
+If there is no switch, the image may carry a ChairLift older than v0.15.0
 (let it update, then reboot), or `/etc/chairlift/config.yml` turns off `problems_reporting_group`.
 Read what a report holds and how to have one deleted in
 [Problem reports](/privacy/problem-reports/). Read how Snow Manager decides what
-to send in [Snow Manager ADR-0015](https://github.com/frostyard/chairlift/blob/e3e434a2843512c99538c08070bafd1c965eb7f8/docs/adr/0015-problems-page-and-opt-in-reporting.md).
+to send in [ChairLift ADR-0015](https://github.com/frostyard/chairlift/blob/e3e434a2843512c99538c08070bafd1c965eb7f8/docs/adr/0015-problems-page-and-opt-in-reporting.md).
 
 A crash keeps no core file. The journal keeps the crash entry. It has a stack
 trace only when the core is 1 GiB or smaller. To keep core files while you

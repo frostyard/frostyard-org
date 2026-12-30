@@ -39,7 +39,7 @@ A product's released source selects the page revision. Each promised way to inst
 | Product | Page source | Additional evidence for the reader |
 | --- | --- | --- |
 | Updex | Published stable v2 tag, source SHA and actual release assets for direct download | APT availability requires the package in the published APT index. Image availability requires a shipped image digest and its package version. The release workflow dispatches APT publication separately. |
-| ChairLift | Stable release tag and commit | Verify the advertised package or shipped image before claiming it is available there. |
+| Snow Manager (`frostyard/chairlift`) | Stable release tag and commit | Verify the advertised package or shipped image before claiming it is available there. |
 | nsl, Intuneme | Stable binary release and matching source SHA | Keep release-sensitive CLI steps on the tagged page with immutable references. Link to the current manuals. Verify the produced machine image or container separately for an image-version claim. |
 | Igloo | Published tag and source SHA, including two-part versions | For Flatpak installation, verify successful publication and attestation of the digest and its availability in the user-facing index. |
 | Firn | Asset-bearing stable release on the 0.x line and its source SHA | A claim about the installer ISO requires a promoted ISO digest and the Firn package version inside it. The standalone release and the ISO may carry different versions. |

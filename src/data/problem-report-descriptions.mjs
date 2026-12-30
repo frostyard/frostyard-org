@@ -14,7 +14,7 @@ export default {
     "image.id": "Which image the computer runs.",
     "image.version": "The image version, a 14-digit build timestamp.",
     secure: "Whether the computer runs the secure-boot variant of the image.",
-    client: "The program that sent the report and its version: Snow Manager on desktops, snosi-health on Floe.",
+    client: "The program that sent the report and its version: Snow Manager (ChairLift before v0.22.0) on desktops, snosi-health on Floe.",
     kind: "What kind of problem the report is about. Each kind is described below.",
   },
   kinds: {
