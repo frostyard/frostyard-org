@@ -25,6 +25,7 @@
     "@astrojs/cloudflare": "^14.4.9",
     "@astrojs/starlight": "0.43.2",
     "astro": "^7.4.13",
+    "pagefind": "^1.6.0",
     "typescript": "^5.8.3"
   },
   "devDependencies": {

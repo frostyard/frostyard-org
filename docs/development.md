@@ -48,6 +48,11 @@ The rules for agents are in [AGENTS.md](../AGENTS.md).
 
 Both builds require `dist/client/pagefind/pagefind-entry.json` to parse as JSON and contain a nonempty version string, a nonempty English index hash, and a positive safe integer English page count. They also reject any zero-byte file under `dist/client/pagefind/`, including in subdirectories. They do not check for missing files other than the entry or verify the contents of the other files.
 
+Starlight stops the Pagefind process as soon as it reports the index written.
+Pagefind before 1.6.0 could report that too early and leave empty files, so
+`package.json` requires 1.6.0 or later.
+`scripts/test/pagefind-write.test.mjs` fails if the report comes early.
+
 ## Generated data
 
 The build refreshes the extension catalog from
