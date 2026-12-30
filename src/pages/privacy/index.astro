@@ -81,7 +81,7 @@ const sources: Array<[string, string, string]> = [
     <li><strong>Remote images.</strong> By default, Frostmail loads remote images in a message only when you choose <em>Load Remote Content</em>. In v0.14.0, you can also save a choice for a sender on your computer. <em>Always load</em> loads images without asking again unless the sender is blocked or Frostmail's sender check fails. Frostmail uses the DMARC result if there is one and considers DKIM only if there is no DMARC result. It does not use SPF for this decision. <em>Never load</em> keeps them blocked. Frostmail fetches allowed images from the hosts named in the message without cookies or a <code>Referer</code> header. It follows up to 3 redirects. Frostmail skips image URLs it recognizes as trackers, but it does not check redirect targets for trackers.</li>
     <li><strong>Unsubscribe.</strong> Frostmail contacts a sender to unsubscribe only when you click.</li>
     <li><strong>Account setup.</strong> For a provider that Frostmail does not know, setup asks the domain's own autoconfig server for its settings, with your address, and Thunderbird's ISPDB, with the domain only, and it looks up the domain's DNS SRV records. A <code>gmail.com</code> or <code>googlemail.com</code> address skips this step.</li>
-    <li><strong>Problem records.</strong> Frostmail writes its own errors to the systemd journal on your computer, and sends nothing. On a Frostyard image, ChairLift sends a problem report only after you turn reporting on. A report holds no mail or Google data. See <a href="/privacy/problem-reports/">Problem reports</a>.</li>
+    <li><strong>Problem records.</strong> Frostmail writes its own errors to the systemd journal on your computer, and sends nothing. On a Frostyard image, Snow Manager (ChairLift) sends a problem report only after you turn reporting on. A report holds no mail or Google data. See <a href="/privacy/problem-reports/">Problem reports</a>.</li>
   </ul>
   <p>Frostmail has no analytics, no telemetry and no ads. Frostyard does not sell, rent or transfer your Google data to anyone.</p>
 
@@ -106,7 +106,7 @@ const sources: Array<[string, string, string]> = [
   </ul>
 
   <h2 id="problem-reports">Problem reports</h2>
-  <p>Frostyard images and ChairLift can send short problem reports after you turn reporting on. <a href="/privacy/problem-reports/">Problem reports</a> says what a report holds, how long it is kept, and your rights.</p>
+  <p>Frostyard images and Snow Manager can send short problem reports after you turn reporting on. <a href="/privacy/problem-reports/">Problem reports</a> says what a report holds, how long it is kept, and your rights.</p>
 
   <h2 id="contact">Contact</h2>
   <p>Controller: {controller}</p>

@@ -43,7 +43,7 @@ flatpak list --app
 The app is in the list.
 
 Flatpak apps do not update by themselves unless you turn that on. Update them
-with `flatpak update`, [ChairLift](/docs/tools/chairlift/), Bazaar (Snow,
+with `flatpak update`, [Snow Manager (ChairLift)](/docs/tools/chairlift/), Bazaar (Snow,
 Snowfield), or Discover (Sundog). Bazaar and Discover each have an automatic
 update setting, which is off by default.
 
@@ -88,11 +88,11 @@ brew list
 
 Homebrew updates itself. `brew update` runs 10 minutes after boot, then about
 every 6 hours. `brew upgrade` runs 30 minutes after boot, then about every 8
-hours. On Snow, Snowfield, and Sundog, ChairLift updates Homebrew too.
+hours. On Snow, Snowfield, and Sundog, Snow Manager updates Homebrew too.
 
 ### Install a bundle
 
-On Snow and Snowfield, open **Apps → Bundles** in ChairLift. Each card
+On Snow and Snowfield, open **Apps → Bundles** in Snow Manager. Each card
 shows a preview of the packages in the bundle. Installing a bundle installs the whole set.
 
 In a terminal on Snow or Snowfield, list the bundles on your image:

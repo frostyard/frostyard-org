@@ -1,20 +1,20 @@
 ---
-title: ChairLift
-description: "Use ChairLift to update your system image, features, Flatpak apps, Homebrew packages and device firmware in one window."
+title: Snow Manager (ChairLift)
+description: "Use Snow Manager to update your system image, features, Flatpak apps, Homebrew packages and device firmware in one window."
 follows:
   repo: frostyard/chairlift
   tag: v0.21.0
 ---
 
-Use ChairLift to update your Frostyard desktop, manage apps and features, and read the problems recorded on your computer. This guide follows ChairLift v0.21.0. Changes not in that release are marked as unreleased.
+Use Snow Manager to update your Frostyard desktop, manage apps and features, and read the problems recorded on your computer. This guide follows release v0.21.0. Changes not in that release are marked as unreleased.
 
 ## Which images have it
 
-Snow, Snowfield, and Sundog install ChairLift as the `frostyard-chairlift` package. Floe does not.
+Snow, Snowfield, and Sundog install Snow Manager as the `frostyard-chairlift` package. Floe does not.
 
 ## Open it
 
-Open ChairLift from your application menu, or run it in a terminal:
+Open Snow Manager from your application menu, or run it in a terminal:
 
 ```bash
 chairlift
@@ -36,7 +36,7 @@ The window uses Frostyard's light or dark theme to match your desktop. It follow
 
 Before v0.13.0, `Ctrl+Q` did nothing.
 
-ChairLift queues changes one at a time. It asks you to confirm before removing an app, toggling a feature, or installing firmware. An update can start as soon as you click.
+Snow Manager queues changes one at a time. It asks you to confirm before removing an app, toggling a feature, or installing firmware. An update can start as soon as you click.
 
 To try the update controls without installing or changing packages, run:
 
@@ -91,9 +91,9 @@ To hide the app step, disable `first_run_apps_group` under `first_run_page` ([Hi
 
 1. Open Updates.
 2. On the system image card, press **Check and download** to look for a newer image and stage it if available.
-3. Authenticate when asked. When the new image is staged, restart to boot into it. ChairLift does not restart the computer for you. Overview can show a `Restart to finish` headline for a staged image.
+3. Authenticate when asked. When the new image is staged, restart to boot into it. Snow Manager does not restart the computer for you. Overview can show a `Restart to finish` headline for a staged image.
 
-Snow updates its system image through bootc. Starting with v0.21.0, ChairLift stages system updates only on bootc installations. In v0.21.0 the card uses `/usr/libexec/bootc-update-stage`. The unreleased app uses Snow's SystemImage service when available, and can still use that helper on installations without the service.
+Snow updates its system image through bootc. Starting with v0.21.0, Snow Manager stages system updates only on bootc installations. In v0.21.0 the card uses `/usr/libexec/bootc-update-stage`. The unreleased app uses Snow's SystemImage service when available, and can still use that helper on installations without the service.
 
 ### Update Homebrew and Flatpak
 
@@ -113,7 +113,7 @@ From v0.17.1, the Flatpak card no longer offers an update for an app from an OCI
 
 Open Updates and pick one device on the firmware card. The card appears when `fwupdmgr` is installed and the group is enabled. A held device stays in the list with its reason and a disabled **Install…** button.
 
-Confirm the install. Follow the warning in the dialog: do not turn off or unplug the computer during the update, and keep the power connected. If authentication is needed, fwupd asks for it. ChairLift checks the device's result after the install and tells you if you need to restart or shut down. It does not do either for you.
+Confirm the install. Follow the warning in the dialog: do not turn off or unplug the computer during the update, and keep the power connected. If authentication is needed, fwupd asks for it. Snow Manager checks the device's result after the install and tells you if you need to restart or shut down. It does not do either for you.
 
 To hide the card, disable `firmware_updates_group` under `updates_page`.
 
@@ -123,7 +123,7 @@ To hide the card, disable `firmware_updates_group` under `updates_page`.
 2. Flip the switch on the feature and confirm your choice.
 3. Authenticate when asked.
 
-ChairLift uses Updex's service for feature changes. Updating needs Updex 2.5.0 or later; turning features on or off needs 2.6.0 or later. Both operations need systemd 262 or later. In v0.21.0, enabling a feature saves the setting. Use **Update features** afterward to apply it. The unreleased app asks Updex to apply extension changes as part of enabling the feature, with one authentication. That can also apply other pending extension changes. For what a feature does, see [Updex](/docs/tools/updex/) and [Manage system extensions](/docs/sysexts/manage/).
+Snow Manager uses Updex's service for feature changes. Updating needs Updex 2.5.0 or later; turning features on or off needs 2.6.0 or later. Both operations need systemd 262 or later. In v0.21.0, enabling a feature saves the setting. Use **Update features** afterward to apply it. The unreleased app asks Updex to apply extension changes as part of enabling the feature, with one authentication. That can also apply other pending extension changes. For what a feature does, see [Updex](/docs/tools/updex/) and [Manage system extensions](/docs/sysexts/manage/).
 
 ### Update features
 
@@ -137,11 +137,11 @@ A feature held by a rollback stays at an older revision until an eligible update
 
 ### Trust a Homebrew tap
 
-Homebrew 6 holds packages from untrusted taps. On the Homebrew card in Updates, press **Trust tap** on the banner for the packages you want to update. Review the packages and confirm. Trust is per user and needs no password. In v0.21.0 the banner can return at the next check and ChairLift can hold those packages again.
+Homebrew 6 holds packages from untrusted taps. On the Homebrew card in Updates, press **Trust tap** on the banner for the packages you want to update. Review the packages and confirm. Trust is per user and needs no password. In v0.21.0 the banner can return at the next check and Snow Manager can hold those packages again.
 
 ## Hide a group or a page
 
-ChairLift uses the first configuration file it finds. It checks `/etc/chairlift/config.yml`, then `/usr/share/chairlift/config.yml`, then the development fallback `config.yml`.
+Snow Manager uses the first configuration file it finds. It checks `/etc/chairlift/config.yml`, then `/usr/share/chairlift/config.yml`, then the development fallback `config.yml`.
 
 Put your changes in `/etc/chairlift/config.yml`. A package update can replace the file in `/usr/share`. For example, to hide Find more on Apps:
 
@@ -155,13 +155,13 @@ Restart the app. Find more is gone from Apps. When you turn off every group on a
 
 ## Update and roll back
 
-On Snow, Snowfield, and Sundog, ChairLift updates and rolls back with the system image. See [Stage a system update](#stage-a-system-update) and [Roll back](/docs/images/install-update/#roll-back). ChairLift has no rollback control of its own. Its deployment chain can show the rollback image when the system reports it.
+On Snow, Snowfield, and Sundog, Snow Manager updates and rolls back with the system image. See [Stage a system update](#stage-a-system-update) and [Roll back](/docs/images/install-update/#roll-back). Snow Manager has no rollback control of its own. Its deployment chain can show the rollback image when the system reports it.
 
 For a package you installed yourself, update it with APT if you configured the repository. If you installed from a release download, follow the steps below again with the newer release. To go back to an older package, check the older release download the same way, then run `sudo apt install --allow-downgrades "./$package"` in the download directory. Use a release compatible with the Updex and system libraries on your machine.
 
 ## Install on another system
 
-The window needs GTK 4.14 or later and Pango. It can draw without a GPU. From v0.21.0, ChairLift publishes Debian packages for `amd64` and `arm64`, but no longer builds RPM or APK packages. On a different distribution, see the [Homebrew and source install options](https://github.com/frostyard/chairlift/blob/v0.21.0/docs/index.md#installation).
+The window needs GTK 4.14 or later and Pango. It can draw without a GPU. From v0.21.0, Snow Manager publishes Debian packages for `amd64` and `arm64`, but no longer builds RPM or APK packages. On a different distribution, see the [Homebrew and source install options](https://github.com/frostyard/chairlift/blob/v0.21.0/docs/index.md#installation).
 
 On Debian 13 (`trixie`) or Debian 14 (`forky`), [add the Frostyard APT repository](/docs/tools/apt-repository/). On Debian 14, use `Suites: forky` instead of `Suites: trixie`. Then install the package:
 
@@ -186,21 +186,21 @@ Do not install `frostyard-chairlift-system-integration` alongside the full packa
 
 | Symptom | Check or fix |
 | --- | --- |
-| A `Configuration error` toast stays on screen | Quit with `Ctrl+Q`, fix the [active configuration file](#hide-a-group-or-a-page), then run `chairlift` in a terminal. ChairLift does not fall back to another file after an error. |
+| A `Configuration error` toast stays on screen | Quit with `Ctrl+Q`, fix the [active configuration file](#hide-a-group-or-a-page), then run `chairlift` in a terminal. Snow Manager does not fall back to another file after an error. |
 | A page is missing from the rail | Check whether every group on that page is disabled in the active configuration. Turn a group on and restart. |
 | No system image card on Updates | Check that `bootc_updates_group` is enabled and that the system booted into a bootc deployment. For v0.21.0, check that `/usr/libexec/bootc-update-stage` is present. With the unreleased app, Snow's SystemImage service can provide staging instead. |
 | A feature change says the service is unavailable | Check the [Updex and systemd requirements](#turn-a-feature-on-or-off). Installing the package alone does not make the service available. |
 | The feature toast says `activation did not finish` | The extensions were merged, but activation did not finish. Restart to finish. |
 | A Homebrew upgrade fails and mentions an untrusted tap | See [Trust a Homebrew tap](#trust-a-homebrew-tap). |
 | The Flatpak card says an installation `could not be checked` | List the remotes with `flatpak remotes --user` or `flatpak remotes --system`. Check one remote with `flatpak remote-ls --updates --app --user REMOTE` (or `--system`). Try again when the remote answers. |
-| Updates has no Flatpak card | Run `flatpak --version`. If Flatpak is missing, install it, then restart ChairLift. If Flatpak is installed, check that `flatpak_updates_group` under `updates_page` is enabled. |
+| Updates has no Flatpak card | Run `flatpak --version`. If Flatpak is missing, install it, then restart Snow Manager. If Flatpak is installed, check that `flatpak_updates_group` under `updates_page` is enabled. |
 
 ## See also
 
 - [Updex](/docs/tools/updex/)
 - [Manage system extensions](/docs/sysexts/manage/)
 - [Snow](/docs/images/snow/)
-- [ChairLift user documentation](https://github.com/frostyard/chairlift/blob/v0.21.0/docs/index.md)
+- [Snow Manager user documentation](https://github.com/frostyard/chairlift/blob/v0.21.0/docs/index.md)
 
 ## Sources
 
