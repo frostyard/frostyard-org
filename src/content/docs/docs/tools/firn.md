@@ -27,6 +27,39 @@ the console installer** to leave the window; the end screen also offers
 [Kiosk mode](https://frostyard.github.io/firn/guides/graphical-installer/#kiosk-mode)
 for the controls and their safety limits.
 
+## Choose a keyboard layout
+
+On installer media with keyboard switching, choose the layout you want for
+sign-in. The local installer switches to it for the account password and
+shows which layout is active. If the switch fails, the installer tells you and
+uses English (US) for account entry and sign-in. Changing the choice clears
+passwords you already entered.
+
+The local terminal wizard offers English (US), English (UK), German, German
+(no dead keys), and French. Use characters you can type directly for the
+account password; dead-key combinations can differ at graphical sign-in.
+
+Over SSH, over serial, or on a separate live desktop, you can still choose the
+sign-in layout. Activate it on your computer before you type the account
+password. Firn cannot switch your computer's keyboard for you.
+
+At startup, the disk passphrase prompt and MokManager read physical keys as
+English (US), whatever you chose for sign-in. The local installer uses English
+(US) for both fields. If your computer controls the keyboard, switch it to
+English (US) for those fields or use characters you know how to type on that
+layout at startup.
+
+## Account password refused after an older install
+
+Older installer media could type the account password as English (US) even when you chose a
+different layout for sign-in. At the sign-in screen, enter the **characters a
+US keyboard would have produced** from the keys you pressed during installation.
+If English (US) is available in the sign-in screen's layout menu, select it
+and press the same keys. Otherwise, work out the characters on a US layout
+and type them using the layout active at sign-in. This was tested with German.
+Once you sign in, change the account password using the layout you normally use.
+This does not change the disk passphrase or one-time MokManager password.
+
 ## Keep the recipe
 
 When you install with a wizard, Firn saves the recipe you reviewed as

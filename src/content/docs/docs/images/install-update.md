@@ -183,8 +183,8 @@ now. This does not check whether the image you choose can be downloaded.
 If you need Wi-Fi and are using the live installer on the local display:
 
 1. Press **Ctrl+Alt+F2** to open a text console. Log in as `root`.
-2. Run `nmtui`. Choose **Activate a connection**, select your Wi-Fi network,
-   and enter its password if prompted.
+2. Run `nmtui`. Choose **Activate a connection** and select your Wi-Fi network.
+   The Wi-Fi console uses English (US). Enter the network password if prompted.
 3. Once connected, quit `nmtui` and run `chvt 1` to return to the installer.
 
 The serial console on this ISO runs the installer and does not offer a shell.
@@ -195,13 +195,14 @@ Once you are connected, install with Firn:
 2. Pick the target disk. Firn lists each disk by path, model, serial, size,
    and transport. It refuses the installer drive, mounted or ambiguous disks,
    and disks too small for the image.
-3. Pick the filesystem and the encryption and Secure Boot settings for your
-   hardware. In Firn 0.14.1, the graphical installer starts with
-   **No encryption**. To encrypt the disk, choose an option on **Security**.
-   A TPM can open the disk on its own. Without one, use a passphrase.
-4. Set the hostname, locale, time zone, and keyboard. On the graphical
-   installer's **Region** page, type a city name in **Time zone** and pick a
-   match. Add SSH keys if you want them and create the first user. On Snow,
+3. Pick the filesystem. Set the hostname, locale, time zone, and
+   [keyboard layout for sign-in](/docs/tools/firn/#choose-a-keyboard-layout).
+   On the graphical installer's **Region** page, type a city name in
+   **Time zone** and pick a match.
+4. Choose your encryption and Secure Boot settings. A TPM can open the disk
+   on its own. Without one, use a passphrase. Type the disk passphrase and
+   one-time MokManager password as English (US). Create the first user with
+   the layout you chose for sign-in. Add SSH keys if you want them. On Snow,
    Snowfield, and Sundog, Firn offers an optional **core app set** of system
    Flatpaks for tasks like opening PDFs, viewing photos, and playing videos.
    Floe has no core app set.
@@ -225,7 +226,7 @@ before it ends.
 
 1. Choose **Enroll MOK**.
 2. Choose **Continue**, then **Yes**.
-3. Enter the one-time MOK password you set in Firn.
+3. Enter the one-time MOK password you set in Firn, using the English (US) layout.
 4. Choose **Reboot**.
 
 If you miss the menu and see "Verification failed: (0x1A) Security Violation",
@@ -494,14 +495,17 @@ Podman services, and the merged extensions.
 ## Troubleshooting
 
 If startup asks for the disk passphrase you set in the Snow installer, press the
-same keys you pressed there, or use your recovery key if you saved one.
+same keys you pressed in its English (US) layout. If you typed the passphrase
+on a different layout over serial, SSH, or on a separate desktop, type the same
+characters using English (US) at startup. You can also use your saved recovery key.
 
-If your first Snow sign-in with the German keyboard layout rejects your account
-password, enter the characters that a US keyboard would produce from the keys
-you pressed in the graphical installer. On the German sign-in screen, type `y`
-where you pressed `z`, `z` where you pressed `y`, and use the German key for
-each symbol the US layout produced. With the standard German layout, press
-Space after `^` or a backtick to enter that character.
+If your first Snow sign-in with the German keyboard layout rejects an account
+password you set on older media, enter the characters that a US keyboard would
+produce from the keys you pressed in the graphical installer. On the German
+sign-in screen, type `y` where you pressed `z`, `z` where you pressed `y`, and
+use the German key for each symbol the US layout produced. With the standard
+German layout, press Space after `^` or a backtick to enter that character.
+See [account password recovery](/docs/tools/firn/#account-password-refused-after-an-older-install).
 
 | Symptom | Check | Fix |
 | --- | --- | --- |
