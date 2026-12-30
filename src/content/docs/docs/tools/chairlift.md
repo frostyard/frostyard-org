@@ -26,7 +26,7 @@ The window uses Frostyard's light or dark theme to match your desktop. It follow
 
 | Key | What it does |
 | --- | --- |
-| `Alt+1` to `Alt+6` | Open the visible pages in rail order. Hidden pages leave no gaps. |
+| `Alt+number` | Open the visible pages in rail order. Hidden pages leave no gaps. |
 | `Ctrl+K` | Open the command palette |
 | `Ctrl+J` | Show or hide the console |
 | `Ctrl+R` | Check for updates |
@@ -52,6 +52,7 @@ The console and status messages show previews. A dry run can still check for upd
 | --- | --- |
 | Overview | See the running system image, live processor and memory use, and recent changes. The system monitor button tries GNOME System Monitor, then KDE System Monitor by default. It starts the first installed app visible in the desktop menu. Set `health_group.app_id` to one desktop ID or an ordered list. With no matching app, the button does not show. |
 | Updates | Update the system image, features, Flatpak apps, Homebrew packages, and device firmware. |
+| What's new | Read the running system image's release notes, when available. |
 | Apps | Manage installed apps and packages. Install a Brewfile from Bundles or search Homebrew in Find more. In **Not installed**, pick missing apps from the image's core list or the first-login starter list when those lists are available. |
 | Features | Turn system features on or off and update them. |
 | Problems | From v0.14.0. Read problems recorded on this computer, including [Snow system checks](/docs/images/snow/#problems) when available. Copy details or dismiss a problem. From v0.15.0, you can also send problem reports, after you turn reporting on. See [Problem reports](/privacy/problem-reports/). |
