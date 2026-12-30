@@ -1174,8 +1174,8 @@ assert(chairlift.includes("https://github.com/frostyard/chairlift/blob/64245bc98
 
 const firnPath = "/docs/tools/firn";
 const firnRepo = "https://github.com/frostyard/firn";
-const firnTag = "v0.13.1";
-const firnCommit = "d0a7f07ea20596a1e69b1609a5078cc65907866a";
+const firnTag = "v0.15.0";
+const firnCommit = "e44fc9798d6164d51528d2cb3ab7324e4b488b11";
 const firnKioskTag = "v0.13.0";
 const firnKioskCommit = "92baf6ec4c72d68811575b685c82a62443c06803";
 const firn = await readRoute(firnPath);
@@ -1185,8 +1185,8 @@ const firnBodyText = textOf(firnBody);
 const firnFollows = readFollows(await readFile(new URL("src/content/docs/docs/tools/firn.md", buildRoot), "utf8"));
 assert(firnFollows?.repo === "frostyard/firn" && firnFollows.tag === firnTag, `${firnPath} follows metadata must name frostyard/firn at ${firnTag}.`);
 // The guide sentence is checked before Sources so a Historical sources entry for v0.13.0 cannot satisfy it.
-assert(firnBodyText.includes(`This guide follows Firn ${firnTag}.`), `${firnPath} must render "This guide follows Firn ${firnTag}." before Sources.`);
-assert(!firnBodyText.includes("This guide follows Firn v0.13.0"), `${firnPath} must not keep the v0.13.0 guide sentence before Sources.`);
+const firnGuideVersions = [...firnBodyText.matchAll(/This guide follows Firn (v\d+\.\d+\.\d+)\./g)].map((match) => match[1]);
+assert(firnGuideVersions.length === 1 && firnGuideVersions[0] === firnTag, `${firnPath} must render exactly one guide version, ${firnTag}, before Sources.`);
 // v0.13.0 introduces kiosk mode, and the reader sentence keeps that threshold.
 assert(firnBodyText.includes("On installer media that include firn-gui v0.13.0 or later, you can run firn-gui --kiosk for kiosk mode."), `${firnPath} must keep the v0.13.0 kiosk threshold in the prose.`);
 assert(!/firn-gui v0\.13\.[1-9] or later/.test(firnBodyText), `${firnPath} must not raise the kiosk threshold above v0.13.0.`);
@@ -1200,11 +1200,16 @@ const [firnCurrentSources, firnHistoricalSources] = firnSourceParts;
 assertOneAnchor(firnCurrentSources, `${firnRepo}/releases/tag/${firnTag}`, `${firnPath} current Sources`);
 assertOneAnchor(firnCurrentSources, `${firnRepo}/tree/${firnCommit}`, `${firnPath} current Sources`);
 for (const source of [
-  "cmd/firn/install.go#L49-L148",
+  "site/content/guides/graphical-installer.md#L68-L74",
+  "site/content/guides/terminal-wizard.md#configure-the-system",
+  "internal/tui/keyboard.go",
+  "site/content/guides/headless-install.md",
+  "cmd/firn/install.go#L132-L134",
+  "cmd/firn/install.go#L59-L66",
   "cmd/firn/root.go#L81-L87",
-  "internal/recipe/validate.go#L15-L24",
-  "internal/recipe/validate.go#L97-L121",
-  "internal/tui/wizard_pages.go#L546-L570",
+  "internal/recipe/validate.go#L14-L23",
+  "internal/recipe/validate.go#L112-L121",
+  "internal/tui/wizard_pages.go#L561-L584",
 ]) {
   assertOneAnchor(firnCurrentSources, `${firnRepo}/blob/${firnCommit}/${source}`, `${firnPath} current Sources`);
 }
@@ -1219,7 +1224,7 @@ for (const source of [
 ]) {
   assertOneAnchor(firnHistoricalSources, `${firnRepo}/blob/${firnKioskCommit}/${source}`, `${firnPath} historical Sources`);
 }
-assert(!firnHistoricalSources.includes(firnCommit) && !firnHistoricalSources.includes(`releases/tag/${firnTag}`), `${firnPath} historical Sources must not carry the v0.13.1 release, commit or source citations.`);
+assert(!firnHistoricalSources.includes(firnCommit) && !firnHistoricalSources.includes(`releases/tag/${firnTag}`), `${firnPath} historical Sources must not carry the ${firnTag} release, commit or source citations.`);
 
 const intuneme = await readRoute("/docs/tools/intuneme");
 const intunemeText = textOf(intuneme);
