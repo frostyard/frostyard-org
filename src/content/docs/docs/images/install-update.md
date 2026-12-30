@@ -19,7 +19,7 @@ place.
 
 ## Choose an image
 
-Firn offers four images: [Snow](/docs/images/snow/),
+The Snow installer offers four images: [Snow](/docs/images/snow/),
 [Snowfield](/docs/images/snowfield/), [Sundog](/docs/images/sundog/), and
 [Floe](/docs/images/floe/). Each page says what the image is for and what it
 ships. [Base](/docs/images/base/) is the shared foundation, not a choice. The
@@ -210,14 +210,45 @@ Once you are connected, install with Firn:
    Floe has no core app set.
 5. Read the recipe Firn shows. Type the exact path of the target disk to
    confirm the erase. A wrong path stops the install before anything is
-   written.
-6. Wait for the install to finish. Firn checks the image against the Frostyard
-   Cosign key before it writes the disk. If Firn shows a recovery key, save it
-   somewhere other than the target disk and follow the on-screen steps to
-   continue. If you need the key at startup, enter all 32 letters in lowercase
-   without spaces. If you lose both TPM access and the recovery key, you can
-   lose the data on an encrypted disk.
-7. Reboot and remove the USB drive.
+   written. The Snow installer checks the image against the Frostyard Cosign
+   key before it writes the disk.
+6. If the Snow installer shows a recovery key, [save it before you continue](#save-your-recovery-key).
+   Wait for the install to finish.
+7. Reboot and remove the installer USB drive.
+
+### Save your recovery key
+
+The Snow installer gives you a recovery key if you choose to have the TPM
+open the disk without a fallback passphrase. Keep the key where you can reach
+it without this computer.
+
+On the current ISO, the install pauses while you save the key. In the console
+installer, write down all four groups in order and press **Enter**. If an older
+graphical installer only asks you to confirm, write down the whole key and
+follow its prompt.
+
+In the current graphical installer:
+
+- **Save to USB…**: Choose a separate, unmounted FAT32 or exFAT drive.
+  **USB copy checked** means the installer read the file back and it matched.
+  Remove the drive, then select **Continue installation**. Keep
+  `firn-recovery-key.txt` private: it holds the key in plain text.
+- **Show QR code**: Scan it with a private offline scanner and save the key text.
+- Or write down all four groups of eight letters in order.
+
+For a scanned or written copy, select **Check my copy**. Type the two groups
+the screen asks for from your saved copy, then select **Continue installation**.
+
+### Enter the recovery key at boot
+
+If the TPM cannot open the disk, type the key you saved for this disk at the
+disk passphrase prompt, not at the Secure Boot enrollment or sign-in screen.
+On installs from the current ISO, that prompt uses English (US) even if you
+chose another sign-in layout.
+
+Type the whole key in lowercase, without spaces or hyphens. The current ISO
+gives you 32 letters. If you saved a 64-character hex key on older media,
+keep using that key. Updates do not change it.
 
 ### Enroll the MOK
 
@@ -501,7 +532,8 @@ Podman services, and the merged extensions.
 If startup asks for the disk passphrase you set in the Snow installer, press the
 same keys you pressed in its English (US) layout. If you typed the passphrase
 on a different layout over serial, SSH, or on a separate desktop, type the same
-characters using English (US) at startup. You can also use your saved recovery key.
+characters using English (US) at startup. If you saved a recovery key for
+this disk, you can [enter it at the same prompt](#enter-the-recovery-key-at-boot).
 
 If your first Snow sign-in with the German keyboard layout rejects an account
 password you set on older media, enter the characters that a US keyboard would
@@ -566,9 +598,11 @@ Reviewed 2026-10-27 against snosi commit
 
 For the current installer:
 
-- [Default boot entry](https://github.com/frostyard/snosi/blob/1c3510ede2ac3daa63b317e4a340b3bfcf547db9/shared/firn-installer/tools/build-iso.sh#L215-L228)
-- [Firn v0.15.0 graphical installer](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/graphical-installer.md)
+- [Published ISO build](https://github.com/frostyard/snosi/actions/runs/52774511528): [Firn v0.15.0 packages](https://github.com/frostyard/snosi/blob/3224baaf207044759e6fe37e7f1f2d1bf60edb5c/shared/firn-installer/mkosi.conf#L209-L219), [shared image picker](https://github.com/frostyard/snosi/blob/3224baaf207044759e6fe37e7f1f2d1bf60edb5c/shared/firn-installer/catalog.json), [default boot entry](https://github.com/frostyard/snosi/blob/3224baaf207044759e6fe37e7f1f2d1bf60edb5c/shared/firn-installer/tools/build-iso.sh#L215-L228).
+- [Graphical installer and recovery-key checks](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/graphical-installer.md#confirm-and-finish)
 - [Encryption choices](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/gui/internal/installer/pages.go#L462-L484)
+- [Key formats and console prompt](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/disks-and-encryption.md#keep-the-recovery-material)
+- [Startup keyboard layout](https://github.com/frostyard/snosi/blob/3224baaf207044759e6fe37e7f1f2d1bf60edb5c/shared/firn-installer/README.md#keyboard-layouts-on-the-live-iso)
 - [Secure Boot and missed enrollment](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/secure-boot.md#recover-from-a-missed-enrollment)
 
 Also checked:

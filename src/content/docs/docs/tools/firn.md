@@ -9,8 +9,8 @@ follows:
 Firn is the Frostyard installer. It installs a bootc image from one TOML file,
 the recipe. The terminal wizard and the graphical installer both write a
 recipe, and you can run the same install again from it without a wizard. This
-guide follows Firn v0.15.0. The full documentation is on the
-[Firn documentation site](https://frostyard.github.io/firn/).
+guide follows Firn v0.15.0. The current Snow installer ISO ships that version.
+See the full [Firn documentation](https://frostyard.github.io/firn/).
 
 For a first install, follow
 [Install, update, and roll back](/docs/images/install-update/).
@@ -45,12 +45,11 @@ Over SSH, over serial, or on a separate live desktop, you can still choose the
 sign-in layout. Activate it on your computer before you type the account
 password. Firn cannot switch your computer's keyboard for you.
 
-After you install Snow from the new ISO with Firn v0.15.0, the disk
-passphrase prompt at startup and MokManager read physical keys as English (US),
-whatever you chose for sign-in. The local installer uses English (US) for both
-fields.
-If your computer controls the keyboard, switch it to English (US) for those
-fields or use characters you know how to type on that layout at startup.
+On the Snow installer ISO, the local installer uses English (US) for the disk
+passphrase and MokManager password. Those prompts also use English (US) at
+startup, whatever you chose for sign-in. If your computer controls the keyboard,
+switch to English (US) for those fields or use characters you can type on that
+layout at startup.
 
 ## Account password refused after an older install
 
@@ -116,9 +115,8 @@ Boot the installer ISO and open a root console on the machine you will install.
    ```
 
    Replace `/dev/nvme0n1` with the disk your recipe names. Firn erases that
-   disk. If the recipe makes a recovery key, Firn prints it on stderr as 32
-   lowercase letters with no spaces. Save the full key before you close the
-   console.
+   disk. If the recipe makes a recovery key, Firn prints it on stderr without
+   pausing. Save the full key off the target disk before you close the console.
 
 Firn runs one install at a time. If another install runs on the machine, Firn
 does not start and touches nothing.
@@ -137,8 +135,11 @@ detection is wrong, set them with `--secure-boot`, `--tpm`, and `--uefi`. Each
 takes `auto`, `on`, or `off`. For a script, add `--json-progress`: Firn then
 writes each progress event as one JSON line, as
 [Progress events](https://frostyard.github.io/firn/reference/progress/)
-describes. That output contains the recovery key, if the recipe makes one.
-Keep it out of ordinary logs.
+describes. When a recipe makes a recovery key, read the `key` field of the
+`recovery_key` event on stdout. In either mode, save the key as one string
+with no separators. Firn v0.15.0 and v0.15.1 emit 32 lowercase modhex letters.
+If your script also runs older releases, accept 64 lowercase hex characters
+too. Keep the key out of ordinary logs.
 
 ## Version 1 recipes stop working on 2026-12-30
 
@@ -183,10 +184,13 @@ it still accept version 1. Firn releases before v0.6.0 cannot read version 2.
 
 Reviewed 2026-12-30 against [Firn v0.15.0](https://github.com/frostyard/firn/releases/tag/v0.15.0), commit
 [`e44fc9798d6164d51528d2cb3ab7324e4b488b11`](https://github.com/frostyard/firn/tree/e44fc9798d6164d51528d2cb3ab7324e4b488b11).
+The [published Snow installer ISO](https://github.com/frostyard/snosi/actions/runs/52774511528) [pins Firn v0.15.0](https://github.com/frostyard/snosi/blob/3224baaf207044759e6fe37e7f1f2d1bf60edb5c/shared/firn-installer/mkosi.conf#L209-L219).
 
-- Keyboard selection and fallback: [Graphical installer](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/graphical-installer.md#L68-L74), [terminal wizard](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/terminal-wizard.md#configure-the-system) and [console keyboard choices and apply logic](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/tui/keyboard.go).
-- Saved sessions and recovery-key output: [Headless install with a recipe](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/headless-install.md). `--confirm` and `--json-progress` are registered in [`cmd/firn/install.go`](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/install.go#L132-L134). [`clix` v0.5.2](https://github.com/frostyard/clix/blob/c93d1adaa7ea7d3fc1821a576305b7df68cbd3e0/flags.go#L25-L36) registers `--dry-run` (`-n`); [Firn reads it here](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/install.go#L59-L66). `--secure-boot`, `--tpm` and `--uefi` are registered in [`cmd/firn/root.go`](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/root.go#L81-L87).
+- Keyboard selection and fallback on the current ISO: [Graphical installer](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/graphical-installer.md#L68-L74), [terminal wizard](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/terminal-wizard.md#configure-the-system) and [console keyboard choices and apply logic](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/tui/keyboard.go).
+- Saved sessions and recovery-key output: [Headless install with a recipe](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/headless-install.md) and [progress events](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/reference/progress.md#recovery-key-handling). `--confirm` and `--json-progress` are registered in [`cmd/firn/install.go`](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/install.go#L132-L134). [`clix` v0.5.2](https://github.com/frostyard/clix/blob/c93d1adaa7ea7d3fc1821a576305b7df68cbd3e0/flags.go#L25-L36) registers `--dry-run` (`-n`); [Firn reads it here](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/install.go#L59-L66). `--secure-boot`, `--tpm` and `--uefi` are registered in [`cmd/firn/root.go`](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/root.go#L81-L87).
 - Version 1 cutoff [definition](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/recipe/validate.go#L14-L23) and [rejection](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/recipe/validate.go#L112-L121). The [terminal wizard](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/tui/wizard_pages.go#L561-L584) checks the typed disk path.
+
+- [Firn v0.15.1](https://github.com/frostyard/firn/releases/tag/v0.15.1) keeps the same [headless recovery-key output](https://github.com/frostyard/firn/blob/1007ceaeef91ea42aca66b0491c0a21d18724ca9/site/content/reference/progress.md#recovery-key-handling).
 
 ### Historical sources
 

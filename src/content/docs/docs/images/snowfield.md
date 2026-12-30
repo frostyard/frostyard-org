@@ -38,8 +38,10 @@ Flatpaks, containers, and several updates.
    Check the drive details before you confirm the write.
 2. Boot the stick. In Firn, pick the bootc Snowfield product, review the
    recipe Firn builds, and confirm the exact target disk.
-3. If Firn shows a recovery key, store it somewhere other than this disk
-   before you continue.
+3. If the Snow installer shows a recovery key,
+   [save it off the target disk](/docs/images/install-update/#save-your-recovery-key)
+   before you continue. If the TPM cannot open the disk at startup,
+   [type the saved key at the disk passphrase prompt](/docs/images/install-update/#enter-the-recovery-key-at-boot).
 4. If Secure Boot is on, enroll the MOK when asked. Without it, the
    MOK-signed boot stage is not trusted while Secure Boot is enforced.
    Snowfield needs no other key: the linux-surface kernel boots inside the
