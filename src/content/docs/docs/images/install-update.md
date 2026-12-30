@@ -199,10 +199,12 @@ Once you are connected, install with Firn:
    [keyboard layout for sign-in](/docs/tools/firn/#choose-a-keyboard-layout).
    On the graphical installer's **Region** page, type a city name in
    **Time zone** and pick a match.
-4. Choose your encryption and Secure Boot settings. A TPM can open the disk
-   on its own. Without one, use a passphrase. Type the disk passphrase and
-   one-time MokManager password as English (US). Create the first user with
-   the layout you chose for sign-in. Add SSH keys if you want them. On Snow,
+4. Choose your encryption and Secure Boot settings. If the graphical installer
+   finds a TPM 2.0, it selects encryption with the TPM to open the disk at
+   startup. Without a TPM, choose **Passphrase** if you want encryption. Type
+   the disk passphrase and one-time
+   MokManager password using English (US). For the account password, use the
+   layout Firn shows on **Account**. Add SSH keys if you want them. On Snow,
    Snowfield, and Sundog, Firn offers an optional **core app set** of system
    Flatpaks for tasks like opening PDFs, viewing photos, and playing videos.
    Floe has no core app set.
@@ -210,19 +212,20 @@ Once you are connected, install with Firn:
    confirm the erase. A wrong path stops the install before anything is
    written.
 6. Wait for the install to finish. Firn checks the image against the Frostyard
-   Cosign key before it writes the disk. If Firn shows a recovery key, copy it
-   to a password manager, to separate removable media, or to paper before you
-   close the screen. If you lose both TPM access and the recovery key, you can
+   Cosign key before it writes the disk. If Firn shows a recovery key, save it
+   somewhere other than the target disk and follow the on-screen steps to
+   continue. If you need the key at startup, enter all 32 letters in lowercase
+   without spaces. If you lose both TPM access and the recovery key, you can
    lose the data on an encrypted disk.
 7. Reboot and remove the USB drive.
 
 ### Enroll the MOK
 
-If Secure Boot is on and you chose to enroll snosi's key, the blue MokManager
-menu opens without a countdown on the first boot with Firn 0.14.1.
-Answer it right away: if you wait, the machine can restart on its own and
-lose the request. If you see a countdown on an older installer, press a key
-before it ends.
+If Firn staged a request to enroll snosi's key, the blue MokManager menu
+opens without a countdown at the next boot. Answer it right away: if you
+wait, the machine can restart on its own and lose the request. If you see a
+countdown after installing from older media, press a key before it ends.
+Choose **Enroll MOK** only if you expect an enrollment.
 
 1. Choose **Enroll MOK**.
 2. Choose **Continue**, then **Yes**.
@@ -236,7 +239,8 @@ If you miss the menu and see "Verification failed: (0x1A) Security Violation",
 
 You do not need to install again or turn off Secure Boot.
 
-Firn 0.14.1 saves `snosi-secure-boot-key.cer` on the EFI System Partition.
+On current installer media, Firn saves `snosi-secure-boot-key.cer` on the EFI
+System Partition when it prepares the Secure Boot chain for enrollment.
 You can enroll it without the installer USB drive or the one-time password:
 
 1. At "Security Violation", select **OK**. Press a key if you see a countdown.
@@ -563,9 +567,9 @@ Reviewed 2026-10-27 against snosi commit
 For the current installer:
 
 - [Default boot entry](https://github.com/frostyard/snosi/blob/1c3510ede2ac3daa63b317e4a340b3bfcf547db9/shared/firn-installer/tools/build-iso.sh#L215-L228)
-- [Firn 0.14.1 graphical installer](https://github.com/frostyard/firn/blob/v0.14.1/site/content/guides/graphical-installer.md)
-- [Encryption choices](https://github.com/frostyard/firn/blob/v0.14.1/gui/internal/installer/pages.go#L459-L481)
-- [Secure Boot and missed enrollment](https://github.com/frostyard/firn/blob/v0.14.1/site/content/guides/secure-boot.md#recover-from-a-missed-enrollment)
+- [Firn v0.15.0 graphical installer](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/graphical-installer.md)
+- [Encryption choices](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/gui/internal/installer/pages.go#L462-L484)
+- [Secure Boot and missed enrollment](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/secure-boot.md#recover-from-a-missed-enrollment)
 
 Also checked:
 
