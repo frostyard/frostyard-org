@@ -6,7 +6,8 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const directory = "dist/client/pagefind";
 const path = `${directory}/pagefind-entry.json`;
 try {
-  // Pagefind can report success before its buffered writes reach disk.
+  // Pagefind before 1.6.0 could report success before its writes reached disk.
+  // package.json requires the fix; this check stays as a backstop.
   const entry = JSON.parse(await readFile(join(root, path), "utf8"));
   const english = entry?.languages?.en;
   if (typeof entry?.version !== "string" || !entry.version ||
