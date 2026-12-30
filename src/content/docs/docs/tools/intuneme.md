@@ -313,8 +313,8 @@ covers Edge crashes, X authorization errors, and the rest.
 
 From v0.23.0, when a release build of intuneme panics or meets 1 of 4
 internal errors, it writes a record to your local systemd journal. intuneme
-sends nothing over the network. ChairLift's Problems page can show these
-records, and ChairLift sends a report only after you turn reporting on.
+sends nothing over the network. The Problems page in Snow Manager (ChairLift) can
+show these records, and Snow Manager sends a report only after you turn reporting on.
 [Problem reports](/privacy/problem-reports/) says what a report holds. To read
 the records and see the codes, see intuneme's
 [Problem records](https://frostyard.github.io/intuneme/reference/problem-records/)

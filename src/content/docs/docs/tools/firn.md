@@ -1,16 +1,16 @@
 ---
 title: Firn
-description: "Reinstall a Frostyard image from a saved Firn recipe, and move a version 1 recipe to version 2 before 2026-12-30."
+description: "Choose a sign-in keyboard layout, reinstall from a saved Firn recipe, and move an old bootc recipe to version 2."
 follows:
   repo: frostyard/firn
-  tag: v0.13.1
+  tag: v0.15.0
 ---
 
 Firn is the Frostyard installer. It installs a bootc image from one TOML file,
 the recipe. The terminal wizard and the graphical installer both write a
 recipe, and you can run the same install again from it without a wizard. This
-guide follows Firn v0.13.1. The full documentation is on the
-[Firn documentation site](https://frostyard.github.io/firn/).
+guide follows Firn v0.15.0. The current Snow installer ISO ships that version.
+See the full [Firn documentation](https://frostyard.github.io/firn/).
 
 For a first install, follow
 [Install, update, and roll back](/docs/images/install-update/).
@@ -27,26 +27,68 @@ the console installer** to leave the window; the end screen also offers
 [Kiosk mode](https://frostyard.github.io/firn/guides/graphical-installer/#kiosk-mode)
 for the controls and their safety limits.
 
+## Choose a keyboard layout
+
+On Snow installer media with keyboard switching, choose the layout you want
+for sign-in. The graphical installer and the local console installer switch
+to it for the account password and show which layout to use. If the installer
+cannot use the chosen layout, it tells you and falls back to English (US)
+for account entry and sign-in. Changing the layout clears passwords you
+already entered.
+
+With switching available, the local console installer offers English (US),
+English (UK), German, German (no dead keys), and French. Use characters you
+can type directly for the account password. Dead-key combinations can differ
+between the console and graphical sign-in.
+
+Over SSH, over serial, or on a separate live desktop, you can still choose the
+sign-in layout. Activate it on your computer before you type the account
+password. Firn cannot switch your computer's keyboard for you.
+
+On the Snow installer ISO, the local installer uses English (US) for the disk
+passphrase and MokManager password. Those prompts also use English (US) at
+startup, whatever you chose for sign-in. If your computer controls the keyboard,
+switch to English (US) for those fields or use characters you can type on that
+layout at startup.
+
+## Account password refused after an older install
+
+Older Snow installer media could leave the keyboard in English (US) while
+you typed the account password, even if you chose a different sign-in layout.
+Use this workaround only if you set the password on those older media and
+cannot sign in with the chosen layout.
+
+If the sign-in screen offers English (US), select it and press the same keys
+you pressed during installation. Otherwise, use the active layout to type the
+characters those keys produce on an English (US) keyboard. See the
+[German sign-in example](/docs/images/install-update/#troubleshooting) for Y/Z
+and dead keys. After signing in, change the account password using the layout
+you normally use. This does not change the disk passphrase or the one-time
+MokManager password.
+
+For a new install, use the current Snow ISO. An existing installer USB drive
+does not gain keyboard switching when a new Firn package is released.
+
 ## Keep the recipe
 
-When you install with a wizard, Firn saves the recipe you reviewed as
-`recipe.toml` in a private directory below `/run/firn`. It then shows the
-`firn install --confirm` command that repeats the install. That command names
-your target disk and the full path of the saved recipe. Write it down.
+After you confirm an install in a wizard, Firn saves the recipe you reviewed
+as `recipe.toml` in a private directory below `/run/firn`. If the installer
+shows a `firn install --confirm` command at the end, write it down. It gives
+you the target disk and the full path of the saved recipe.
 
-The recipe stays there only until the installer environment reboots. Copy
-`recipe.toml` to other storage before you reboot.
+The saved recipe and its password files stay there only until the installer
+environment reboots. To keep the recipe, copy it and any files it refers to
+into private storage before rebooting.
 
-The wizard puts your disk passphrase, your MOK password, and the user's
-password in files in the same directory. The recipe names them by path, in
-`passphrase_file`, `mok_password_file`, and `password_file`. A copied recipe
-works only where each of those files exists again at its path. Each one must
-be a regular file that is not readable by everyone.
+If you set a disk passphrase, a MOK password, or an account password, the
+recipe refers to its file by `passphrase_file`, `mok_password_file`, or
+`password_file`. Before reusing the recipe, make sure each referenced file
+exists at the named path, or update the path. Each password file must be a
+regular file that is not readable by everyone.
 
 ## Reinstall from a recipe
 
-Boot the installer ISO and open a console. Run each command on the machine you
-install.
+Boot the installer ISO and open a root console on the machine you will install.
 
 1. Check the recipe against the schema and this machine:
 
@@ -73,9 +115,8 @@ install.
    ```
 
    Replace `/dev/nvme0n1` with the disk your recipe names. Firn erases that
-   disk. If the recipe makes a recovery key, Firn prints it to standard
-   error (stderr) without pausing. Save it somewhere other than the target
-   disk before you close the console.
+   disk. If the recipe makes a recovery key, Firn prints it on stderr without
+   pausing. Save the full key off the target disk before you close the console.
 
 Firn runs one install at a time. If another install runs on the machine, Firn
 does not start and touches nothing.
@@ -94,50 +135,40 @@ detection is wrong, set them with `--secure-boot`, `--tpm`, and `--uefi`. Each
 takes `auto`, `on`, or `off`. For a script, add `--json-progress`: Firn then
 writes each progress event as one JSON line, as
 [Progress events](https://frostyard.github.io/firn/reference/progress/)
-describes. The `key` field of the `recovery_key` event on standard output
-(stdout) contains the full key, if the recipe makes one. Both output modes
-give the key as one string, without spaces or hyphens. Newer installers
-emit 32 lowercase modhex letters; older ones emit 64 lowercase hexadecimal
-characters. If you script this, accept both forms and keep the key out of
-ordinary logs.
+describes. When a recipe makes a recovery key, read the `key` field of the
+`recovery_key` event on stdout. In either mode, save the key as one string
+with no separators. Firn v0.15.0 and v0.15.1 emit 32 lowercase modhex letters.
+If your script also runs older releases, accept 64 lowercase hex characters
+too. Keep the key out of ordinary logs.
 
 ## Version 1 recipes stop working on 2026-12-30
 
 Each recipe sets its schema in a `version` field. The wizard writes
 `version = 2`.
-Firn accepts a bootc recipe with `version = 1`, with a warning, until
-2026-12-30. From 2026-12-30 00:00 UTC, Firn rejects it before it changes a
-disk, with this error:
+From 2026-12-30 00:00 UTC, Firn rejects a bootc recipe with `version = 1`
+before it changes a disk, with this error:
 
 ```text
 bootc recipe version 1 is no longer accepted on and after 2026-12-30; validate the bootc fields, then change only version to 2; no conversion was performed
 ```
 
-Firn never converts a recipe for you. Move each saved version 1 recipe before
-the cutoff:
+Firn never converts a recipe for you. To reuse a saved version 1 recipe:
 
 1. Check that the recipe has `family = "bootc"` under `[image]`. Firn does not
    install A/B recipes. Do not convert one to bootc.
-2. On the installer medium you will use, validate the recipe:
+2. Change only `version = 1` to `version = 2`.
+3. On the installer medium you will use, validate the recipe:
 
    ```bash
    firn validate recipe.toml
    ```
 
-   Before the cutoff, Firn prints this warning and exits 0:
-
-   ```text
-   bootc recipe version 1 is deprecated and is rejected on and after 2026-12-30; validate the bootc fields, then change only version to 2
-   ```
-
-   Fix any other error it shows. Check that every file the recipe names
-   exists on that medium.
-3. Change only `version = 1` to `version = 2`. Change nothing else.
-4. Validate again. The warning is gone.
+   Fix any error it reports. Check that every file the recipe names exists
+   on that medium.
 
 The cutoff is built into Firn. No setting or environment variable moves it.
-Firn v0.11.0 and later have it. An older Firn release without it keeps accepting version
-1, and a Firn release before v0.6.0 cannot read version 2.
+Firn v0.11.0 and later have this cutoff. Earlier bootc installers without
+it still accept version 1. Firn releases before v0.6.0 cannot read version 2.
 
 ## See also
 
@@ -151,13 +182,15 @@ Firn v0.11.0 and later have it. An older Firn release without it keeps accepting
 
 ## Sources
 
-Reviewed 2026-12-05 against Firn v0.13.1, commit
-[`d0a7f07ea20596a1e69b1609a5078cc65907866a`](https://github.com/frostyard/firn/tree/d0a7f07ea20596a1e69b1609a5078cc65907866a),
-released 2026-11-30.
+Reviewed 2026-12-30 against [Firn v0.15.0](https://github.com/frostyard/firn/releases/tag/v0.15.0), commit
+[`e44fc9798d6164d51528d2cb3ab7324e4b488b11`](https://github.com/frostyard/firn/tree/e44fc9798d6164d51528d2cb3ab7324e4b488b11).
+The [published Snow installer ISO](https://github.com/frostyard/snosi/actions/runs/52774511528) [pins Firn v0.15.0](https://github.com/frostyard/snosi/blob/3224baaf207044759e6fe37e7f1f2d1bf60edb5c/shared/firn-installer/mkosi.conf#L209-L219).
 
-- [Firn v0.13.1 release](https://github.com/frostyard/firn/releases/tag/v0.13.1): `--confirm`, `--dry-run` (`-n`) and `--json-progress` in [`cmd/firn/install.go`](https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/cmd/firn/install.go#L49-L148), `--secure-boot`, `--tpm` and `--uefi` with `auto|on|off` in [`cmd/firn/root.go`](https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/cmd/firn/root.go#L81-L87), the version 1 cutoff instant in [`internal/recipe/validate.go`](https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/internal/recipe/validate.go#L15-L24), its 2 version 1 messages in [the same file](https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/internal/recipe/validate.go#L97-L121), and the exact typed disk path in [`internal/tui/wizard_pages.go`](https://github.com/frostyard/firn/blob/d0a7f07ea20596a1e69b1609a5078cc65907866a/internal/tui/wizard_pages.go#L546-L570). `cmd/firn/install.go` and `internal/recipe/validate.go` are unchanged between v0.13.0 and v0.13.1. The v0.13.1 range also carries CI, Dependabot, test and dependency updates (clix, frostui and MyGo).
+- Keyboard selection and fallback on the current ISO: [Graphical installer](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/graphical-installer.md#L68-L74), [terminal wizard](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/terminal-wizard.md#configure-the-system) and [console keyboard choices and apply logic](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/tui/keyboard.go).
+- Saved sessions and recovery-key output: [Headless install with a recipe](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/headless-install.md) and [progress events](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/reference/progress.md#recovery-key-handling). `--confirm` and `--json-progress` are registered in [`cmd/firn/install.go`](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/install.go#L132-L134). [`clix` v0.5.2](https://github.com/frostyard/clix/blob/c93d1adaa7ea7d3fc1821a576305b7df68cbd3e0/flags.go#L25-L36) registers `--dry-run` (`-n`); [Firn reads it here](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/install.go#L59-L66). `--secure-boot`, `--tpm` and `--uefi` are registered in [`cmd/firn/root.go`](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/cmd/firn/root.go#L81-L87).
+- Version 1 cutoff [definition](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/recipe/validate.go#L14-L23) and [rejection](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/recipe/validate.go#L112-L121). The [terminal wizard](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/internal/tui/wizard_pages.go#L561-L584) checks the typed disk path.
 
-- [Recovery-key format and headless output (firn#237)](https://github.com/frostyard/firn/pull/237): newer installers change the key format without changing the output streams or event fields.
+- [Firn v0.15.1](https://github.com/frostyard/firn/releases/tag/v0.15.1) keeps the same [headless recovery-key output](https://github.com/frostyard/firn/blob/1007ceaeef91ea42aca66b0491c0a21d18724ca9/site/content/reference/progress.md#recovery-key-handling).
 
 ### Historical sources
 

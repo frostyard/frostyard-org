@@ -20,7 +20,7 @@ docs, served by Cloudflare Workers.
   and the shared [Base](https://frostyard.org/base/).
 - [Install](https://frostyard.org/install/) and
   [why atomic](https://frostyard.org/why-atomic/).
-- [Tools](https://frostyard.org/tools/): Firn, Updex and ChairLift.
+- [Tools](https://frostyard.org/tools/): Firn, Updex and Snow Manager.
 - [Documentation](https://frostyard.org/docs/): guides for each image, the
   [system extension catalog](https://frostyard.org/docs/sysexts/), the apps
   and the tools.

@@ -1,69 +1,111 @@
 import assert from "node:assert/strict";
-import { copyFile, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { featureCopyCommit } from "../lib/extension-catalog.mjs";
 
 const repository = "https://repository.frostyard.org/ext/";
-
-// The old index can still list retired components alongside active ones.
+const snosi = `https://raw.githubusercontent.com/frostyard/snosi/${featureCopyCommit}/`;
+const snapshotUrl = new URL("../../src/data/extensions.json", import.meta.url);
+const checkoutModules = fileURLToPath(new URL("../../node_modules", import.meta.url));
 const retired = ["frostmarks", "lodge", "maild", "notesd", "pilothouse", "porterd", "readd"];
-const index = ["1password", " docker", "podman", ...retired, ""].join("\r\n");
-const sums = {
-  "1password": [
-    "abc  1password_8.12.44+r1_amd64.raw.zst",
-    "def  1password_8.12.48+r3_amd64.raw.zst",
-    "",
-  ].join("\n"),
-  docker: "123  docker_5+29.9.3-1~debian.13~trixie+r1_amd64.raw.zst\n",
-  podman: [
-    "456  podman_5.4.2+ds1-2+b2+r1_amd64.raw.zst",
-    "789  podman_5.8.10+ds1-1+r1_amd64.raw.zst",
-    "",
-  ].join("\n"),
+const forky = `[Match]
+Release=forky
+
+[Content]
+# These extensions are omitted from the Forky base image.
+RemoveFiles=/usr/lib/sysupdate.himmelblau.d
+            /usr/lib/sysupdate.sunshine.d
+`;
+
+// Use text unrelated to the names so a copy baked into the site cannot pass.
+const copy = String.raw`name = "A display name"
+summary = 'One line & a literal ampersand'
+description = "Open the tool and choose \"Run\". <Example>"
+
+[links]
+project = "https://example.com/"
+`;
+const expectedCopy = {
+  label: "A display name",
+  summary: "One line & a literal ampersand",
+  description: 'Open the tool and choose "Run". <Example>',
 };
 
 // Run the real generator in a disposable copy, so the tracked snapshot is
-// never rewritten.
-async function generate(t, feed, requested = []) {
+// never rewritten. Only exact commit URLs are served by the fixture.
+async function fixture(t, { feed, metadata = copy, config = forky, saved } = {}) {
   const root = await mkdtemp(join(tmpdir(), "sync-extensions-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const script = join(root, "scripts", "sync-extensions.mjs");
+  const output = join(root, "src", "data", "extensions.json");
   await mkdir(join(root, "scripts", "lib"), { recursive: true });
+  await symlink(checkoutModules, join(root, "node_modules"), "dir");
   for (const name of ["extension-versions.mjs", "sync-extensions.mjs", "lib/extension-catalog.mjs"]) {
     await copyFile(new URL(`../${name}`, import.meta.url), join(root, "scripts", name));
   }
+  if (saved !== undefined) {
+    await mkdir(join(root, "src", "data"), { recursive: true });
+    await writeFile(output, saved);
+  }
+  const requested = [];
   t.mock.method(globalThis, "fetch", async (url) => {
     requested.push(String(url));
     if (url === `${repository}index`) return new Response(feed);
-    const name = String(url).slice(repository.length).replace(/\/SHA256SUMS$/, "");
-    const body = sums[name];
-    return body === undefined ? new Response(null, { status: 404 }) : new Response(body);
+    if (url === `${snosi}mkosi.images/base/mkosi.conf.d/forky.conf`) return new Response(config);
+    if (["docker", "himmelblau", "sunshine"].some(id => url === `${snosi}mkosi.images/${id}/feature.toml`) && metadata !== null) {
+      return new Response(metadata);
+    }
+    if (url === `${repository}docker/SHA256SUMS`) {
+      return new Response("abc  docker_5+29.10.2-1+r1_amd64.raw.zst\ndef  docker_5+29.9.3-1+r1_amd64.raw.zst\n");
+    }
+    return new Response(null, { status: 404 });
   });
-  await import(pathToFileURL(script).href);
-  return JSON.parse(await readFile(join(root, "src", "data", "extensions.json"), "utf8"));
+  return { run: () => import(pathToFileURL(script).href), read: () => readFile(output, "utf8"), requested };
 }
 
-test("sync omits retired components while retaining active extensions", async (t) => {
-  const requested = [];
-  const snapshot = await generate(t, index, requested);
-  const names = snapshot.extensions.map((entry) => entry.name);
-  assert.deepEqual(names, ["1password", "docker", "podman"]);
-  for (const name of retired) {
-    assert.ok(!requested.includes(`${repository}${name}/SHA256SUMS`), `sync must not fetch checksums for ${name}`);
-  }
+test("sync joins pinned feature copy to published versions and base suite offerings", async (t) => {
+  const { run, read, requested } = await fixture(t, { feed: [" docker", "himmelblau", "sunshine", ...retired, ""].join("\r\n") });
+  await run();
+  const snapshot = JSON.parse(await read());
   assert.deepEqual(snapshot.extensions, [
-    { name: "1password", label: "1Password desktop", version: "8.12.48+r3" },
-    { name: "docker", label: "Docker CE", version: "5+29.9.3-1~debian.13~trixie+r1" },
-    { name: "podman", label: "Podman + Distrobox", version: "5.8.10+ds1-1+r1" },
+    { name: "docker", ...expectedCopy, suites: ["trixie", "forky"], version: "5+29.10.2-1+r1" },
+    { name: "himmelblau", ...expectedCopy, suites: ["trixie"], version: null },
+    { name: "sunshine", ...expectedCopy, suites: ["trixie"], version: null },
   ]);
   assert.equal(snapshot.source, `${repository}index`);
+  assert.equal(snapshot.featureCopyCommit, featureCopyCommit);
+  assert.match(snapshot.featureCopyCommit, /^[0-9a-f]{40}$/);
+  for (const name of retired) {
+    assert.ok(requested.every(url => !url.includes(`/${name}/`)), `sync must not fetch data for ${name}`);
+  }
 });
 
-test("sync keeps an unlabelled active extension with its own name and no version", async (t) => {
-  const snapshot = await generate(t, "readd\npilothouse\nnotesd\nt3code\n");
-  assert.deepEqual(snapshot.extensions, [
-    { name: "t3code", label: "t3code", version: null },
-  ]);
+test("sync preserves a saved snapshot if required copy or suite metadata is unavailable or invalid", async (t) => {
+  const saved = await readFile(snapshotUrl, "utf8");
+  for (const [label, options] of [
+    ["missing text", { metadata: null }],
+    ["broken TOML", { metadata: 'name = "unclosed' }],
+    ["missing summary and description", { metadata: 'name = "No summary or description"' }],
+    ["unrecognized suite exclusions", { config: "[Content]\nRemoveFiles=/usr/lib/sysupdate.*.d\n" }],
+    ["invalid published component", { feed: "docker\n../sunshine\n" }],
+    ["published component beyond the pin", { feed: "new-component\n" }],
+  ]) {
+    await t.test(label, async (t) => {
+      t.mock.method(console, "warn", () => {});
+      const { run, read } = await fixture(t, { feed: "docker\n", saved, ...options });
+      await run();
+      assert.equal(await read(), saved);
+      assert.equal(console.warn.mock.callCount(), 1);
+    });
+  }
+});
+
+test("sync cannot fall back to copy from a different pin", async (t) => {
+  const saved = '{"featureCopyCommit":"1111111111111111111111111111111111111111"}\n';
+  const { run, read } = await fixture(t, { feed: "docker\n", metadata: null, saved });
+  await assert.rejects(run(), /Could not refresh .*docker\/feature\.toml returned HTTP 404/);
+  assert.equal(await read(), saved);
 });

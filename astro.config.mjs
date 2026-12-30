@@ -83,7 +83,7 @@ export default defineConfig({
             { label: "APT repository", slug: "docs/tools/apt-repository" },
             { label: "nsl", slug: "docs/tools/nsl" },
             { label: "Igloo", slug: "docs/tools/igloo" },
-            { label: "ChairLift", slug: "docs/tools/chairlift" },
+            { label: "Snow Manager", slug: "docs/tools/chairlift" },
             { label: "intuneme", slug: "docs/tools/intuneme" },
           ],
         },

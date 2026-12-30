@@ -48,14 +48,28 @@ The rules for agents are in [AGENTS.md](../AGENTS.md).
 
 Both builds require `dist/client/pagefind/pagefind-entry.json` to parse as JSON and contain a nonempty version string, a nonempty English index hash, and a positive safe integer English page count. They also reject any zero-byte file under `dist/client/pagefind/`, including in subdirectories. They do not check for missing files other than the entry or verify the contents of the other files.
 
+Starlight stops the Pagefind process as soon as it reports the index written.
+Pagefind before 1.6.0 could report that too early and leave empty files, so
+`package.json` requires 1.6.0 or later.
+`scripts/test/pagefind-write.test.mjs` fails if the report comes early.
+
 ## Generated data
 
 The build refreshes the extension catalog from
 `https://repository.frostyard.org/ext/index` and writes
 `src/data/extensions.json`. For each extension, it takes the highest version in
 that extension's `SHA256SUMS`, in Debian version order
-(`scripts/extension-versions.mjs`). It uses the committed catalog snapshot if
-the published repository is unavailable. `build:check` deliberately skips the
+(`scripts/extension-versions.mjs`). The version is not specific to a suite.
+The sync joins the index to the name, summary, and description in each snosi
+`mkosi.images/<id>/feature.toml`. It reads Forky's `RemoveFiles` list from the
+same commit to mark features that are only offered on Trixie.
+
+To update the copy or suite list, advance `featureCopyCommit` in
+`scripts/lib/extension-catalog.mjs` to a snosi commit and run
+`node scripts/sync-extensions.mjs`. Commit the generated snapshot with the pin.
+If the index or required snosi files cannot be read, the build keeps the
+committed snapshot for that pin. A newly published component missing from the
+pin needs a pin update; it does not get substitute copy. `build:check` skips the
 refresh, so CI stays network-independent and does not rewrite the snapshot.
 
 `scripts/sync-problem-schema.mjs` (`npm run sync:problem-schema`) copies the

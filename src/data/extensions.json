@@ -1,155 +1,334 @@
 {
   "source": "https://repository.frostyard.org/ext/index",
-  "updatedAt": "2026-12-28T19:49:58.404Z",
+  "featureCopyCommit": "f553ecac9880638d5ca8b6beb584bff3b65ee892",
+  "updatedAt": "2026-12-30T04:01:53.823Z",
   "extensions": [
     {
       "name": "1password",
-      "label": "1Password desktop",
+      "label": "1Password",
+      "summary": "Manage your 1Password vault in a desktop app",
+      "description": "Save and look up passwords, secure notes, and other private information in the Linux desktop app. Choose this if you use 1Password and want to manage your vault outside the browser.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "8.12.50+r3"
     },
     {
       "name": "1password-cli",
-      "label": "1Password CLI",
+      "label": "1Password command-line tool",
+      "summary": "Use 1Password from a terminal or script",
+      "description": "Read and update items in your 1Password vault from the terminal. Choose this if you want to use vault items in scripts without writing secret values into the scripts.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "2.44.0-1"
     },
     {
       "name": "bitwarden",
       "label": "Bitwarden",
+      "summary": "Manage your Bitwarden vault on the desktop",
+      "description": "Open your Bitwarden vault in a desktop app to find, add, and organize saved logins. Choose this if you want to manage your passwords outside your browser.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "2026.11.2+r1"
     },
     {
       "name": "chatgpt",
-      "label": "ChatGPT",
+      "label": "ChatGPT with Codex",
+      "summary": "Work with ChatGPT and Codex in a desktop app",
+      "description": "Use ChatGPT and Codex from a desktop workspace. Choose this if you want to keep chats, project files, and longer-running work together outside your browser.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "26.1218.102019+r2"
     },
     {
       "name": "claude-desktop",
       "label": "Claude Desktop",
-      "version": "20.3155.2+r1"
+      "summary": "Work with Claude and Claude Code on the desktop",
+      "description": "Use Claude and Claude Code in Anthropic's beta desktop app for Linux. Choose this if you want to work on coding tasks in an app where you can review changes side by side.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
+      "version": "20.10192.0+r1"
     },
     {
       "name": "code-server",
       "label": "code-server",
+      "summary": "Use VS Code in a web browser",
+      "description": "Run VS Code on this machine and open the editor in a web browser. It listens only on 127.0.0.1 by default; access from another device needs extra setup.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "4.151.0+r1"
     },
     {
       "name": "coder",
       "label": "Coder",
+      "summary": "Host remote development workspaces",
+      "description": "Host remote development workspaces on infrastructure you control. Choose this if you want to give a team development environments built from shared templates.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "2.39.9-1+r4"
     },
     {
       "name": "debdev",
-      "label": "Debian development",
+      "label": "Debian build tools",
+      "summary": "Build a Debian or Ubuntu root filesystem",
+      "description": "Create a basic Debian or Ubuntu system in a folder with debootstrap. Choose this if you need a clean root filesystem for building or testing.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "1.0.145"
     },
     {
       "name": "dev",
-      "label": "Development tools",
+      "label": "Software development tools",
+      "summary": "Build and debug software locally",
+      "description": "Add tools for building and debugging software, including CMake, Ninja, and GDB. Choose this if you build software locally and need a toolchain and development headers.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "12.13+r5"
     },
     {
       "name": "docker",
-      "label": "Docker CE",
-      "version": "5+29.10.2-1~debian.13~trixie+r1"
+      "label": "Docker Engine",
+      "summary": "Build images and run containers with Docker",
+      "description": "Build container images and run apps in containers. Choose this if your project uses Docker commands or Docker Compose; this is the engine and command-line tools, not Docker Desktop.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
+      "version": "5+29.10.2-1~debian.13~trixie+r2"
     },
     {
       "name": "edge",
       "label": "Microsoft Edge",
+      "summary": "Browse the web with Microsoft Edge",
+      "description": "Browse the web with Microsoft's desktop browser. Choose this if you prefer Edge or need to check that a website works in it on Linux.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "159.0.4402.72-1+r2"
     },
     {
       "name": "gitdesktop",
       "label": "GitDesktop",
+      "summary": "Review and commit Git changes in a desktop app",
+      "description": "Review file changes, stage them, and make Git commits in a desktop app. Choose this if you want a graphical Git client that also works with repositories on GitHub, GitLab, or Bitbucket.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "0.18.1"
     },
     {
       "name": "github-copilot",
-      "label": "GitHub Copilot",
+      "label": "GitHub Copilot app",
+      "summary": "Work with GitHub Copilot agents on the desktop",
+      "description": "Work with Copilot coding agents across GitHub repositories from a desktop app. Choose this if you want to start tasks and review the resulting changes without switching between editors and browser tabs.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "1.8.0+r2"
     },
     {
       "name": "himmelblau",
-      "label": "Himmelblau",
+      "label": "Microsoft Entra sign-in",
+      "summary": "Connect Linux sign-in to Microsoft Entra ID",
+      "description": "Himmelblau lets Linux users sign in with Microsoft Entra ID accounts. Choose this if your organization manages sign-in with Entra ID and you want to connect this machine to it.",
+      "suites": [
+        "trixie"
+      ],
       "version": "4.0.11-debian13+r1"
     },
     {
       "name": "incus",
       "label": "Incus",
+      "summary": "Run system containers and virtual machines",
+      "description": "Run and manage Linux system containers and virtual machines. Choose this if you need separate environments for testing or for running services on the same machine.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "1+7.8-debian14-202612271519~deb14+r8"
     },
     {
       "name": "k3s",
       "label": "K3s",
+      "summary": "Host or join a lightweight Kubernetes cluster",
+      "description": "Run Kubernetes using the smaller K3s distribution. Choose this if you want this machine to host a Kubernetes server or join an existing K3s cluster as a worker.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "1.37.4+k3s1+r2"
     },
     {
       "name": "lemonade",
       "label": "Lemonade",
+      "summary": "Serve AI models from your own machine",
+      "description": "Run AI models on this machine and make them available to other apps. Choose this if you want to use models locally instead of sending model requests to a hosted service.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "2026.52.0~13+r1"
     },
     {
       "name": "localsend",
       "label": "LocalSend",
+      "summary": "Share files with devices on the same network",
+      "description": "Send files to nearby devices on the same network, without a cloud service. Choose this if you want to share files with a phone or another computer running LocalSend.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "1.19.1+66"
     },
     {
       "name": "moonlight",
       "label": "Moonlight",
+      "summary": "Play games streamed from another computer",
+      "description": "Play games that are running on another computer by streaming their video and sending back your controls. Choose this on the device you play from; the gaming computer needs a host such as Sunshine.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "6.2.0-frostyard20261113191853"
     },
     {
       "name": "nix",
-      "label": "Nix",
+      "label": "Nix package manager",
+      "summary": "Install Nix packages and set up development environments",
+      "description": "Install packages or set up a project's tools with Nix alongside the system you already have. Choose this if you want to recreate the same development environment on different machines without switching to NixOS.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "2.35.4+dfsg-1+r6"
     },
     {
       "name": "obsidian",
       "label": "Obsidian",
+      "summary": "Write and link notes on your own device",
+      "description": "Write notes and link them to one another in a desktop app. Choose this if you want to keep a journal or a collection of notes stored as files on your own device.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "1.16.2"
     },
     {
       "name": "openbot",
-      "label": "openbot",
-      "version": "0.96.5"
+      "label": "OpenBot",
+      "summary": "Use AI assistants together in one desktop app",
+      "description": "Organize several AI assistants in one desktop workspace. Choose this if you want to work with tools such as Codex and Claude Code side by side. Free for noncommercial use; commercial use requires a separate paid licence.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
+      "version": "0.96.9"
     },
     {
       "name": "paseo",
-      "label": "paseo",
-      "version": "0.22.4+r1"
+      "label": "Paseo",
+      "summary": "Run coding assistants and review their changes",
+      "description": "Work with coding assistants and review their file changes in one workspace. Choose this if you want to run several coding tasks in parallel and inspect the results in the same app.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
+      "version": "0.23.0+r1"
     },
     {
       "name": "podman",
       "label": "Podman + Distrobox",
+      "summary": "Get separately updated Podman and Distrobox",
+      "description": "Use Podman to build and run containers, or Distrobox to work in another Linux distribution’s user space. Snow already includes these tools; choose this extension only if you want the separately updated versions.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "5.8.10+ds1-2+r1"
     },
     {
       "name": "pods",
-      "label": "pods",
+      "label": "Pods for AirPods",
+      "summary": "See AirPods battery levels and controls in GNOME",
+      "description": "Check AirPods battery levels and adjust supported settings such as noise control from GNOME. Choose this if you use AirPods and want those controls on your Snow desktop.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "1.0.12"
     },
     {
       "name": "sunshine",
       "label": "Sunshine",
+      "summary": "Stream games to a Moonlight client",
+      "description": "Stream games from this computer to a device running Moonlight. Choose this on the gaming computer; install Moonlight on the device you want to play from.",
+      "suites": [
+        "trixie"
+      ],
       "version": "2026.914.233613-1+debiantrixie+r1"
     },
     {
       "name": "t3code",
-      "label": "t3code",
+      "label": "T3 Code",
+      "summary": "Use your coding assistants from one desktop app",
+      "description": "Use installed coding assistants such as Claude Code and Codex through one desktop app. Choose this if you want to manage their conversations and review their work from the same place.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "0.1.18"
     },
     {
       "name": "tailscale",
       "label": "Tailscale",
-      "version": "1.106.6+r1"
+      "summary": "Connect this computer to your tailnet",
+      "description": "Connect this computer to your private Tailscale network. Choose this if you want to reach your computers or services from different networks without exposing them directly to the public internet.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
+      "version": "1.106.6+r2"
     },
     {
       "name": "voxtype",
       "label": "Voxtype",
-      "version": "1.3.2-frostyard20261201143053+r2"
+      "summary": "Dictate text with a push-to-talk shortcut",
+      "description": "Hold a shortcut and speak to enter text into the app you're using. Voxtype transcribes speech on your computer by default; cloud engines are optional.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
+      "version": "1.4.5-frostyard20261228195432+r2"
     },
     {
       "name": "vscode",
       "label": "Visual Studio Code",
+      "summary": "Edit and debug code in Visual Studio Code",
+      "description": "Edit code with support for debugging, Git, and extensions. Choose this if you want Microsoft's desktop editor on this computer rather than a browser-based editor.",
+      "suites": [
+        "trixie",
+        "forky"
+      ],
       "version": "1.151.1-1797643246+r1"
     }
   ]

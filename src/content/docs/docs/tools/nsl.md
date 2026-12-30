@@ -186,7 +186,8 @@ For a tarball install, repeat the download, check, and unpack steps in the
 Every release uses the same file names, so those steps fetch the newest
 release.
 
-Run `nsl shutdown` before you remove it:
+Save your work in every nsl machine first. Run `nsl shutdown` to stop all the
+machines in your nsl state, both shared and isolated, and their VMs before you uninstall the CLI:
 
 ```bash
 brew uninstall --cask frostyard/tap/nsl
@@ -209,8 +210,10 @@ Check your GitHub.com login with `gh auth status --hostname github.com`.
 If you are not signed in, run `gh auth login --hostname github.com` before
 continuing.
 
-Run `nsl shutdown` before replacing the CLI. If you installed nsl with
-Homebrew, remove the cask with `brew uninstall --cask frostyard/tap/nsl`.
+Save your work in every nsl machine first. Run `nsl shutdown` to stop all the
+machines in your nsl state, both shared and isolated, and their VMs before you replace the CLI.
+If you installed nsl with Homebrew, remove the cask with
+`brew uninstall --cask frostyard/tap/nsl`.
 
 In an empty working directory, download, check, and install the tarball.
 Replace `v0.14.0` in `base` with the release tag you want. Run the whole block
@@ -260,7 +263,7 @@ Install it from the Frostyard Flatpak remote: [Igloo](/docs/tools/igloo/).
 
 When a release build of nsl crashes or meets 1 of 4 internal errors, it writes a
 record to your local systemd journal. nsl sends nothing over the network, and
-it has no setting to turn the records off. On a desktop, ChairLift can show
+it has no setting to turn the records off. On a desktop, Snow Manager (ChairLift) can show
 these records, and it sends a report only after you turn reporting on.
 [Problem reports](/privacy/problem-reports/) says what a report holds. To read
 the records, see
@@ -275,7 +278,9 @@ To learn why nsl keeps them local, read
 
 ## Sources
 
-Reviewed 2026-11-28.
+Reviewed 2026-11-28. Shutdown scope rechecked 2026-12-29.
+
+- `nsl shutdown` stops both tiers: [`shutdown` in `vm.go`](https://github.com/frostyard/nsl/blob/cd54a8ea193786e26c043121e1ff2f3e48439593/vm.go#L674-L693) and [`allVMs` in `state.go`](https://github.com/frostyard/nsl/blob/cd54a8ea193786e26c043121e1ff2f3e48439593/state.go#L204-L230).
 
 - nsl stable release [v0.14.0](https://github.com/frostyard/nsl/releases/tag/v0.14.0) (2026-11-28), commit [`da1013df9a076eb1bd1745633e48ca6f7e639734`](https://github.com/frostyard/nsl/tree/da1013df9a076eb1bd1745633e48ca6f7e639734). The Frostyard tap's [`Casks/nsl.rb`](https://github.com/frostyard/homebrew-tap/blob/d60c29a3dff4aefab76e0d98746c2484b5af7f44/Casks/nsl.rb) is at 0.14.0 ([homebrew-tap#60](https://github.com/frostyard/homebrew-tap/pull/60)).
 - [nsl#120](https://github.com/frostyard/nsl/pull/120) adds cloud-init to the Debian 13 and Fedora 44 machine images and leaves it disabled. The [separate image publication run](https://github.com/frostyard/nsl/actions/runs/45212591105) published catalogue 35 (Debian 13 r9, Fedora 44 r8). See [`docs/specs/machine-images.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/docs/specs/machine-images.md) and [`docs/specs/provisioning.md`](https://github.com/frostyard/nsl/blob/da1013df9a076eb1bd1745633e48ca6f7e639734/docs/specs/provisioning.md).

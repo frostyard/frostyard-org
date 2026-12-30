@@ -62,9 +62,9 @@ production publishing decision before work can resume.
 
 ## Phase 3. Extend coverage one product at a time
 
-**Done when** ChairLift publishes a full guide and nsl publishes a landing page linking its existing manual. Each subsequent included product has a reachable canonical route, an owner, and a recorded shipped revision.
+**Done when** Snow Manager publishes a full guide and nsl publishes a landing page linking its existing manual. Each subsequent included product has a reachable canonical route, an owner, and a recorded shipped revision.
 
-Each row starts with a product PR (size M) and then a website registration PR (size S). The product PR enables the shared check, links the authoring rules, preserves working README links, maps old links and verifies a preview. Registration completes on merge with a tested fallback and release fixture. It opens a separate release observation for that product (size S, no PR). The observation closes only when the live canonical page, preserved links, search result and shipped revision are verified. While waiting, the existing page keeps serving. Start the broader wave only after **both** ChairLift and nsl observations close. Use the [publication evidence table](../specs/product-pages.md#evidence-for-release-and-install-claims) when checking every product.
+Each row starts with a product PR (size M) and then a website registration PR (size S). The product PR enables the shared check, links the authoring rules, preserves working README links, maps old links and verifies a preview. Registration completes on merge with a tested fallback and release fixture. It opens a separate release observation for that product (size S, no PR). The observation closes only when the live canonical page, preserved links, search result and shipped revision are verified. While waiting, the existing page keeps serving. Start the broader wave only after **both** Snow Manager and nsl observations close. Use the [publication evidence table](../specs/product-pages.md#evidence-for-release-and-install-claims) when checking every product.
 
 | Steps (product / registration / live observation) | Product repository | Depends on | Additional acceptance |
 | --- | --- | --- | --- |
