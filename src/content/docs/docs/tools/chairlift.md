@@ -6,7 +6,7 @@ follows:
   tag: v0.21.0
 ---
 
-Use Snow Manager to update your Frostyard desktop, manage apps and features, and read the problems recorded on your computer. This guide follows release v0.21.0. Changes not in that release are marked as unreleased.
+Use Snow Manager to update your Frostyard desktop, manage apps and features, and read the problems recorded on your computer. This guide follows release v0.21.0. Changes not in that release are marked as unreleased. The name Snow Manager is unreleased: it comes with the next release after v0.21.0.
 
 ## Which images have it
 
@@ -137,7 +137,7 @@ A feature held by a rollback stays at an older revision until an eligible update
 
 ### Trust a Homebrew tap
 
-Homebrew 6 holds packages from untrusted taps. On the Homebrew card in Updates, press **Trust tap** on the banner for the packages you want to update. Review the packages and confirm. Trust is per user and needs no password. In v0.21.0 the banner can return at the next check and Snow Manager can hold those packages again.
+Homebrew 6 holds packages from untrusted taps. On the Homebrew card in Updates, press **Trust tap** on the banner for the packages you want to update. Review the packages and confirm. In the unreleased app, the button says **Trust &lt;package&gt;** or **Trust &lt;n&gt; packages** instead, and trusts only those packages. Trust is per user and needs no password. In v0.21.0 the banner can return at the next check and Snow Manager can hold those packages again.
 
 ## Hide a group or a page
 

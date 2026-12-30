@@ -166,7 +166,7 @@ switch. It is off until you turn it on, and each user decides for themselves.
 *Ask each time* shows you each report before it goes. *Send automatically*
 sends without asking. *Sent reports* lists the 50 newest reports
 it sent. Crash records stay
-on this computer. The image gets Snow Manager v0.15.0 with the next image release.
+on this computer.
 The first-run setup can also show a Reporting step, with the switch off.
 
 If there is no switch, the image may carry a Snow Manager older than v0.15.0
