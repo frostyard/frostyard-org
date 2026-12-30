@@ -1320,6 +1320,17 @@ for (const entry of catalog.extensions) {
   assert(tag.startsWith(escapeHtml(entry.label)), `Home must show the shared display name for ${entry.name}.`);
   assert(tag.includes(">Trixie only</small>") === !forky, `Home must reflect whether ${entry.name} is Trixie only.`);
 }
+for (const name of ["himmelblau", "sunshine"]) {
+  const route = `/docs/sysexts/${name}`;
+  const entry = catalogEntry({ route, name });
+  const html = await readRoute(route);
+  assertSnapshot(route, html, entry);
+  if (!entry.suites.includes("forky")) {
+    const [intro, rest] = html.split(/<h2\b[^>]*\bid="before-you-start"/);
+    assert(rest && textOf(intro).includes("Forky does not offer it."),
+      `${route} must explain the Forky exclusion before the enable steps.`);
+  }
+}
 assert(catalogPage.includes(catalogDate), "/docs/sysexts must render the catalog snapshot date.");
 for (const href of ["/docs/sysexts/dev/", "/docs/sysexts/docker/", "/docs/sysexts/incus/", "/docs/sysexts/k3s/", "/docs/sysexts/nix/", "/docs/sysexts/tailscale/", "/docs/sysexts/vscode/"]) {
   assert(catalogPage.includes(`href="${href}"`), `/docs/sysexts must link the guide ${href}.`);

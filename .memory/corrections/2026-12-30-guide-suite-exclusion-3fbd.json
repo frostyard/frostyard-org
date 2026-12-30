@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-30",
+  "scope": "Sunshine and Himmelblau guides",
+  "correction": "When the base image drops a feature on a suite, state that limit before the enable commands as well as in the catalog. Do not say every image carries the definition.",
+  "evidence": "Ticket 996 blocking review of 60d6b718: both guide intros claimed every image carries the definition even though the catalog lists Sunshine and Himmelblau as Trixie only.",
+  "promoted_to": "scripts/check-site.mjs"
+}

@@ -63,7 +63,7 @@ function versionOf(entry: CatalogEntry) {
                     <p>{entry.description}</p>
                   </details>
                 </td>
-                <td>{version ? <code>{version}</code> : "No version listed"}</td>
+                <td class="listed-version">{version ? <code>{version}</code> : "No version listed"}</td>
                 <td>
                   {guide ? (
                     <a href={`/${guide.id}/`}>{guide.data.title}</a>
@@ -95,6 +95,8 @@ function versionOf(entry: CatalogEntry) {
   }
 
   .catalog-scroll {
+    /* Keep absolutely positioned screen-reader text inside the scroller. */
+    position: relative;
     overflow-x: auto;
   }
 
@@ -102,7 +104,6 @@ function versionOf(entry: CatalogEntry) {
     border-collapse: collapse;
     width: 100%;
     min-width: 32rem;
-    table-layout: fixed;
     font-size: var(--sl-text-sm);
   }
 
@@ -122,15 +123,9 @@ function versionOf(entry: CatalogEntry) {
     background: var(--sl-color-gray-6);
   }
 
-  th:first-child {
-    width: 53%;
-  }
-
-  th:nth-child(2) {
-    width: 25%;
-  }
-
-  td {
+  /* Version strings can be wider than a column. Let the table size the
+     other columns around whole words, especially the guide links. */
+  .listed-version code {
     overflow-wrap: anywhere;
   }
 

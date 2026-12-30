@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-30",
+  "scope": "src/components/ExtensionCatalog.astro",
+  "correction": "Keep guide words intact in the extension catalog table. Reserve emergency breaking for version strings. Position the scroll container so its screen-reader-only text cannot extend the document width. Check whole words and document width in Chromium at 1280, 1152, 800, 390, and 360 CSS pixels.",
+  "evidence": "Ticket 996 blocking review of 60d6b718: guide links split mid-word at all five widths; on phones the catalog also let the document overflow horizontally.",
+  "promoted_to": "AGENTS.md"
+}

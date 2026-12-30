@@ -80,6 +80,13 @@ field or enum value is a new version in a new file.
   Use underlined text for inline links and button styling for standalone
   actions.
 
+### Extension catalog layout
+
+- When changing the catalog table, keep guide link words intact. Confine
+  emergency word breaks to version strings and horizontal scrolling to the
+  table region. Check in Chromium at 1280, 1152, 800, 390, and 360 CSS pixels:
+  no guide word splits and the document does not scroll horizontally.
+
 ### Product page and release evidence
 
 - Cite a command flag at its registration and a cutoff at its definition.
