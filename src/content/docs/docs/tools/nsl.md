@@ -263,7 +263,7 @@ Install it from the Frostyard Flatpak remote: [Igloo](/docs/tools/igloo/).
 
 When a release build of nsl crashes or meets 1 of 4 internal errors, it writes a
 record to your local systemd journal. nsl sends nothing over the network, and
-it has no setting to turn the records off. On a desktop, ChairLift can show
+it has no setting to turn the records off. On a desktop, Snow Manager (ChairLift) can show
 these records, and it sends a report only after you turn reporting on.
 [Problem reports](/privacy/problem-reports/) says what a report holds. To read
 the records, see

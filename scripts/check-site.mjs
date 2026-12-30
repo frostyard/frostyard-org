@@ -705,7 +705,7 @@ for (const [route, html, text, desktop] of [
     assert(html.includes(`${problemsSnosi}/${source}`), `${route} must cite snosi ${source} at the snosi-health pin.`);
   }
   if (desktop) {
-    assert(text.includes("select Problems") && text.includes("ChairLift sends nothing until you turn reporting on"), `${route} must describe the ChairLift Problems page, which sends nothing until you turn reporting on (ChairLift v0.15.0: reporting is released).`);
+    assert(text.includes("Snow Manager (ChairLift before v0.22.0)") && text.includes("select Problems") && text.includes("Snow Manager sends nothing until you turn reporting on"), `${route} must name Snow Manager and its earlier ChairLift name, and describe the Problems page, which sends nothing until you turn reporting on (ChairLift v0.15.0: reporting is released).`);
     assert(text.includes("lists the 50 newest reports") && !text.includes("lists what went out"), `${route} must say that Sent reports lists only the 50 newest reports (cross-review of frostyard-org#77: pageview.MaxSentRows = 50).`);
     assert(text.includes("Send problem reports") && text.includes("a ChairLift older than v0.15.0"), `${route} must describe the Send problem reports switch and the missing-switch cause (ChairLift v0.15.0: reporting is released).`);
     assert(html.includes("https://github.com/frostyard/chairlift/releases/tag/v0.15.0"), `${route} must link the ChairLift v0.15.0 release (ChairLift v0.15.0: reporting is released).`);
@@ -715,7 +715,7 @@ for (const [route, html, text, desktop] of [
     } else {
       assert(text.includes("Reporting step"), `${route} must mention the first-run Reporting step (ChairLift v0.15.0, snosi ADR-0028).`);
     }
-    assert(text.includes("a ChairLift older than v0.14.0") && text.includes("/etc/chairlift/config.yml"), `${route} must name both causes of a missing Problems page: a ChairLift older than v0.14.0, or a ChairLift configuration that hides it.`);
+    assert(text.includes("a ChairLift older than v0.14.0") && text.includes("/etc/chairlift/config.yml"), `${route} must name both causes of a missing Problems page: a ChairLift older than v0.14.0, or a configuration that hides it.`);
     assert(text.includes("The page comes with ChairLift v0.14.0"), `${route} must say which ChairLift release has the Problems page (owner review of frostyard-org#75).`);
     assert(html.includes("https://github.com/frostyard/chairlift/releases/tag/v0.14.0"), `${route} must link the ChairLift v0.14.0 release that ships the Problems page.`);
     for (const source of ["README.md", "docs/specs/problems-page.md"]) {
@@ -1106,7 +1106,7 @@ const chairlift = await readRoute("/docs/tools/chairlift");
 const chairliftText = textOf(chairlift);
 const { bodyHtml: chairliftBody } = splitReleasePage("/docs/tools/chairlift", chairlift);
 const chairliftBodyText = textOf(chairliftBody);
-const chairliftSourceBase = "https://github.com/frostyard/chairlift/blob/e5af38e555485eb2eab74d700045afea836eabcc";
+const chairliftSourceBase = "https://github.com/frostyard/chairlift/blob/a8e36639045c13c7f603a0ca172f5a848d0e5273";
 assertSections("/docs/tools/chairlift", chairlift, [
   "which-images-have-it",
   "open-it",
@@ -1122,25 +1122,25 @@ assertCites("/docs/tools/chairlift", chairlift, "https://github.com/frostyard/ch
 assertCites("/docs/tools/chairlift", chairlift, "https://github.com/frostyard/chairlift/blob/1cf6c02252aa9d36e0b4d8aca892502cf39844c4", ["docs/adr/0017-mygo-command-center-window.md", "internal/views/system.go", "internal/views/pageview/pageview.go", "internal/views/actionmsg/actionmsg.go", "internal/views/flatpakstatus/flatpakstatus.go", "internal/homebrew/trust.go"]);
 assertCites("/docs/tools/chairlift", chairlift, "https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9", ["shared/packages/snow/mkosi.conf", "shared/packages/sundog/mkosi.conf"], "snosi ");
 assertCites("/docs/tools/chairlift", chairlift, chairliftSourceBase, ["README.md", "docs/index.md", "docs/reference.md", "CONFIG.md", "docs/design/overview.md", "docs/design/package-managers.md", "docs/design/frostui.md", "internal/views/overview.go#L185-L214", ".goreleaser.yaml", "go.mod"]);
-assert(chairliftBodyText.includes("This guide follows ChairLift v0.21.0"), "/docs/tools/chairlift must follow ChairLift v0.21.0.");
+assert(chairliftBodyText.includes("This guide follows release v0.22.0, the first release named Snow Manager") && chairliftBodyText.includes("Earlier releases appear as ChairLift") && hasAnchorHref(chairlift, "https://github.com/frostyard/chairlift/releases/tag/v0.22.0"), "/docs/tools/chairlift must name and link v0.22.0 as the first Snow Manager release, and call earlier releases ChairLift.");
 assert(chairliftBodyText.includes("Updating needs Updex 2.5.0 or later; turning features on or off needs 2.6.0 or later. Both operations need systemd 262 or later."), "/docs/tools/chairlift must give the Updex service and systemd requirements for feature updates and toggles.");
 for (const page of ["Overview", "Updates", "Apps", "Features", "Problems", "Maintenance"]) {
   assert(chairlift.includes(`<td>${page}</td>`), `/docs/tools/chairlift must name the ${page} page of the rail (ChairLift v0.16.0: six pages in the rail).`);
 }
 assert(chairliftText.includes("Ctrl+K"), "/docs/tools/chairlift must give the command palette shortcut (ChairLift v0.16.0: the window has a command palette).");
 assert(chairliftText.includes("chairlift --send-pending-reports"), "/docs/tools/chairlift must give the automatic report command.");
-assert(chairliftBody.includes(`${chairliftSourceBase}/CONFIG.md`), "/docs/tools/chairlift must link the configuration reference at v0.21.0.");
+assert(chairliftBody.includes(`${chairliftSourceBase}/CONFIG.md`), "/docs/tools/chairlift must link the configuration reference at v0.22.0.");
 assert(/<td>Problems<\/td>\s*<td>From v0\.14\.0\./.test(chairlift) && chairliftText.includes("From v0.15.0, you can also send problem reports"), "/docs/tools/chairlift must list the Problems page, from v0.14.0, and say that v0.15.0 sends reports after you turn reporting on (owner review of frostyard-org#75; ChairLift v0.15.0: reporting is released).");
 assert(chairlift.includes("https://github.com/frostyard/chairlift/releases/tag/v0.15.0"), "/docs/tools/chairlift must link the ChairLift v0.15.0 release (ChairLift v0.15.0: reporting is released).");
 assert(chairlift.includes("https://github.com/frostyard/chairlift/blob/54124831081796ffdadd4e10644fdc20719bf723/docs/specs/problems-page.md"), "/docs/tools/chairlift must cite the Problems page spec at its pin.");
 assert(chairlift.includes("https://github.com/frostyard/chairlift/releases/tag/v0.14.0") && chairliftText.includes("ChairLift release v0.14.0 commit"), "/docs/tools/chairlift must cite the v0.14.0 release for the Problems page.");
-assert(!chairliftText.includes("ChairLift does not install new Flatpak apps"), "/docs/tools/chairlift must not say ChairLift installs no Flatpak apps: the first-login setup installs them (frostyard-org#73 review).");
+assert(!/(ChairLift|Snow Manager) does not install new Flatpak apps/.test(chairliftText), "/docs/tools/chairlift must not say the app installs no Flatpak apps: first-login setup can install them.");
 assert(!chairliftBodyText.includes("The Apps page does not install new Flatpak apps") && chairliftBodyText.includes("Not installed") && chairliftBodyText.includes("For Flatpak apps outside the core and starter lists, open the software center from Apps."), "/docs/tools/chairlift must explain the built-in core and starter app choices and when to use the software center.");
 assert(chairlift.includes('id="update-features"'), '/docs/tools/chairlift must render the "update-features" section.');
 assert(chairliftText.includes("waiting for a newer OS image") && chairliftText.includes("needs image &gt;= VERSION"), "/docs/tools/chairlift must explain a feature that waits for a newer OS image.");
 assert(chairliftText.includes("and the features that updated, under `Updated:`".replace(/`/g, "")) && chairliftText.includes("If the run succeeds, every feature updated or was already current, and at least one updated"), "/docs/tools/chairlift must give the success toast only when no feature waits, is held or failed, and name the Updated: list of a mixed outcome (review of frostyard-org#107; ChairLift v0.16.0 actionmsg.go).");
 assert(!chairliftText.includes("Flatpak not installed") && !/Install Flatpak, then press Check now/.test(chairliftText), "/docs/tools/chairlift must not show a Flatpak card for a missing Flatpak: ChairLift v0.16.0 leaves an unavailable source out (review of frostyard-org#107).");
-assert(chairliftText.includes("If Flatpak is missing, install it, then restart ChairLift") && chairliftText.includes("If Flatpak is installed, check that flatpak_updates_group under updates_page is enabled."), "/docs/tools/chairlift must give both causes of a missing Flatpak card: no Flatpak, or flatpak_updates_group turned off (re-review of frostyard-org#107; ChairLift v0.16.0 flatpak.go Source).");
+assert(chairliftText.includes("If Flatpak is missing, install it, then restart Snow Manager") && chairliftText.includes("If Flatpak is installed, check that flatpak_updates_group under updates_page is enabled."), "/docs/tools/chairlift must give both causes of a missing Flatpak card: no Flatpak, or flatpak_updates_group turned off (ChairLift v0.16.0 flatpak.go Source).");
 assert(chairliftText.includes("flatpak remote-ls --updates --app --user REMOTE"), "/docs/tools/chairlift must check one remote in one installation (review of frostyard-org#107).");
 assert(/Overview can show a Restart to finish\s+headline for a staged image/.test(chairliftBodyText), "/docs/tools/chairlift must describe Restart to finish as a possible Overview headline for a staged image (ChairLift v0.21.0 update_header.go).");
 assert(!/Restart to finish[^.]*(as its main action|button)/.test(chairliftText) && !chairlift.includes("<strong>Restart to finish</strong>"), "/docs/tools/chairlift must give Restart to finish as the Overview headline, not as a button: ChairLift never restarts the computer (owner review of frostyard-org#107; ChairLift v0.16.0 overview.go).");
@@ -1148,12 +1148,12 @@ assert(chairliftText.includes("The feature toast says activation did not finish"
 assert(chairliftText.includes("do not turn off or unplug the computer during the update, and keep the power connected") && !chairliftText.includes("do not unplug the device"), "/docs/tools/chairlift must give the firmware dialog's warning about the computer, not the device (owner review of frostyard-org#107; ChairLift v0.16.0 pageview.go).");
 assert(chairliftText.includes("It sends nothing, and says why, for example when reporting is off"), "/docs/tools/chairlift must not give the cases where --send-pending-reports sends nothing as a complete list (owner review of frostyard-org#107; ChairLift v0.16.0 internal/reporting/cli.go).");
 assert(chairliftBodyText.includes("needs GTK 4.14 or later and Pango") && !/GTK\s*3/.test(chairliftBodyText), "/docs/tools/chairlift must give the current GTK and Pango runtime requirements.");
-assert(chairliftBodyText.includes("Snow updates its system image through bootc") && chairliftBodyText.includes("In v0.21.0 the card uses /usr/libexec/bootc-update-stage") && /The unreleased app uses Snow[’']s SystemImage service/.test(chairliftBodyText) && !/native A\/B|snosi-sysupdate-stage/.test(chairliftBodyText), "/docs/tools/chairlift must describe bootc-only staging and distinguish the released helper from the unreleased Snow service.");
+assert(chairliftBodyText.includes("Snow updates its system image through bootc") && chairliftBodyText.includes("ChairLift v0.21.0 uses /usr/libexec/bootc-update-stage") && /From v0\.22\.0, Snow Manager uses Snow[’']s SystemImage service/.test(chairliftBodyText) && !/native A\/B|snosi-sysupdate-stage/.test(chairliftBodyText), "/docs/tools/chairlift must describe bootc-only staging and distinguish the v0.21.0 helper from SystemImage staging in v0.22.0.");
 assert(chairliftText.includes("In a live run that succeeds, each feature that updated leaves the update list") && chairliftText.includes("A dry run keeps the list as it was"), "/docs/tools/chairlift must distinguish a successful live update from a preview (cross-review of frostyard-org#118; ChairLift internal/views/features.go).");
 assert(chairliftText.includes("GNOME System Monitor, then KDE System Monitor by default") && chairliftText.includes("It starts the first installed app visible in the desktop menu") && chairliftText.includes("Set health_group.app_id to one desktop ID or an ordered list") && chairliftText.includes("With no matching app, the button does not show"), "/docs/tools/chairlift must give the monitor order, desktop-menu lookup, custom override, and hidden-button fallback.");
 assert(chairliftBodyText.includes("The package depends on pkexec and frostyard-updex 2.6.1 or later") && chairliftBodyText.includes("no longer builds RPM or APK packages"), "/docs/tools/chairlift must give the current package format and dependencies.");
 assert(chairliftText.includes("From v0.17.1, the Flatpak card no longer offers an update"), "/docs/tools/chairlift must name the historical OCI Flatpak fix.");
-assert(chairliftText.includes("Snow, Snowfield, and Sundog install ChairLift") && chairliftText.includes("Floe does not"), "/docs/tools/chairlift must name the images that have ChairLift.");
+assert(chairliftText.includes("Snow, Snowfield, and Sundog install the frostyard-chairlift package") && chairliftText.includes("Floe does not"), "/docs/tools/chairlift must name the images that include frostyard-chairlift.");
 assert(chairlift.includes('data-code="chairlift --dry-run"'), "/docs/tools/chairlift must give the dry-run command.");
 assert(chairlift.includes('data-code="chairlift --first-run --dry-run"'), "/docs/tools/chairlift must give the first-run dry-run command.");
 assert(chairlift.includes('data-code="chairlift-first-run --mark-done"'), "/docs/tools/chairlift must give the mark-done command.");
@@ -1164,7 +1164,8 @@ assert(chairliftText.includes("Before v0.13.0"), "/docs/tools/chairlift must say
 assert(chairliftText.includes("the system installation could not be checked") && chairliftText.includes("Could not check for updates"), "/docs/tools/chairlift must describe per-installation Flatpak failures.");
 assert(chairlift.includes("https://github.com/frostyard/chairlift/blob/7aada596112fb0ed833a5ed99b7c62c5f4411b4c/docs/adr/0014-first-run-mode.md"), "/docs/tools/chairlift must link the first-run ADR at the v0.13.0 commit.");
 assert(chairliftText.includes("/etc/chairlift/config.yml"), "/docs/tools/chairlift must name the administrator config file.");
-assert(chairliftText.includes("Trust is per user and needs no password"), "/docs/tools/chairlift must state that tap trust needs no password.");
+assert(chairliftText.includes("Trust is per user and needs no password"), "/docs/tools/chairlift must state that Homebrew trust needs no password.");
+assert(chairliftBodyText.includes("Trust nsl") && chairliftBodyText.includes("Trust 2 packages") && chairliftBodyText.includes("trusts only the listed packages, not the whole tap") && /In ChairLift v0\.21\.0, the button says Trust tap\s+instead/.test(chairliftBodyText), "/docs/tools/chairlift must distinguish the v0.22.0 per-package trust labels from the v0.21.0 Trust tap label.");
 assert(chairliftText.includes("frostyard-chairlift-system-integration"), "/docs/tools/chairlift must warn about the system-integration package.");
 assert(chairlift.includes('href="/docs/tools/updex/"'), "/docs/tools/chairlift must link the Updex page.");
 assert(chairlift.includes('href="/docs/sysexts/manage/"'), "/docs/tools/chairlift must link the manage page.");
@@ -1869,12 +1870,13 @@ assert(privacyText.includes("When crash reports start, a crash report will name 
 // times, kept tag values, counts after deletion and KV totals are stated.
 assert(!privacyText.includes("no released Frostyard software sends reports"), "/privacy/problem-reports/ must not say that no software sends reports (ChairLift v0.15.0, snosi#1227: reporting is released).");
 assert(privacyText.includes("list shows the 50 newest reports it sent") && !privacyText.includes("list shows each report"), "/privacy/problem-reports/ must say that the Sent reports list shows only the 50 newest reports (cross-review of frostyard-org#77: pageview.MaxSentRows = 50).");
-assert(privacyText.includes("ChairLift keeps the report_id of up to 500 sent reports") && !privacyText.includes("reports from the last 90 days"), "/privacy/problem-reports/ must say that ChairLift keeps up to 500 report_ids, with no rolling 90-day claim: its log trims 90 days before the newest entry, not before today (ChairLift reporting.MaxEntries, State.trim; re-review 1 of frostyard-org#77).");
+assert(privacyText.includes("Snow Manager keeps the report_id of up to 500 sent reports") && !privacyText.includes("reports from the last 90 days"), "/privacy/problem-reports/ must say that Snow Manager keeps up to 500 report IDs, with no rolling 90-day claim: its log trims 90 days before the newest entry, not before today (reporting.MaxEntries, State.trim).");
 assert(privacyText.includes("A send run that posts at least 1 report and does not stop early drops the entries older than 90 days") && privacyText.includes("A run that starts after reporting is turned off drops nothing. Only a run already in progress can still finish its cleanup") && !privacyText.includes("After reporting is turned off, no run drops entries") && !privacyText.includes("until the next complete run") && !privacyText.includes("after each send, Floe drops"), "/privacy/problem-reports/ must not promise a Floe sent.jsonl retention that the code does not keep: only a send run that posts at least 1 report and finishes drops entries older than 90 days, and a run that starts after reporting is off drops nothing, while a run in progress can still finish its cleanup (owner re-check of frostyard-org#77; re-review 4).");
 assert(!privacyText.includes("come with a future release"), "/privacy/problem-reports/ must not call the controls future (ChairLift v0.15.0, snosi#1227: reporting is released).");
 assert(privacy.includes("https://github.com/frostyard/snosi/blob/main/docs/adr/0030-floe-sends-problem-reports-with-admin-consent.md"), "/privacy/problem-reports/ must link snosi ADR-0030 (snosi#1227: Floe sends reports).");
 for (const sentence of [
-  "ChairLift shows you the exact report before it sends it",
+  "desktop reporting is available from ChairLift v0.15.0. The app is called Snow Manager from v0.22.0.",
+  "Snow Manager shows you the exact report before it sends it",
   "it sends without asking",
   "Counts are approximate",
   "a crash of a Flatpak app stays on your computer",

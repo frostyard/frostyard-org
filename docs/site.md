@@ -42,7 +42,7 @@ redirect in `astro.config.mjs`.
 | `src/pages/floe.astro` | `/floe/` | The headless server image. |
 | `src/pages/install.astro` | `/install/` | The bootc-first Firn installation path. |
 | `src/pages/why-atomic.astro` | `/why-atomic/` | The atomic model and supported workload boundaries. |
-| `src/pages/tools.astro` | `/tools/` | The dedicated Firn, Updex, and ChairLift page. |
+| `src/pages/tools.astro` | `/tools/` | The dedicated Firn, Updex, and Snow Manager page. |
 | `src/pages/stats.astro` | `/stats/` | The weekly problem report counts. |
 | `src/pages/frostmail.astro` | `/frostmail/` | Frostmail's home page for its Google OAuth consent screen: what the app does, where it runs, how to get it, and the privacy link. `public/_redirects` also serves it at `/frostmail`. |
 | `src/pages/privacy/index.astro` | `/privacy/` | The privacy policy of the site and of Frostmail's Google user data, with the Limited Use statement. `public/_redirects` also serves it at `/privacy`, the URL that Google's branding check fetches. |
@@ -89,7 +89,7 @@ redirect in `astro.config.mjs`.
 | `src/content/docs/docs/tools/apt-repository.md` | `/docs/tools/apt-repository/` | The Frostyard APT repository, which feeds Frostyard image builds, and its unsupported use on plain Debian 13 hosts: add it, install, update, roll back, and remove. |
 | `src/content/docs/docs/tools/nsl.md` | `/docs/tools/nsl/` | nsl: host checks, install, machines, and removal. |
 | `src/content/docs/docs/tools/igloo.md` | `/docs/tools/igloo/` | The Igloo terminal: install, use, and update. |
-| `src/content/docs/docs/tools/chairlift.md` | `/docs/tools/chairlift/` | ChairLift: the pages, everyday tasks, and install. |
+| `src/content/docs/docs/tools/chairlift.md` | `/docs/tools/chairlift/` | Snow Manager: the pages, everyday tasks, and install. |
 | `src/content/docs/docs/tools/intuneme.md` | `/docs/tools/intuneme/` | intuneme: install, enrollment, daily use, upgrade, and removal. |
 | `src/content/docs/docs/apps/frostmail.md` | `/docs/apps/frostmail/` | Frostmail: where it runs, what works now, its limits, and deep links to its docs. |
 | `src/content/docs/docs/tools/clix.md` | `/docs/tools/clix/` | clix: add or upgrade the Go CLI scaffolding module. |

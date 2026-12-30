@@ -110,7 +110,7 @@ apt list '?origin(Frostyard)'
 
 Frostyard tools carry the `frostyard-` prefix, for example `frostyard-updex`
 ([Updex](/docs/tools/updex/)) and `frostyard-chairlift`
-([ChairLift](/docs/tools/chairlift/)). The binary keeps the bare name. The
+([Snow Manager (ChairLift)](/docs/tools/chairlift/)). The binary keeps the bare name. The
 repository also carries other applications. The Frostyard builds of `bootc`,
 `libostree-1-1`, and the `incus` packages are in `image`, not in `main`. See
 [The `image` component](#the-image-component).
@@ -216,7 +216,7 @@ file from an earlier version of this page, remove it too:
 ## See also
 
 - [Updex](/docs/tools/updex/)
-- [ChairLift](/docs/tools/chairlift/)
+- [Snow Manager](/docs/tools/chairlift/)
 - [Install and update an image](/docs/images/install-update/)
 
 ## Sources
