@@ -56,12 +56,20 @@ has the download, check, and unpack commands.
 
 ## Create your first machine
 
-Choose a free name first. Names start with a lowercase letter, use lowercase
-letters, digits or interior hyphens, and are at most 24 characters. The
-examples use `debian`; if that name is taken, choose another free name and
-replace `debian` in the examples.
+Run `nsl list` to see which names are taken:
 
-Create a Debian 13 machine:
+```bash
+nsl list
+```
+
+On a fresh setup, it prints `No nsl VM yet`.
+
+Choose a name of 1 to 24 ASCII characters. Start with a letter from `a` to `z`.
+After that, use lowercase letters, digits, or hyphens. Consecutive hyphens are
+fine inside the name, but a hyphen cannot come last.
+
+Create a Debian 13 machine. If `debian` is taken, pick a free name and replace
+`debian` in the examples:
 
 ```bash
 nsl create debian --distro debian:13
@@ -69,8 +77,16 @@ nsl create debian --distro debian:13
 
 nsl downloads the signed image catalogue, checks that both images came from the
 Frostyard publishing workflow, and caches them. It starts the shared VM and
-creates the machine. The first machine becomes the default, and the command
-ends with `Created debian from BUILD_ID`.
+creates the machine. The command ends with `Created NAME from BUILD_ID`, where
+`NAME` is the name you chose.
+
+In nsl v0.16.0, creating a machine with a name already in use exits with
+status 1 and prints `nsl: NAME exists or its removal is incomplete; see nsl list`,
+leaving the existing machine usable.
+
+The first machine you create becomes the default. Later creates keep the
+current default unless you add `--default` to make the new machine the default.
+`nsl list` marks the default machine with `*` under `DEFAULT`.
 
 For another distro, change the `--distro` selector. Run `nsl images` to see
 what the current catalogue offers. The
@@ -129,9 +145,7 @@ explains the parts.
 | Grow the VM's data disk | `nsl resize --disk GiB` | [Grow the data disk](https://frostyard.github.io/nsl/guides/storage/#grow-the-data-disk) |
 | Run untrusted software in a VM of its own | `nsl create NAME --distro DISTRO:RELEASE --isolated` | [Isolated machines](https://frostyard.github.io/nsl/guides/isolated/) |
 
-A name starts with a lowercase letter, then lowercase letters, digits, or
-hyphens, up to 24 characters. It cannot end with a hyphen. Put flags after the
-name.
+Put flags after the machine name.
 
 Install software with the machine's own package manager: `apt-get`, `dnf`,
 `pacman`, or `zypper`. A newer machine image changes only machines you create
@@ -280,6 +294,8 @@ To learn why nsl keeps them local, read
 
 Reviewed 2026-11-28. Shutdown scope rechecked 2026-12-29.
 
+- Name and default behavior checked with [nsl v0.16.0](https://github.com/frostyard/nsl/releases/tag/v0.16.0). See [name validation](https://github.com/frostyard/nsl/blob/cd54a8ea193786e26c043121e1ff2f3e48439593/internal/protocol/protocol.go#L32-L45), [duplicate-name check](https://github.com/frostyard/nsl/blob/cd54a8ea193786e26c043121e1ff2f3e48439593/machines.go#L295-L304), [`--default` registration](https://github.com/frostyard/nsl/blob/cd54a8ea193786e26c043121e1ff2f3e48439593/machines.go#L190-L199), and [default selection](https://github.com/frostyard/nsl/blob/cd54a8ea193786e26c043121e1ff2f3e48439593/machines.go#L335-L342).
+- `nsl list` output: [no VM yet](https://github.com/frostyard/nsl/blob/cd54a8ea193786e26c043121e1ff2f3e48439593/storage.go#L346-L354) and [default marker](https://github.com/frostyard/nsl/blob/cd54a8ea193786e26c043121e1ff2f3e48439593/machines.go#L520-L534).
 - `nsl shutdown` stops both tiers: [`shutdown` in `vm.go`](https://github.com/frostyard/nsl/blob/cd54a8ea193786e26c043121e1ff2f3e48439593/vm.go#L674-L693) and [`allVMs` in `state.go`](https://github.com/frostyard/nsl/blob/cd54a8ea193786e26c043121e1ff2f3e48439593/state.go#L204-L230).
 
 - nsl stable release [v0.14.0](https://github.com/frostyard/nsl/releases/tag/v0.14.0) (2026-11-28), commit [`da1013df9a076eb1bd1745633e48ca6f7e639734`](https://github.com/frostyard/nsl/tree/da1013df9a076eb1bd1745633e48ca6f7e639734). The Frostyard tap's [`Casks/nsl.rb`](https://github.com/frostyard/homebrew-tap/blob/d60c29a3dff4aefab76e0d98746c2484b5af7f44/Casks/nsl.rb) is at 0.14.0 ([homebrew-tap#60](https://github.com/frostyard/homebrew-tap/pull/60)).
