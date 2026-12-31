@@ -804,6 +804,10 @@ assertCites("/docs/images/install-update", guide, "https://github.com/frostyard/
 for (const href of ["/docs/", "/docs/images/snow/", "/docs/images/snowfield/", "/docs/images/sundog/", "/docs/images/floe/", "/install"]) {
   assert(guide.includes(`href="${href}"`), `/docs/images/install-update must link ${href}.`);
 }
+const firnInstallSteps = [...sectionHtml(guide, "install-with-firn").matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)]
+  .map(([, item]) => textOf(item));
+const firnWifiConsoleStep = firnInstallSteps.find((item) => item.includes("Ctrl+Alt+F2 to open a local text console"));
+assert(firnWifiConsoleStep?.includes("English (US) until firn-wifi loads your chosen layout"), "/docs/images/install-update must warn in the Wi-Fi console step that the keyboard is English (US) until firn-wifi loads the chosen layout.");
 assert(guide.includes("F37282A35CB6BDFEBFC8FE775A2EAC5C8216FD68"), "/docs/images/install-update must give the signing-key fingerprint.");
 assert(guideText.includes("sudo systemctl start bootc-update-stage.service"), "/docs/images/install-update must give the manual update command.");
 assert(guideText.includes("sudo bootc rollback") && guideText.includes("published image equals the rollback deployment"), "/docs/images/install-update must cover rollback and the rollback hold.");

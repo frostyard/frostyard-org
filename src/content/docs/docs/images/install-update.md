@@ -173,6 +173,9 @@ Firn runs on the local display. The terminal wizard also runs on the serial
 console (`ttyS0`), so you can install a headless machine over serial. Run only
 one installation at a time.
 
+On **Welcome**, choose your
+[keyboard layout for sign-in](/docs/tools/firn/#choose-a-keyboard-layout).
+
 The installer downloads the system image. Plug in an Ethernet cable with
 internet access, or connect to Wi-Fi before you continue.
 
@@ -180,12 +183,27 @@ On the graphical installer's **Welcome** page, Firn checks the connection.
 If you're offline, it checks again on its own. Select **Check again** to retry
 now. This does not check whether the image you choose can be downloaded.
 
-If you need Wi-Fi and are using the live installer on the local display:
+To join Wi-Fi in the local terminal installer, choose your keyboard layout
+on **Welcome**. If you see a **Network** step, choose **Open Wi-Fi**. Select
+your network and use the layout you chose if asked for a password. Quit the
+Wi-Fi tool to return to the installer.
 
-1. Press **Ctrl+Alt+F2** to open a text console. Log in as `root`.
-2. Run `nmtui`. Choose **Activate a connection** and select your Wi-Fi network.
-   The Wi-Fi console uses English (US). Enter the network password if prompted.
-3. Once connected, quit `nmtui` and run `chvt 1` to return to the installer.
+In the graphical installer, choose your keyboard layout on **Welcome**.
+Use the steps below to run the `firn-wifi` command shown there. On older
+media without **Open Wi-Fi** or a `firn-wifi` command, use `nmtui` instead.
+
+1. Press **Ctrl+Alt+F2** to open a local text console. Log in as `root`.
+   The text console uses English (US) until `firn-wifi` loads your chosen layout.
+2. If **Welcome** showed a `firn-wifi` command, run it as shown. Select your
+   network and use your chosen layout if asked for a password. If the layout
+   does not load, retry or plug in Ethernet.
+
+   On older media, run `nmtui`. Choose **Activate a connection** and select
+   your network. Use English (US) if asked for a password.
+3. Once connected, quit the Wi-Fi tool and run `chvt 1` to return to the installer.
+
+The Wi-Fi helper on `snosi-installer_20261230173602` supports English (US),
+English (UK), German, German (no dead keys), and French.
 
 The serial console on this ISO runs the installer and does not offer a shell.
 
@@ -195,8 +213,7 @@ Once you are connected, install with Firn:
 2. Pick the target disk. Firn lists each disk by path, model, serial, size,
    and transport. It refuses the installer drive, mounted or ambiguous disks,
    and disks too small for the image.
-3. Pick the filesystem. Set the hostname, locale, time zone, and
-   [keyboard layout for sign-in](/docs/tools/firn/#choose-a-keyboard-layout).
+3. Pick the filesystem. Set the hostname, locale, and time zone.
    On the graphical installer's **Region** page, type a city name in
    **Time zone** and pick a match.
 4. Choose your encryption and Secure Boot settings. If the graphical installer
@@ -598,7 +615,8 @@ Reviewed 2026-10-27 against snosi commit
 
 For the current installer:
 
-- [Published ISO build](https://github.com/frostyard/snosi/actions/runs/52774511528): [Firn v0.15.0 packages](https://github.com/frostyard/snosi/blob/3224baaf207044759e6fe37e7f1f2d1bf60edb5c/shared/firn-installer/mkosi.conf#L209-L219), [shared image picker](https://github.com/frostyard/snosi/blob/3224baaf207044759e6fe37e7f1f2d1bf60edb5c/shared/firn-installer/catalog.json), [default boot entry](https://github.com/frostyard/snosi/blob/3224baaf207044759e6fe37e7f1f2d1bf60edb5c/shared/firn-installer/tools/build-iso.sh#L215-L228).
+- [ISO build `snosi-installer_20261230173602`](https://github.com/frostyard/snosi/actions/runs/52803892943): [Firn v0.15.1 packages](https://github.com/frostyard/snosi/blob/e3f1a3a6f6340e57eb8199aebb064bb73b16f9d9/shared/firn-installer/mkosi.conf#L209-L219), [shared image picker](https://github.com/frostyard/snosi/blob/e3f1a3a6f6340e57eb8199aebb064bb73b16f9d9/shared/firn-installer/catalog.json), [default boot entry](https://github.com/frostyard/snosi/blob/e3f1a3a6f6340e57eb8199aebb064bb73b16f9d9/shared/firn-installer/tools/build-iso.sh#L215-L228).
+- Wi-Fi on this build: [Firn after booting from USB](https://github.com/frostyard/snosi/blob/e3f1a3a6f6340e57eb8199aebb064bb73b16f9d9/docs/installing.md#install-with-firn) and [the helper's accepted layouts](https://github.com/frostyard/snosi/blob/e3f1a3a6f6340e57eb8199aebb064bb73b16f9d9/shared/firn-installer/tree/usr/bin/firn-wifi#L7-L10).
 - [Graphical installer and recovery-key checks](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/graphical-installer.md#confirm-and-finish)
 - [Encryption choices](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/gui/internal/installer/pages.go#L462-L484)
 - [Key formats and console prompt](https://github.com/frostyard/firn/blob/e44fc9798d6164d51528d2cb3ab7324e4b488b11/site/content/guides/disks-and-encryption.md#keep-the-recovery-material)
