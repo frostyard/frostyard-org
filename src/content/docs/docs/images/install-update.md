@@ -348,7 +348,7 @@ Every image runs `bootc-update-stage.timer`. It fires every hour, with a random
 delay of up to 15 minutes. A run that the machine missed while it was off
 starts at the next boot. Each run does this:
 
-1. Prunes the Podman transfer cache, then pulls the image the machine follows.
+1. Checks the image the machine follows and downloads it as needed.
 2. Stops if the pulled image is already running or already staged.
 3. Stops if the pulled image is the one you rolled back from. See
    [Roll back](#roll-back).
@@ -389,11 +389,10 @@ installed. The `Last check:` line is one of:
 `--pkg-diff` lists the Debian package changes between the running and the
 staged image. `--check` also queries the registry and compares versions.
 
-You get the same news in two other places:
+You may also see these messages:
 
 - On a login to a headless machine, the message of the day says
-  `A system update is staged` and names the digest, or says the last check
-  failed.
+  that an update was staged or warns that the last check failed.
 - On a desktop, a notification titled `System update ready` appears once for
   each staged update.
 
@@ -421,8 +420,8 @@ The first command returns when the pull and the staging are done. The second
 shows `update to <version> staged` and a `Staged:` line. If it shows
 `up to date`, there is nothing new.
 
-Do not run `bootc upgrade` by hand. It does not pull a new image: it only
-stages what is already in local storage, and it skips the update status record.
+Do not run `bootc upgrade` by hand. Use the stager to check for and stage
+updates.
 
 Then apply the update:
 
@@ -448,8 +447,7 @@ versions, so a rollback keeps what you wrote after the update.
 
 The updater does not stage the version you rolled back from again. The next
 hourly run records `published image equals the rollback deployment` in
-`snosi-update-status`. A headless login says an update is available but not
-applied. The updater stages the next published image as usual.
+`snosi-update-status`. The updater stages the next published image as usual.
 
 `bootc rollback` does not change your system extensions. They stay in `/var`
 and merge again on the older image. `bootc rollback` creates no extension
@@ -564,11 +562,46 @@ See [account password recovery](/docs/tools/firn/#account-password-refused-after
 | --- | --- | --- |
 | `bootc status --format json \| jq .spec.image` prints `null` | The host is not managed by bootc. It is an old nbc or native A/B install. | See [Move from an nbc or A/B install](#move-from-an-nbc-or-ab-install). |
 | The fingerprint, the signature, or the checksum fails | The download is damaged or is not the published one | Stop. Do not write the ISO. Download the files again. |
-| `snosi-update-status` shows `Last check: FAILED` | `journalctl -u bootc-update-stage.service` | Check the network and the free space in `/var`, then [update by hand](#update-now-by-hand). |
+| `snosi-update-status` shows `Last check: FAILED` | `journalctl -u bootc-update-stage.service` | Check the network and free space in `/var`, then [update by hand](#update-now-by-hand). If updates keep failing after a download was cut off, see [Recover after an interrupted update download](#recover-after-an-interrupted-update-download). |
 | Staging fails for lack of space | Free space in `/var` against the image size | Free space or grow the disk. Keep about twice the image size free. |
 | No update is staged | `systemctl list-timers bootc-update-stage.timer` | Wait for the next hourly run, or [update by hand](#update-now-by-hand). |
 | `snosi-update-status` shows `published image equals the rollback deployment` | You rolled back, and no newer image is published | Nothing to fix. The updater waits for the next published image. |
 | Startup stops at `Security Violation` after you missed the key menu | Secure Boot is on and the key was not enrolled | [Recover from a missed MOK enrollment](#recover-from-a-missed-mok-enrollment). |
+
+### Recover after an interrupted update download
+
+A cut-off download can damage the Podman storage that older Snow systems use
+for updates. Later update attempts can keep failing. `sudo snosi-update-status`
+shows `Last check: FAILED`. On a headless system, the login message can show
+`WARNING: the last OS update check FAILED`.
+
+Check the update journal:
+
+```bash
+sudo journalctl -u bootc-update-stage.service
+```
+
+Look for repeated Podman errors about image storage during the download. A
+failed check by itself does not mean you need this repair.
+
+The repair checks the same Podman storage used by containers you run as root.
+It can remove damaged images that no container uses. It leaves containers and
+the images they use in place. Do not add `--force`.
+
+```bash
+sudo podman system check --repair
+```
+
+Run the next command even if the repair reports errors. The update can still
+stage when a container keeps the repair from removing a damaged image.
+
+```bash
+sudo systemctl start bootc-update-stage.service
+sudo snosi-update-status
+```
+
+Look for a `Staged:` line ending in `reboot to apply`. Restart to apply the
+update.
 
 ## See also
 
@@ -612,6 +645,11 @@ Reviewed 2026-10-27 against snosi commit
 - [snosi `docs/design/sysexts.md`](https://github.com/frostyard/snosi/blob/b2858ca0222814c395cf8248db98f3e096d57dc9/docs/design/sysexts.md)
 - [Updex ADR-0016](https://github.com/frostyard/updex/blob/ce3900e5f2eded725ddc5afd8b532992e573200e/docs/adr/0016-automatic-sysext-updates-apply-at-next-boot.md)
 - [Murbella's review: extensions after `bootc rollback` (frostyard-org#27)](https://github.com/frostyard/frostyard-org/pull/27#pullrequestreview-5630385504)
+
+For interrupted update downloads:
+
+- [snosi #1632: failure after a cut-off download and the repair commands](https://github.com/frostyard/snosi/pull/1632)
+- [Podman repair options](https://github.com/containers/podman/blob/v5.4.2/docs/source/markdown/podman-system-check.1.md)
 
 For the current installer:
 
