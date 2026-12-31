@@ -35,6 +35,7 @@ Download the signing key:
 
 ```bash
 sudo curl -fsSL -o /etc/apt/keyrings/frostyard.gpg https://repository.frostyard.org/debian/frostyard.gpg
+sudo chmod 0644 /etc/apt/keyrings/frostyard.gpg
 ```
 
 Check the key:
