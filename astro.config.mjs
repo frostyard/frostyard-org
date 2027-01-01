@@ -73,6 +73,7 @@ export default defineConfig({
           label: "Apps",
           items: [
             { label: "Frostmail", slug: "docs/apps/frostmail" },
+            { label: "Lodge", link: "/lodge/" },
           ],
         },
         {

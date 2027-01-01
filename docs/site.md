@@ -38,7 +38,8 @@ redirect in `astro.config.mjs`.
 | `src/pages/snow.astro` | `/snow/` | The general-purpose GNOME desktop. |
 | `src/pages/snowfield.astro` | `/snowfield/` | The GNOME desktop for Microsoft Surface. |
 | `src/pages/sundog.astro` | `/sundog/` | The bootc-only KDE Plasma desktop. |
-| `src/pages/retired.astro` | `/retired/` | Notice for retired apps and server add-ons. |
+| `src/pages/lodge.astro` | `/lodge/` | Lodge for Linux terminal setups: who it is for and how to get the command or window. |
+| `src/pages/retired.astro` | `/retired/` | Notice for retired apps and server add-ons, including the old Lodge web shell. The old Lodge guide and system extension URLs still redirect here. |
 | `src/pages/floe.astro` | `/floe/` | The headless server image. |
 | `src/pages/install.astro` | `/install/` | The bootc-first Firn installation path. |
 | `src/pages/why-atomic.astro` | `/why-atomic/` | The atomic model and supported workload boundaries. |

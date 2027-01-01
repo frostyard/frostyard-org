@@ -319,14 +319,30 @@ for (const route of retiredRoutes) {
 }
 const retiredPage = await readRoute("/retired");
 const retiredText = textOf(retiredPage);
-const retirementNotice = retiredText.match(/Lodge,[^.]* are retired\./)?.[0] ?? "";
-for (const name of ["Lodge", "Porter", "Frostmarks", "Hearth", "Frostnotes", "Frostread", "Frostmail server add-on"]) {
+const retirementNotice = retiredText.match(/\bThe old Lodge web shell,[^.]* are retired\./)?.[0] ?? "";
+for (const name of ["The old Lodge web shell", "Porter", "Frostmarks", "Hearth", "Frostnotes", "Frostread", "Frostmail server add-on"]) {
   assert(retirementNotice.includes(name), `/retired/ must name ${name} as retired.`);
 }
+assert(/<a href="\/lodge\/">Lodge for your terminal setup<\/a>/.test(retiredPage) &&
+  retiredText.includes("It is a separate project, not the web shell."),
+  "/retired/ must distinguish the current Lodge and link to it.");
 assert(!/<time\b|\b\d{4}-\d{2}-\d{2}\b/.test(retiredPage), "/retired/ must not announce a retirement date.");
-assert(hasAnchorHref(retiredPage, "/frostmail/") && retiredText.includes("without Lodge"), "/retired/ must link Frostmail and explain that the local app does not need Lodge.");
+assert(hasAnchorHref(retiredPage, "/frostmail/") && retiredText.includes("without the old Lodge web shell"), "/retired/ must link Frostmail and explain that the local app does not need the old Lodge web shell.");
 assert(retiredText.includes("plain Markdown") && retiredText.includes("Obsidian") && retiredText.includes("any text editor"), "/retired/ must explain how to open saved notes.");
 assert(hasAnchorHref(retiredPage, "https://github.com/frostyard/frostnotes/releases"), "/retired/ must retain the historic Frostnotes releases link.");
+
+const lodgePage = await readRoute("/lodge");
+assert(/<h1[^>]*>Lodge<\/h1>/.test(lodgePage) && hasAnchorHref(lodgePage, "/retired/"),
+  "/lodge/ must name Lodge and link to the retirement notice for the old web shell.");
+const lodgeInstall = textOf(sectionHtml(lodgePage, "get-lodge"));
+assert(/brew install --cask frostyard\/tap\/lodge.*On Snow, use the command line above\. APT can’t install the Lodge window on Snow\..*On a regular Debian trixie \(amd64\) install,.*apt update apt install frostyard-lodge-window/.test(lodgeInstall),
+  "/lodge/ must point Snow readers to the CLI and limit the APT steps to regular Debian trixie on amd64.");
+const docsHome = await readRoute("/docs");
+const docsSidebar = docsHome.match(/<nav\b[^>]*\baria-label="Main"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
+const docsMain = docsHome.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
+assert(hasAnchorHref(docsSidebar, "/lodge/"), "/docs/ sidebar must link to Lodge.");
+assert(hasAnchorHref(docsMain, "/lodge/"), "/docs/ content must link to Lodge.");
+
 assert(/^\/docs\/sysexts\/readd\/?\s+\/docs\/sysexts\/manage\/\s+301$/m.test(redirects), "/docs/sysexts/readd must redirect permanently to /docs/sysexts/manage/.");
 
 // Google's OAuth branding check for Frostmail fetches the home page and the
@@ -364,7 +380,7 @@ assert(sitePrivacyText.includes("In v0.14.0, Frostmail's daemon, maild, connects
   hasAnchorHref(sitePrivacy, "#frostmail-lodge"), "/privacy must describe the v0.14.0 connection and link to the older Lodge disclosure.");
 const lodgePrivacy = textOf(sitePrivacy.match(/<h3 id="frostmail-lodge"[^>]*>([\s\S]*?)(?=<h[23]\b)/)?.[1] ?? "").replace(/ ([.,])/g, "$1");
 for (const fact of [
-  "Lodge and the Frostmail server add-on are retired.",
+  "The old Lodge web shell and the Frostmail server add-on are retired.",
   "Frostmail v0.14.0 cannot connect to a Lodge host and does not move or delete the data on it.",
   "covers existing Lodge setups with Frostmail releases that offer Lodge mode, including v0.13.0",
   "keeps mail, contacts, calendars, and tasks in /var/lib/frostmail and its cache in /var/cache/frostmail",
@@ -992,7 +1008,7 @@ assert(lightHtml.frostmail.bodyText.replace(/ \./g, ".").includes("This release 
 assertSections("/docs/apps/frostmail", lightHtml.frostmail.html, ["limits"]);
 const mailLimits = textOf(lightHtml.frostmail.bodyHtml.split('<h2 id="limits"')[1].split('<h2')[0]);
 assert(mailLimits.includes("Back up ~/.var/app/org.frostyard.Frostmail/ before you install a newer Flatpak.") && mailLimits.includes("An older maild refuses to open a database with a newer schema."), "/docs/apps/frostmail Limits must advise a backup before upgrading the Flatpak and explain why.");
-assert(mailLimits.includes("Frostmail v0.14.0 no longer connects to Lodge.") && mailLimits.includes("move the app.json file named in the warning aside") && mailLimits.includes("This does not copy mail or settings from Lodge."), "/docs/apps/frostmail Limits must explain how to opt into local mail without copying the old Lodge store.");
+assert(mailLimits.includes("Frostmail v0.14.0 no longer connects to the old Lodge web shell.") && mailLimits.includes("move the app.json file named in the warning aside") && mailLimits.includes("This does not copy mail or settings from Lodge."), "/docs/apps/frostmail Limits must explain how to opt into local mail without copying the old Lodge store.");
 assert(lightHtml.frostmail.bodyText.includes("MyGo client was removed in v0.11.0"), "/docs/apps/frostmail must describe the removal of MyGo.");
 assert(!/\bWindows\b|frostyard-maild|nsgo-build-windows|id="server-package"/i.test(lightHtml.frostmail.bodyHtml), "/docs/apps/frostmail must not list retired Windows or server builds.");
 assert(lightHtml.frostmail.bodyHtml.includes('href="https://github.com/frostyard/frostmail/releases"'), "/docs/apps/frostmail must link the canonical release history.");

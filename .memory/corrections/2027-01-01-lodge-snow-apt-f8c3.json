@@ -1,0 +1,7 @@
+{
+  "date": "2027-01-01",
+  "scope": "Lodge install page",
+  "correction": "Do not offer the Lodge window through APT on Snow. State the Snow limit before the APT commands and point Snow readers to the command-line install instead.",
+  "evidence": "Ticket 1250 VM review: frostyard-lodge-window failed to install on Snow because dpkg state was read-only; the Lodge Homebrew cask installed.",
+  "promoted_to": ""
+}
