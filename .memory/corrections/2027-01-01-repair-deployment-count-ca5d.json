@@ -1,0 +1,7 @@
+{
+  "date": "2027-01-01",
+  "scope": "Snow boot menu recovery copy block",
+  "correction": "Select the installed deployment from an unambiguous recorded boot, not from a fixed deployment count. Exercise a three-deployment second-update case and reject an unrecorded or ambiguous boot before writing.",
+  "evidence": "Pipeline 300, deep review of a192cf2: a cut during a second update can leave three deployment directories; shutdown menu cleanup does not remove the extra deployment directory.",
+  "promoted_to": ""
+}

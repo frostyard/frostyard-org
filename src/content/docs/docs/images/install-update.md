@@ -610,8 +610,10 @@ that you were using before the update. Check the build number. Do not choose by
 position alone. If you cannot tell which build it is, stop.
 
 If the old build starts and you can sign in and see your files, follow
-[Roll back](#roll-back) from that build. After the reboot, check that Snow
-starts on the old build by itself and that your files are there. If
+[Roll back](#roll-back) from that build. `Next boot: current deployment`
+is expected here because you are already running the old build. After the
+reboot, check that Snow starts on the old build by itself and that your files
+are there. If
 `snosi-update-status` reports `published image equals the rollback deployment`,
 leave the failed build alone. Do not run `bootc rollback` again to return to it.
 
@@ -638,7 +640,13 @@ repair fails.
 
 #### Start the installer and identify both drives
 
-On another computer, copy only the long code block under [Check the damage,
+Set aside a second USB drive with a GPT partition table, a FAT32 partition,
+and at least 5 GiB free on that partition. If you need to prepare it, back up
+its files and use a disk utility on another computer to create a GPT table and
+one FAT32 partition. That erases the drive you select. Check its model,
+serial and size first. Do not select the installer USB.
+
+On that computer, copy only the long code block under [Check the damage,
 save a copy, and rebuild the menu](#check-the-damage-save-a-copy-and-rebuild-the-menu).
 Save it as plain text named `snow-repair.sh` at the top of the second USB
 partition, not on the installer drive. Use Unix (LF) line endings.
@@ -648,9 +656,8 @@ On the Welcome screen, press **Ctrl+Alt+F2** and log in as `root` with no
 password. The local text console uses English (US). Leave the installer
 wizard on Welcome.
 
-Run this once before and once after inserting a second USB drive. The second
-drive must already have a GPT partition table with a FAT32 partition and at
-least 5 GiB free on that partition. Do not format it here.
+Run this once before and once after inserting the second USB drive. Do not
+format either drive from the installer.
 
 ```bash
 lsblk -o PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,FSTYPE,PARTTYPE,PARTUUID,MOUNTPOINTS
@@ -662,8 +669,8 @@ disk look for two partitions: a 2 GiB `vfat` partition with type
 `c12a7328-f81f-11d2-ba4b-00a0c93ec93b` and the Snow system partition, marked
 `btrfs`. None of these partitions should have a mount point. If the disk or USB
 is unclear, stop. Write down the `PARTUUID` of the EFI partition and the
-`PARTUUID` of the partition on the **second USB**. Do not use a label or the USB drive you
-booted from. Leave both drives connected until the repair ends.
+`PARTUUID` of the partition on the **second USB**. Do not use a label or the
+USB drive you booted from. Leave both drives connected until the repair ends.
 
 Replace `REPLACE-ME` with the **second USB** partition ID. This copies the
 script from that drive without writing to it.
@@ -693,9 +700,11 @@ other error.
 Run `bash /run/snow-repair.sh` from the same console. At its first two
 prompts, enter the partition IDs you wrote down. At the boot list, enter the
 boot ID of the last boot before the cut when you signed in and saw your
-files. The list shows dates and times in UTC with the newest boot last. If
+files. Each journal lists dates and times in UTC, newest last. If
 you cannot match a row to that boot, press Enter to stop. Enter your Snow
-account name when asked. If the script asks for a disk passphrase, stop.
+account name when asked. Snow can have more than one boot journal after the
+black-screen fault. If the same boot ID appears in more than one journal,
+the script stops instead of picking one.
 
 The script checks for a damaged `loader/entries` folder. It stops if the
 folder looks intact or if the checks do not match. It checks a full copy of
@@ -721,6 +730,8 @@ Save this code in `snow-repair.sh` as described above.
   }
   unused() { [[ -z $(lsblk -nrpo MOUNTPOINTS "$1" | tr -d '[:space:]') ]]; }
   [[ $EUID == 0 && $(hostname) == snosi-installer ]] || stop 'use the installer console'
+  sb=$(mokutil --sb-state) || stop 'cannot check Secure Boot'
+  grep -Fxq 'SecureBoot disabled' <<<"$sb" || stop 'turning off Secure Boot is not part of this repair'
   ask 'Internal EFI partition PARTUUID'; id=$REPLY
   ask 'Second USB partition PARTUUID'; usb_id=$REPLY
   esp=$(part "$id") || stop 'EFI partition ID is missing or not unique'
@@ -733,10 +744,11 @@ Save this code in `snow-repair.sh` as described above.
   mapfile -t layout < <(lsblk -nrpo PATH,TYPE "$disk" | awk '$2 == "part" {print $1}')
   [[ ${#layout[@]} == 2 && ${layout[0]} == "$esp" ]] || stop 'not the two-partition Snow layout'
   root=${layout[1]}
+  [[ $(blkid -ps TYPE -o value "$root") == btrfs ]] || stop 'need unencrypted Btrfs Snow'
   unused "$disk" && unused "$usb_disk" || stop 'a drive is in use'
   [[ $(lsblk -dnro PARTTYPE "$esp") == c12a7328-f81f-11d2-ba4b-00a0c93ec93b ]] || stop 'not an EFI System Partition'
   [[ $(blkid -ps TYPE -o value "$esp") == vfat && $(blkid -ps LABEL -o value "$esp") == EFI-SYSTEM ]] || stop 'not the Snow EFI file system'
-  [[ $(blkid -ps TYPE -o value "$usb") == vfat && $(blkid -ps VERSION -o value "$usb") == FAT32 ]] || stop 'need a FAT32 backup partition'
+  [[ $(lsblk -dnro PTTYPE "$usb_disk") == gpt && $(blkid -ps TYPE -o value "$usb") == vfat && $(blkid -ps VERSION -o value "$usb") == FAT32 ]] || stop 'need a GPT USB drive with a FAT32 backup partition'
   bytes=$(blockdev --getsize64 "$esp")
   [[ $bytes == 2147483648 && $(blockdev --getss "$esp") == 512 ]] || stop 'unexpected EFI partition size or sector size'
   volume=$(blkid -ps UUID -o value "$esp" | tr -d -)
@@ -744,15 +756,27 @@ Save this code in `snow-repair.sh` as described above.
 
   w=$(mktemp -d /run/snow-repair.XXXXXX)
   mkdir "$w"/{efi,root,usb,new}
-  crypt=
+  backup_started=0 backup_checked=0 write_started=0
   shopt -s dotglob nullglob
   cleanup() {
     result=$?
     for m in new usb root efi; do
       if mountpoint -q "$w/$m"; then umount "$w/$m" || result=1; fi
     done
-    if [[ -n $crypt ]]; then cryptsetup close "$crypt" || result=1; fi
-    if [[ $result != 0 ]]; then printf 'Stopped. Do not retry after a write. Keep the USB copy.\n' >&2; fi
+    if (( result != 0 )); then
+      if (( write_started )); then
+        printf 'The internal EFI write may be incomplete. Do not retry.\n' >&2
+      else
+        printf 'No internal EFI write was started.\n' >&2
+      fi
+      if (( backup_checked )); then
+        printf 'Keep the checked original image on the second USB.\n' >&2
+      elif (( backup_started )); then
+        printf 'The USB copy was not verified. Do not use it to restore.\n' >&2
+      else
+        printf 'No backup copy was started.\n' >&2
+      fi
+    fi
     exit "$result"
   }
   trap cleanup EXIT
@@ -781,52 +805,64 @@ Save this code in `snow-repair.sh` as described above.
     esac
   done
 
-  if [[ $(blkid -ps TYPE -o value "$root") == crypto_LUKS ]]; then
-    name=${w##*/}
-    cryptsetup open --readonly "$root" "$name" </dev/tty
-    crypt=$name
-    root=/dev/mapper/$crypt
-  fi
-  case $(blkid -ps TYPE -o value "$root") in
-    btrfs) mount -t btrfs -o ro,rescue=nologreplay,nosuid,nodev,noexec "$root" "$w/root" ;;
-    ext4) mount -t ext4 -o ro,noload,nosuid,nodev,noexec "$root" "$w/root" ;;
-    *) stop 'unsupported Snow file system' ;;
-  esac
+  mount -t btrfs -o ro,rescue=nologreplay,nosuid,nodev,noexec "$root" "$w/root"
   sys=$w/root
   if [[ -d $sys/@/state/deploy && ! -e $sys/state ]]; then sys=$sys/@; fi
   deployments=("$sys"/state/deploy/*/)
-  [[ ${#deployments[@]} == 2 ]] || stop 'expected two installed deployments'
+  [[ ${#deployments[@]} -ge 2 ]] || stop 'expected at least two installed deployments'
   log=$(realpath -e "${deployments[0]}var/log/journal")
-  [[ $log == "$sys"/* && $log == "$(realpath -e "${deployments[1]}var/log/journal")" ]]
+  [[ $log == "$sys"/* ]] || stop 'the journal is outside the Snow system'
+  for d in "${deployments[@]}"; do
+    [[ ! -L ${d%/} && $log == "$(realpath -e "${d}var/log/journal")" ]] || stop 'the deployments do not share one journal location'
+  done
+
   journals=("$log"/*/)
-  [[ ${#journals[@]} == 1 ]] || stop 'cannot identify the installed boot journal'
-  journalctl --directory="${journals[0]}" --list-boots --no-pager
+  [[ ${#journals[@]} -ge 1 ]] || stop 'no installed boot journal'
+  declare -A boots=()
+  for journal in "${journals[@]}"; do
+    [[ ! -L ${journal%/} ]] || stop 'unexpected journal link'
+    list=$(journalctl --directory="$journal" --list-boots --no-pager) || stop 'cannot read a boot journal'
+    printf '%s\n' "$list"
+    while IFS= read -r recorded; do
+      [[ $recorded =~ ^[0-9a-f]{32}$ ]] || continue
+      if [[ -v boots[$recorded] ]]; then
+        boots[$recorded]=
+      else
+        boots[$recorded]=$journal
+      fi
+    done < <(printf '%s\n' "$list" | awk '$1 ~ /^-?[0-9]+$/ {print $2}')
+  done
   ask 'Last boot ID you signed in to before the cut'; boot=$REPLY
-  [[ $boot =~ ^[0-9a-f]{32}$ ]] || stop 'no known good boot selected'
-  cmdline=$(journalctl --directory="${journals[0]}" "_BOOT_ID=$boot" _TRANSPORT=kernel \
-    --grep='^Command line:' -o cat --no-pager)
-  mapfile -t ids < <(printf '%s\n' "$cmdline" | sed -nE 's/^Command line: .*composefs=\??([0-9a-f]{128})( |$).*/\1/p')
-  [[ ${#ids[@]} == 1 ]] || stop 'cannot match that boot to a Snow deployment'
-  old=${ids[0]}
+  [[ $boot =~ ^[0-9a-f]{32}$ && -n ${boots[$boot]:-} ]] || stop 'the boot ID is missing or ambiguous in the journal'
+  cmdline=$(journalctl --directory="${boots[$boot]}" "_BOOT_ID=$boot" _TRANSPORT=kernel \
+    --grep='^Command line:' -o cat --no-pager) || stop 'cannot read the recorded boot command line'
+  [[ $cmdline == 'Command line: '* && $cmdline != *$'\n'* ]] || stop 'expected one recorded boot command line'
+  mapfile -t ids < <(printf '%s\n' "$cmdline" | awk '{for (i=3; i<=NF; i++) if ($i ~ /^composefs=/) print substr($i,11)}')
+  [[ ${#ids[@]} == 1 ]] || stop 'cannot match that boot to a single Snow deployment'
+  old=${ids[0]#\?}
+  [[ $old =~ ^[0-9a-f]{128}$ ]] || stop 'unexpected Snow deployment ID'
   deploy=$sys/state/deploy/$old
   uki=EFI/Linux/bootc/bootc_composefs-$old.efi
-  [[ -f $deploy/$old.origin && -s $w/efi/$uki ]] || stop 'deployment or startup file is missing'
+  [[ -d $deploy && ! -L $deploy && -f $deploy/$old.origin && -s $w/efi/$uki ]] || stop 'deployment or startup file is missing'
   ask 'Your Snow account name'; account=$REPLY
   [[ -n $account ]] && awk -F: -v u="$account" '$1 == u && $3 >= 1000 && $3 < 60000 {ok=1} END {exit !ok}' "$deploy/etc/passwd" || stop 'account not found in that deployment'
   objcopy -O binary -j .osrel "$w/efi/$uki" "$w/osrel.raw"
   tr -d '\000\r' <"$w/osrel.raw" >"$w/osrel"
   grep -Exq 'ID=(snow|"snow")' "$w/osrel" || stop 'the startup file is not Snow'
-  version=$(sed -nE 's/^VERSION_ID="?(13|14)"?$/\1/p' "$w/osrel")
+  version=$(sed -nE 's/^VERSION_ID="?(13)"?$/\1/p' "$w/osrel")
   build=$(sed -nE 's/^IMAGE_VERSION="?([0-9]{14})"?$/\1/p' "$w/osrel")
-  [[ $version =~ ^(13|14)$ && $build =~ ^[0-9]{14}$ ]] || stop 'not a published Snow build'
+  [[ $version == 13 && $build =~ ^[0-9]{14}$ ]] || stop 'need a published trixie Snow build'
 
   lsblk -o PATH,SIZE,MODEL,SERIAL,TRAN,PARTUUID "$disk" "$usb_disk"
   ask 'Type the second USB partition PARTUUID to save the backup there'
   [[ $REPLY == "$usb_id" && $(part "$usb_id") == "$usb" ]] || stop 'backup canceled'
   mount -t vfat -o rw,nosuid,nodev,noexec,umask=077 "$usb" "$w/usb"
+  free=$(df -B1 --output=avail "$w/usb" | awk 'NR == 2 {print $1}')
+  [[ $free =~ ^[0-9]+$ ]] && (( free >= 5 * 1024 * 1024 * 1024 )) || stop 'need at least 5 GiB free on the second USB'
   folder=$(mktemp -d "$w/usb/snow-repair.XXXXXX")
   backup=${folder##*/}
   lsblk -o PATH,SIZE,MODEL,SERIAL,TRAN,PTUUID,PARTUUID "$disk" >"$folder/target.txt"
+  backup_started=1
   dd if="$esp" of="$folder/original.img" bs=4M conv=fsync status=progress
   [[ $(stat -c %s "$folder/original.img") == "$bytes" ]]
   hash=$(sha256sum "$esp"); hash=${hash%% *}
@@ -835,6 +871,7 @@ Save this code in `snow-repair.sh` as described above.
   umount "$w/usb"
   mount -t vfat -o ro,nosuid,nodev,noexec "$usb" "$w/usb"
   (cd "$folder"; sha256sum -c original.sha256)
+  backup_checked=1
   printf 'Backup checked in %s on the second USB.\n' "$backup"
   umount "$w/usb"
 
@@ -870,6 +907,7 @@ Save this code in `snow-repair.sh` as described above.
   unused "$esp" || stop 'the EFI partition is in use'
   [[ $(blockdev --getsize64 "$esp") == "$bytes" ]]
   current=$(sha256sum "$esp"); [[ ${current%% *} == "$hash" ]] || stop 'the EFI partition changed'
+  write_started=1
   dd if="$image" of="$esp" bs=4M conv=nocreat,notrunc,fsync status=progress
   written=$(dd if="$esp" bs=4M iflag=direct status=none | sha256sum)
   expected=$(cat "$folder/repaired.sha256")
@@ -877,7 +915,6 @@ Save this code in `snow-repair.sh` as described above.
   fsck.fat -n "$esp"
   umount "$w/usb"
   umount "$w/root"
-  if [[ -n $crypt ]]; then cryptsetup close "$crypt"; crypt=; fi
   printf 'Repair checked. Keep the backup USB.\n'
 )
 ```
