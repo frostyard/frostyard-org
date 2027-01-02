@@ -5,9 +5,11 @@ description: "Install Igloo, the GNOME terminal that opens nsl machines from its
 
 Igloo is a GNOME terminal that opens nsl machines the way it opens Podman,
 Toolbox, and Distrobox containers. Pick a machine from the New Tab menu, or
-create and manage machines in Preferences. It installs as
-`org.frostyard.Igloo`, beside Ptyxis, with its own settings. This guide follows
+create and manage machines in Preferences. The Flatpak installs as
+`org.frostyard.Igloo` with its own settings. This guide follows
 [Igloo v51.1](https://github.com/frostyard/igloo/releases/tag/v51.1).
+
+On trixie Snow, [install the Igloo Flatpak](#install) alongside Ptyxis. On forky Snow, Igloo is already installed as Terminal.
 
 ## Before you start
 
@@ -137,7 +139,7 @@ its installation guide.
 
 Reviewed 2026-11-27.
 
-- [Igloo v51.1](https://github.com/frostyard/igloo/releases/tag/v51.1), published 2026-11-22 at commit [`0cc70a29a8d76d3ca890017474771d45281c2152`](https://github.com/frostyard/igloo/tree/0cc70a29a8d76d3ca890017474771d45281c2152). The [Frostyard Flatpak catalog](https://frostyard.github.io/flatpak-index/index/static) lists the x86_64 app at OCI digest `sha256:508fb943f17da71d5b49b2cd4fce3f7ce376460a611f07c87708b1f25cf4bd18`, built from that commit.
+- [Igloo v51.1](https://github.com/frostyard/igloo/releases/tag/v51.1), published 2026-11-22 at commit [`0cc70a29a8d76d3ca890017474771d45281c2152`](https://github.com/frostyard/igloo/tree/0cc70a29a8d76d3ca890017474771d45281c2152). For that release, the [Frostyard Flatpak catalog](https://frostyard.github.io/flatpak-index/index/static) listed the x86_64 app at OCI digest `sha256:508fb943f17da71d5b49b2cd4fce3f7ce376460a611f07c87708b1f25cf4bd18`, built from that commit.
 - [Machines page controls](https://github.com/frostyard/igloo/blob/0cc70a29a8d76d3ca890017474771d45281c2152/src/ptyxis-machines-page.ui) and [disk management in v51.1](https://github.com/frostyard/igloo/pull/27).
 - [`README.md`](https://github.com/frostyard/igloo/blob/0cc70a29a8d76d3ca890017474771d45281c2152/README.md)
 - [`org.frostyard.Igloo.json`](https://github.com/frostyard/igloo/blob/0cc70a29a8d76d3ca890017474771d45281c2152/org.frostyard.Igloo.json)
