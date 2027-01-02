@@ -1,16 +1,17 @@
 ---
 import Document from "../layouts/Document.astro";
 
-const version = "v0.8.1";
+const version = "v0.9.0";
 const repo = "https://github.com/frostyard/lodge";
 const release = `${repo}/releases/tag/${version}`;
 const archive = (arch: "amd64" | "arm64") => `${repo}/releases/download/${version}/lodge_linux_${arch}.tar.gz`;
-const source = `${repo}/blob/4d301ab8a93d8f309402d524114c74d2bb6e1cc2`;
+const source = `${repo}/blob/e2c5cf280a581ed41c8d1b8fe51556892fbab6c3`;
+const windowSpec = `${repo}/blob/4d301ab8a93d8f309402d524114c74d2bb6e1cc2/docs/specs/lodge-window.md`;
 const imagePackages = "https://github.com/frostyard/snosi/blob/99f2173994b671f84c16f6c002145ded3b140ed3/shared/packages/snow/mkosi.conf#L15-L17";
 ---
 <Document title="Lodge | Frostyard" description="Keep your Bash setup, command-line tools, and Git settings together across Linux computers." eyebrow="App" heading="Lodge" canonicalPath="/lodge/">
   <p class="lede">Use Lodge if you want the same Bash setup, command-line tools, and Git settings on more than one Linux computer. Lodge keeps your choices in a chezmoi repo.</p>
-  <p>The current Lodge release is {version}. This project is separate from the <a href="/retired/">retired Lodge web shell</a>.</p>
+  <p>The current Lodge command release is {version}. This project is separate from the <a href="/retired/">retired Lodge web shell</a>.</p>
 
   <h2 id="get-lodge">Get Lodge</h2>
   <p>Lodge needs Git and chezmoi.</p>
@@ -18,7 +19,7 @@ const imagePackages = "https://github.com/frostyard/snosi/blob/99f2173994b671f84
   <p>If you own the Homebrew install on Linux, use the Lodge cask:</p>
   <pre><code>brew install --cask frostyard/tap/lodge</code></pre>
   <p>Or download the <a href={archive("amd64")}>Linux amd64 archive</a> or <a href={archive("arm64")}>Linux arm64 archive</a>. Extract it and put <code>lodge</code> on your PATH.</p>
-  <p>The cask installs chezmoi and mise. Run <code>lodge catalog</code> to see the tools Lodge knows about.</p>
+  <p>The cask installs chezmoi, not mise. Run <code>lodge catalog</code> to see the tools Lodge knows about.</p>
   <h3>Desktop window</h3>
   <p>Current Snow and Snowfield images include the window. Open Activities and search for <strong>Lodge</strong>.</p>
   <p>The APT commands below are for plain Debian, not Snow or Snowfield. On Debian 13 (trixie, amd64), <a href="/docs/tools/apt-repository/#add-the-repository">add Frostyard’s APT repository</a>. As root, run:</p>
@@ -27,14 +28,16 @@ const imagePackages = "https://github.com/frostyard/snosi/blob/99f2173994b671f84
 
   <h2 id="start-a-setup">Start a setup</h2>
   <p>If chezmoi is missing and you own the Homebrew install, run <code>brew install chezmoi</code>. On a second account that cannot install Homebrew packages, <a href="https://www.chezmoi.io/install/">download chezmoi</a> and put it in <code>~/.local/bin</code>.</p>
+  <p>After you upgrade Lodge, Homebrew cleanup can remove mise if the old Lodge cask was the only reason Homebrew installed it. If your setup needs mise and it’s missing, run mise’s own installer:</p>
+  <pre><code>curl -fsSL https://mise.run | sh</code></pre>
   <p>Starting a setup removes Snow’s tool loader from <code>~/.bashrc</code>. Tools enabled only in Snow Manager then stop loading in Bash.</p>
   <p>In the window, turn off <strong>Start with Lodge's starter tools</strong> if you can’t install Homebrew packages. Click <strong>Start a setup</strong>.</p>
   <p>If you can install Homebrew packages, preview the starter setup with <code>lodge setup --starter --dry-run</code> or create it with <code>lodge setup --starter</code>.</p>
   <p>Only bring in a setup you trust: Lodge can run code from it.</p>
 
   <h2 id="sources">Sources</h2>
-  <p><a href={release}>Lodge {version} release</a>, <a href={`${source}/README.md`}>README</a>, <a href={`${source}/docs/specs/lodge-window.md`}>window spec</a>, and <a href={imagePackages}>Snow and Snowfield package list</a>.</p>
-  <p>Command options: <a href={`${source}/cmd/lodge/commands.go#L92-L93`}>starter</a>, <a href="https://github.com/frostyard/clix/blob/c93d1adaa7ea7d3fc1821a576305b7df68cbd3e0/flags.go#L32">dry run</a>, and <a href="https://github.com/Homebrew/brew/blob/4c23a85fb09a162b9ca9b04c70c35b2fd8e2a831/Library/Homebrew/cmd/install.rb#L142-L144">Homebrew cask</a>.</p>
+  <p><a href={release}>Lodge {version} release</a>, <a href={`${source}/README.md`}>README</a>, <a href={windowSpec}>window spec</a>, and <a href={imagePackages}>Snow and Snowfield package list</a>.</p>
+  <p>Command options: <a href={`${source}/cmd/lodge/commands.go#L92-L93`}>starter</a>, <a href="https://github.com/frostyard/clix/blob/3826e81076a10ce612b75dffa060378e50d094e6/flags.go#L32">dry run</a>, and <a href="https://github.com/Homebrew/brew/blob/4c23a85fb09a162b9ca9b04c70c35b2fd8e2a831/Library/Homebrew/cmd/install.rb#L142-L144">Homebrew cask</a>.</p>
 </Document>
 
 <style>
