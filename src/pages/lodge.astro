@@ -1,0 +1,42 @@
+---
+import Document from "../layouts/Document.astro";
+
+const version = "v0.8.0";
+const repo = "https://github.com/frostyard/lodge";
+const release = `${repo}/releases/tag/${version}`;
+const archive = (arch: "amd64" | "arm64") => `${repo}/releases/download/${version}/lodge_linux_${arch}.tar.gz`;
+const readme = "https://github.com/frostyard/lodge/blob/ee6be13901795796d971a11af227ee3f6e8f77f6/README.md";
+---
+<Document title="Lodge | Frostyard" description="Keep your Bash setup, command-line tools, and Git settings together across Linux computers." eyebrow="App" heading="Lodge" canonicalPath="/lodge/">
+  <p class="lede">Use Lodge if you want the same Bash setup, command-line tools, and Git settings on more than one Linux computer. Lodge keeps your choices in a chezmoi repo.</p>
+  <p>Lodge {version} is a separate project from the <a href="/retired/">retired Lodge web shell</a>.</p>
+
+  <h2 id="get-lodge">Get Lodge</h2>
+  <h3>Command line</h3>
+  <p>With Homebrew on Linux, install the Lodge cask:</p>
+  <pre><code>brew install --cask frostyard/tap/lodge</code></pre>
+  <p>Or download the <a href={archive("amd64")}>Linux amd64 archive</a> or <a href={archive("arm64")}>Linux arm64 archive</a>. Extract it and put <code>lodge</code> on your PATH.</p>
+  <p>The command needs Git and <a href="https://www.chezmoi.io/">chezmoi</a>. The cask installs chezmoi and mise. Run <code>lodge catalog</code> to see the tools Lodge knows about.</p>
+  <h3>Desktop window</h3>
+  <p>On Snow, use the command line above. APT can’t install the Lodge window on Snow.</p>
+  <p>On a regular Debian trixie (amd64) install, <a href="https://github.com/frostyard/apt-publisher#install">add Frostyard’s APT repository</a>. As root, refresh APT and install the window:</p>
+  <pre><code>{"apt update\napt install frostyard-lodge-window"}</code></pre>
+  <p>Open <strong>Lodge</strong> from your app launcher. It also needs chezmoi, which the APT package does not install. The package does not install the <code>lodge</code> command.</p>
+  <p>Lodge uses Homebrew or mise to install tools. Only bring in a setup you trust: Lodge can run code from it.</p>
+
+  <h2 id="sources">Sources</h2>
+  <p><a href={release}>Lodge {version} release</a> and <a href={readme}>README</a>.</p>
+</Document>
+
+<style>
+  pre {
+    white-space: pre-wrap;
+    background: var(--surface-code);
+    border: 1px solid var(--line);
+    padding: 0.7rem 1rem;
+  }
+  pre code {
+    padding: 0;
+    border: 0;
+  }
+</style>

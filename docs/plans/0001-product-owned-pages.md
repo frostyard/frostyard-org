@@ -17,8 +17,8 @@ This rollout covers products in the Frostyard GitHub organization. Repositories 
 | [frostmail](https://github.com/frostyard/frostmail) | Include | Public landing page and guide under `/frostmail/` | Preserve the Google OAuth home URL, its slashless form, the privacy link and current guide anchors. |
 | [frostnotes](https://github.com/frostyard/frostnotes) | Include | Product page at `/frostnotes/` | Migrate the current apps guide and retain its useful deep links. |
 | [frostmarks](https://github.com/frostyard/frostmarks) | Include | Overview at `/frostmarks/` | Link to its [manual](https://frostyard.github.io/frostmarks/). |
-| [lodge](https://github.com/frostyard/lodge) | Include | Overview at `/lodge/` | People install and use its web shell. Link to its [manual](https://frostyard.github.io/lodge/). |
-| [porter](https://github.com/frostyard/porter) | Include | Full guide at `/porter/` | The assistant is a user-facing product even though it runs inside Lodge. |
+| Lodge (old web shell) | Retired | Notice at `/retired/` | Separate from [Lodge for terminal setup](https://github.com/frostyard/lodge), whose `/lodge/` page is maintained on this site. |
+| [porter](https://github.com/frostyard/porter) | Include | Full guide at `/porter/` | This proposal was for the assistant that ran inside the old Lodge web shell. |
 | [snosi](https://github.com/frostyard/snosi) | Include images and individual system extension descriptions | Snow, Snowfield, Sundog, Floe, Base and the descriptions at the existing extension routes | snosi supplies the description for each shipped extension. The website assembles the catalog and publishes the shared install and management instructions. |
 | [hearth](https://github.com/frostyard/hearth) | Exclude | No frostyard.org product page | Its [developer manual](https://frostyard.github.io/hearth/) remains the documentation home. |
 | frostui, snowkit, clix, std | Exclude by default | Shared UI and Go libraries | Keep the clix/std guides and allow an editorial FrostUI reference linking [root](https://pkg.go.dev/github.com/frostyard/frostui), [workspaceui](https://pkg.go.dev/github.com/frostyard/frostui/workspaceui) and [suite](https://pkg.go.dev/github.com/frostyard/frostui/suite). The gallery is a demo. The modules have independent tag lines and need no release selector for an editorial link. |
@@ -76,7 +76,7 @@ Each row starts with a product PR (size M) and then a website registration PR (s
 | P3-S11 / P3-S12 / P3-S12-live | frostyard/frostmail | P3-S2-live, P3-S4-live | The slashless OAuth homepage returns 200 directly and includes the privacy link. Existing guide links and anchors survive cutover. |
 | P3-S13 / P3-S14 / P3-S14-live | frostyard/frostnotes | P3-S2-live, P3-S4-live | Existing apps URL and published deep links still resolve. |
 | P3-S15 / P3-S16 / P3-S16-live | frostyard/frostmarks | P3-S2-live, P3-S4-live | Bookmark import guide remains reachable from the overview. |
-| P3-S17 / P3-S18 / P3-S18-live | frostyard/lodge | P3-S2-live, P3-S4-live | Host setup and links to the suite apps remain reachable. |
+| P3-S17 / P3-S18 / P3-S18-live | Lodge (old web shell) | — | No longer applies. The old guide URL redirects to the retirement notice. |
 | P3-S19 / P3-S20 / P3-S20-live | frostyard/porter | P3-S2-live, P3-S4-live | Existing guide reaches the released install and daily-use instructions. |
 
 ## Phase 4. Publish the image pages and extension descriptions from snosi

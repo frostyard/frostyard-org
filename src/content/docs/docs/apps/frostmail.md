@@ -41,9 +41,10 @@ For a source build, see [Desktop setup](https://github.com/frostyard/frostmail/b
 
 - Back up `~/.var/app/org.frostyard.Frostmail/` before you install a newer
   Flatpak. An older `maild` refuses to open a database with a newer schema.
-- Frostmail v0.14.0 no longer connects to Lodge. If you have a saved Lodge
-  address, Frostmail stops before opening local mail. To switch to local mail,
-  move the `app.json` file named in the warning aside, then reopen Frostmail.
+- Frostmail v0.14.0 no longer connects to the old Lodge web shell. If you have
+  a saved Lodge host address, Frostmail stops before opening local mail.
+  To switch to local mail, move the `app.json` file named in the warning aside,
+  then reopen Frostmail.
   This does not copy mail or settings from Lodge. Back up anything that only
   exists on the host before taking it offline.
 - Gmail OAuth needs [your own Google client](https://github.com/frostyard/frostmail/blob/main/docs/design/accounts.md#setting-up-a-personal-google-client).

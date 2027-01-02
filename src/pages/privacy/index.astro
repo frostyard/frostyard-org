@@ -8,7 +8,7 @@ const fmLodge = "https://github.com/frostyard/frostmail/blob/96deba4c135561962a2
 const userDataPolicy = "https://developers.google.com/terms/api-services-user-data-policy";
 const limitedUse = "https://developers.google.com/terms/api-services-user-data-policy#limited-use";
 // Update the effective date when the policy changes.
-const effectiveIso = "2026-12-30";
+const effectiveIso = "2027-01-01";
 const effectiveText = new Date(`${effectiveIso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const scopes: Array<[string, string, string]> = [
   ["https://mail.google.com/", "Gmail", "Read, search, move, delete and send your mail over IMAP and SMTP."],
@@ -86,7 +86,7 @@ const sources: Array<[string, string, string]> = [
   <p>Frostmail has no analytics, no telemetry and no ads. Frostyard does not sell, rent or transfer your Google data to anyone.</p>
 
   <h3 id="frostmail-lodge">Frostmail releases with Lodge mode</h3>
-  <p><a href="/retired/">Lodge and the Frostmail server add-on are retired</a>. Frostmail v0.14.0 cannot connect to a Lodge host and does not move or delete the data on it. This section covers existing Lodge setups with Frostmail releases that offer Lodge mode, including v0.13.0. If you use that mode, the <code>maild</code> on your Lodge host connects to your providers. It keeps mail, contacts, calendars, and tasks in <code>/var/lib/frostmail</code> and its cache in <code>/var/cache/frostmail</code>. The host package encrypts refresh tokens, passwords, and your Google client secret in <code>/var/lib/frostmail/secrets.sealed</code> using a systemd credential.</p>
+  <p><a href="/retired/">The old Lodge web shell and the Frostmail server add-on are retired</a>. Frostmail v0.14.0 cannot connect to a Lodge host and does not move or delete the data on it. This section covers existing Lodge setups with Frostmail releases that offer Lodge mode, including v0.13.0. If you use that mode, the <code>maild</code> on your Lodge host connects to your providers. It keeps mail, contacts, calendars, and tasks in <code>/var/lib/frostmail</code> and its cache in <code>/var/cache/frostmail</code>. The host package encrypts refresh tokens, passwords, and your Google client secret in <code>/var/lib/frostmail/secrets.sealed</code> using a systemd credential.</p>
   <p>On an existing Lodge setup, an agent you authorize through Lodge can read mail, contacts, calendars, and tasks for the accounts in its token's scope. A <code>;write</code> token also allows flags, moves, drafts, creating and completing tasks, and Remind Me. Sending a draft requires <code>;send</code>. Porter's documented token has <code>;write</code> but not <code>;send</code>. If you configure Porter to use an external model through Lodge, its requests can include data it reads from Frostmail. That model provider handles those requests under its own terms.</p>
   <p>To delete Frostmail's data on the host, run <code>sudo systemctl mask --now frostmail.socket frostmail.service</code> there so neither unit can restart. Check that both units are stopped. Then delete <code>/var/lib/frostmail</code>, including the sealed secrets file, and <code>/var/cache/frostmail</code>. This does not delete copies held by your mail provider, agents, model provider, or backups.</p>
 
