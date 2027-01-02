@@ -335,8 +335,15 @@ const lodgePage = await readRoute("/lodge");
 assert(/<h1[^>]*>Lodge<\/h1>/.test(lodgePage) && hasAnchorHref(lodgePage, "/retired/"),
   "/lodge/ must name Lodge and link to the retirement notice for the old web shell.");
 const lodgeInstall = textOf(sectionHtml(lodgePage, "get-lodge"));
-assert(/brew install --cask frostyard\/tap\/lodge.*On Snow, use the command line above\. APT can’t install the Lodge window on Snow\..*On a regular Debian trixie \(amd64\) install,.*apt update apt install frostyard-lodge-window/.test(lodgeInstall),
-  "/lodge/ must point Snow readers to the CLI and limit the APT steps to regular Debian trixie on amd64.");
+assert(/brew install --cask frostyard\/tap\/lodge.*Current Snow and Snowfield images include the window\..*The APT commands below are for plain Debian, not Snow or Snowfield\. On Debian 13 \(trixie, amd64\),.*apt update apt install frostyard-lodge-window/.test(lodgeInstall),
+  "/lodge/ must tell Snow and Snowfield readers the window is included and limit the APT instructions to plain Debian trixie on amd64.");
+const lodgeSetup = sectionHtml(lodgePage, "start-a-setup");
+const lodgeSetupText = textOf(lodgeSetup).replace(/ \./g, ".");
+const lodgeWarning = lodgeSetupText.indexOf("Starting a setup removes Snow’s tool loader from ~/.bashrc. Tools enabled only in Snow Manager then stop loading in Bash.");
+assert(lodgeWarning >= 0 && lodgeWarning < lodgeSetupText.indexOf("Click Start a setup.") && lodgeWarning < lodgeSetupText.indexOf("lodge setup --starter"),
+  "/lodge/ must give the Snow tool-loader warning before either setup action.");
+assert(!/<ol\b/i.test(lodgeSetup) && lodgeSetupText.includes("preview the starter setup with lodge setup --starter --dry-run or create it with lodge setup --starter."),
+  "/lodge/ must present the CLI preview and setup as alternatives, not as numbered steps.");
 const docsHome = await readRoute("/docs");
 const docsSidebar = docsHome.match(/<nav\b[^>]*\baria-label="Main"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
 const docsMain = docsHome.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
