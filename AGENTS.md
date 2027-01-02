@@ -91,6 +91,9 @@ field or enum value is a new version in a new file.
 
 - Cite a command flag at its registration and a cutoff at its definition.
   Follow the cited file and line range at the release revision.
+- Before handing off a release update, recheck any image package versions
+  named on the page or in the PR against the current published manifests.
+  When reporting what a check found, identify the image build checked.
 - Run the real preview build with both the default temporary directory and an
   explicit output parent outside the site checkout. In both cases, Astro must
   resolve the site's trusted dependencies.

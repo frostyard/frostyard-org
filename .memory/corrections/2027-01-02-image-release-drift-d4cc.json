@@ -1,0 +1,7 @@
+{
+  "date": "2027-01-02",
+  "scope": "Image package versions in release updates",
+  "correction": "Recheck the current published manifests at handoff when a page or PR names an image package version. Identify the image builds when recording verification.",
+  "evidence": "Ticket 1298 review of 6ce103f: the draft reported Lodge window 0.8.1, but published Snow 20270102033411 and Snowfield 20270102033522 both had 0.9.0.",
+  "promoted_to": "AGENTS.md"
+}
