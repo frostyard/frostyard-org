@@ -1,0 +1,7 @@
+{
+  "date": "2027-01-02",
+  "scope": "Lodge setup on /lodge/",
+  "correction": "Present the starter preview and the actual setup as choices, not numbered steps. Check the Snow shell warning in the built setup section before claiming that the site check guards it.",
+  "evidence": "Ticket 1281 brief records two blocked reviews of the ticket 1250 start section: numbered commands and a claimed warning check that did not check the warning.",
+  "promoted_to": ""
+}
